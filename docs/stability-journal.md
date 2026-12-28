@@ -632,6 +632,38 @@ stays a known limit of the NablaPO policies. Reopen this if a game that matters 
 - Levels are not edited. One that cannot be won is excluded from training comparisons.
 - CPU rehearsal on four levels reproduced the earlier original-Kinetix script wins exactly (0, 0, 13, 18) and won all four by search.
 
+### Results
+
+`docs/level-check.json` has every number and the winning commands. `scripts/level_check_report.py` makes it.
+
+**Possible: 66 of the 74 authored levels have a verified win in original Kinetix.** That includes 19 of the 27 levels that nothing had won before.
+
+| Level | Verdict for the authored file | Why |
+|---|---|---|
+| `l/h8_maze_2`, `l/h11_obstacle_avoidance`, `l/h16_thruster_goal` | Impossible | The thrusters lift with 4.8, 3.5 and 5.3 against gravity 9.8. The player falls, and even its best path lands on the deadly floor at least 0.65 units from any wall, platform or goal (`reference/heavy_levels.py`) |
+| `l/h12_platformer_1`, `l/h13_platformer_2` | Almost certainly impossible | Lift 5.0 against 9.8. It can brush the side of the first platform 0.4 units below its top, but not get up. No win in 6 x 4,096 searches in either simulator |
+| `l/hard_beam_balance` | Almost certainly impossible | A slow seesaw must throw a ball up to a goal 1.5 units above it. Estimated top of a throw: 0.4 units or more too low |
+| `l/hard_cartpole_wheels` | Almost certainly impossible | The goal is at height 4.6. The car standing on end with the pole up reaches about 2.7, and nothing on it pushes upward |
+| `l/hard_cartpole_thrust` | Open. Won in NablaEngine, not in the original | In NablaEngine the cart hits the wall, tips upright, and its thruster (5.0 N against a weight of 4.7 N) flies it to the goal. No win in the original in 6 x 4,096 and 6 x 16,384 searches |
+
+- These come from the authored files, not from the port. Both simulators agree on them, and the lift is computed from the JSON alone.
+- The five falling players are saved with a density of 1.6 to 2.1. `l/h7_maze_1`, the same maze idea with density 1.0, can be won. With density 1.0 (an edited copy, for diagnosis only),
+  all of them except `l/h11_obstacle_avoidance` were won on the first search. Why the authors saved the higher density is unknown.
+- **Decision for this study: these levels are left out of training comparisons and reported as left out.** The levels are not edited.
+
+**Port: right in rules and motion, close but not identical in contacts.** Panel in NablaEngine 1.0.5 on 40 of 74 levels:
+
+- 38 of 40 are within 5 points of original wins. The other two win more often in NablaEngine: `m/h11_thrust_left_easy` 19 against 12, `s/h0_weak_thrust` 18 against 12.
+  All 40 together: 248 wins against 240 of 4,000. The same script ends the same way (goal, hazard or time) in 96.1% of the cases. Lowest: `l/car_launch`, 81%.
+- The five falling levels, which touch nothing before the floor, end with bodies at most 0.009 units apart. Levels that rest on contacts from the start are 0.03 to 0.07 apart after five decisions.
+- The other 34 levels have no NablaEngine panel. Their earlier evidence is the MuJoCo-on-CPU panel: 69 of 74 levels within 5 points.
+- `l/hard_cartpole_thrust` is the only level won in one simulator and not in the other, and a failed search does not make it impossible. A win list from one simulator does not transfer to the other on unstable levels, because small differences grow.
+
+Deviations: the first two launches compiled engine code on GPU machines, and a CPU compile job was packed too full, so 27 of its 50 levels hit the deadline. That wasted about 1.5 USD
+and is why 34 levels have no NablaEngine panel. 21 large levels were searched on the local CPU with 256 particles instead. Not planned beforehand: the density diagnosis and `--climb`.
+
+Which levels have training results to compare: `docs/level-status.md` (4 of the 66).
+
 ## Spend ledger
 
 | Date | Item | USD |
@@ -645,7 +677,8 @@ stays a known limit of the NablaPO policies. Reopen this if a game that matters 
 | 2026-12-28 | PPO comparison, 12 PPO runs, two speed runs, scoring | about 2.3 |
 | 2026-12-28 | Walker and Hopper, 12 PPO runs and one repeat, two speed runs, scoring | about 2.0 |
 | 2026-12-28 | Action-noise test, five scoring containers | about 0.6 |
-| | **Total since the authorization, from the metered change in the workspace** | **about 15.2 of 20** |
+| 2026-12-28 | Level check: searches, panel in two simulators, compilation | about 3.4 |
+| | **Total since the authorization, from the metered change in the workspace** | **about 18.4 of 20** |
 
 The owner authorized 20 USD of further Modal spend on 2026-12-28, counted from the image build row.
 Ten containers launched before the ten-minute limit was known ran up to 20 minutes. Every later one stayed under ten.
