@@ -809,7 +809,7 @@ Original Kinetix, 20M decisions. Each run has 244 saved policies, Walker 237 bec
 - The expectation held for the four levels it covered. The three levels with a detour settle early on standing as near to the goal as they get, and stay there. So does Lorry.
 - **The reward does not make the detour a bad deal, it only hides it.** It pays 0.1 per unit of distance and 1 for the goal, so the detour of Car-Ramp costs 0.04 and winning earns more than 1. No saved policy wins
   in any test attempt, noisy ones included, so the learner probably never saw the goal reward. Its window is 8 decisions; the hand-written run-up and jump take 73 to 75.
-  Hypothesis, not tested: this is a failure to find the win, not to learn it.
+  Hypothesis: this is a failure to find the win, not to learn it. Tested below with `demo-starts`, not supported.
 - **Walker easy, all seeds:** sustained wins at 1.9M, 1.3M and 1.0M decisions, median 1.3M, at the first winning save each time. Every one of the last 20 saves wins, and the goal is reached in
   70 to 75 decisions. The paper's PPO reaches at most 12% in 100M. With `l/mjc_walker` and `l/mjc_hopper`, that makes three walking and hopping levels that its PPO fails and NablaPO wins with nine of nine seeds.
 - **`l/h6_lorry` is almost a lottery as authored.** The goal is a strip in the deadly floor and stands out by 0.00037 units. Touching both in the same physics step is a loss, and a ball that falls
@@ -842,6 +842,28 @@ table to original Kinetix, including the loader inside its own PPO. Kinetix's fi
 - **It never counts as a win over PPO,** because the learner gets a hint from a controller that PPO did not get.
 - Before launch, on CPU: only the start states differ from the normal task, evaluation starts normally, and every tenth stored start is still winnable (`tests/test_demo_starts.py`).
 
+### Result: shown the way, it still does not learn it
+
+One run, seed 1, all 20M decisions. Original Kinetix, from the normal start: **0 of 244 saved policies win**, best score 0.07, the same as round one.
+
+Then, as the protocol asks, the saved policies took over from 19 points of the controller's run in original Kinetix (`reference/demo_points.py`, every fourth of 73 decisions, first to last):
+
+| Who plays on | Wins (#), hazard (x), neither (.) | Goals with the training noise |
+|---|---|---|
+| No input at all | `..........xxxxx####` | 13% |
+| Before training | `.............xxxx##` | 13% |
+| 0.2M decisions | `.............x#####` | 25% |
+| 1.0M | `.............xx####` | 21% |
+| 3.9M | `.............xxxx##` | 13% |
+| 10.0M | `.............x#####` | 24% |
+| 19.9M | `.............x#x###` | 25% |
+
+- **The trained policies win from only the last third of the run, where the car is about to land anyway.** That is hardly more than no input at all, which wins from the last four points. More training does not push this back towards the start.
+- **"It never sees the goal" is therefore not the whole reason.** In this run some starts did reach the goal, and the learner still did not learn the part just before it, which only asks it to keep driving. The hypothesis of round one is not supported.
+- **What it does not show:** why. One seed, one level, one way of choosing starts. Hypothesis, not tested: NablaPO improves its policy by following gradients through the physics. Touching the goal is a sudden
+  +1 without a slope, so that reward reaches the policy only through the critic. PPO learns from the outcome itself and needs no slope. PPO on the same engine with the same starts would separate
+  "NablaPO cannot use this reward" from "the level is hard to learn". Against the hypothesis: NablaPO does win nine of nine runs on walking levels with the same +1, though there the distance reward already points at the goal.
+
 ## Spend ledger
 
 | Date | Item | USD |
@@ -857,7 +879,8 @@ table to original Kinetix, including the loader inside its own PPO. Kinetix's fi
 | 2026-12-28 | Action-noise test, five scoring containers | about 0.6 |
 | 2026-12-28 | The levels where PPO does worst: seven training runs and four engines compiled | about 1.4 |
 | 2026-12-28 | Level check: searches, panel in two simulators, compilation | about 3.4 |
-| | **Total since the authorization, from the metered change in the workspace** | **about 19.6 of 20** |
+| 2026-12-28 | Car-Ramp with `demo-starts`, one training run | about 0.19 |
+| | **Total since the authorization, from the metered change in the workspace** | **about 19.7 of 20** |
 
 The owner authorized 20 USD of further Modal spend on 2026-12-28, counted from the image build row.
 Ten containers launched before the ten-minute limit was known ran up to 20 minutes. Every later one stayed under ten.
