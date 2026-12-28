@@ -6,6 +6,7 @@ after another, so the compiled engine and programs are reused.
 import argparse
 import json
 import os
+from pathlib import Path
 import subprocess
 import time
 
@@ -24,14 +25,26 @@ volume = modal.Volume.from_name("playgrad-stability")
 def worker(commit, scene, jobs, updates, deadline):
     start, rows = time.monotonic(), []
     env = {**os.environ, "DK_CACHE_DIR": "/vol/cache/engine", "NABLAPO_JAX_CACHE": "/vol/cache/jax"}
+    for key in ("JAX_PLATFORM_NAME", "JAX_PLATFORMS"):
+        env.pop(key, None)
+
+    def libraries(python):
+        # As in modal_run.py. The hash-locked CUDA wheels come before the image's older toolkit libraries.
+        root = Path(f"/opt/{python}/lib/python3.12/site-packages/nvidia")
+        return ":".join([*(str(p) for p in sorted(root.glob("*/lib"))), *filter(None, env.get("LD_LIBRARY_PATH", "").split(":"))])
 
     def call(python, *args, path="/work"):
         left = max(1, deadline - (time.monotonic() - start))
-        return subprocess.run([f"/opt/{python}/bin/python", *args], cwd="/work", env={**env, "PYTHONPATH": path},
+        return subprocess.run([f"/opt/{python}/bin/python", *args], cwd="/work", env={**env, "PYTHONPATH": path, "LD_LIBRARY_PATH": libraries(python)},
                               timeout=left, capture_output=True, text=True)
 
     subprocess.run(["git", "fetch", "-q", "origin", commit], cwd="/work", check=True)
     subprocess.run(["git", "checkout", "-q", "--detach", commit], cwd="/work", check=True)
+    for python in ("playgrad", "kinetix"):  # fail in seconds, not once per job
+        r = call(python, "-c", "import jax; d = jax.devices()[0]; assert d.platform == 'gpu', d; print(d.device_kind)")
+        print(python, r.stdout.strip(), r.stderr[-1500:] if r.returncode else "", flush=True)
+        if r.returncode:
+            return [dict(name=python, error=r.stderr[-1500:])]
     for arm, seed, *flags in jobs:
         name = "-".join([scene.split("/")[1], arm, f"s{seed}", *(f.strip("-") for f in flags)])
         out, row = f"/vol/{commit[:8]}/{name}", dict(name=name)
@@ -51,6 +64,8 @@ def worker(commit, scene, jobs, updates, deadline):
         rows.append(row)
         volume.commit()
         print(json.dumps(row), flush=True)
+        if row.get("train") or row.get("score"):
+            break  # a broken job will not improve on the next seed
     return rows
 
 
