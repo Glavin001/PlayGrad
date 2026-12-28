@@ -24,7 +24,8 @@ volume = modal.Volume.from_name("playgrad-stability")
               volumes={"/vol": volume}, restrict_modal_access=True)
 def worker(commit, scene, jobs, updates, deadline):
     start, rows = time.monotonic(), []
-    env = {**os.environ, "DK_CACHE_DIR": "/vol/cache/engine", "NABLAPO_JAX_CACHE": "/vol/cache/jax"}
+    env = {**os.environ, "WANDB_MODE": "disabled", "MPLBACKEND": "Agg", "SDL_VIDEODRIVER": "dummy",
+           "DK_CACHE_DIR": "/vol/cache/engine", "NABLAPO_JAX_CACHE": "/vol/cache/jax"}
     for key in ("JAX_PLATFORM_NAME", "JAX_PLATFORMS"):
         env.pop(key, None)
 
@@ -52,6 +53,26 @@ def worker(commit, scene, jobs, updates, deadline):
         volume.commit()
         print(json.dumps(dict(name=out, returncode=r.returncode, tail=r.stderr[-1500:] if r.returncode else "")), flush=True)
         return r.returncode
+    ppo = [j for j in jobs if j[0].startswith("ppo-")]  # ["ppo-jax2d" or "ppo-nabla", SEED, UPDATES]
+    jobs = [j for j in jobs if j not in ppo]
+    for kind, seed, n in ppo:
+        name = "-".join([scene.split("/")[1], kind, f"s{seed}"])
+        out, t = f"/vol/{commit[:8]}/{name}", time.monotonic()
+        left = deadline - 150 - (t - start)  # keep time to score
+        python, path = ("kinetix", "/work:/work/upstream/Kinetix") if kind == "ppo-jax2d" else ("playgrad", "/work")
+        row = dict(name=name)
+        try:
+            r = call(python, "-m", "reference.ppo_study", kind[4:], scene, out, "--seed", str(seed), "--updates", str(n),
+                     "--seconds", str(left - 15), path=path, reserve=130)
+            row.update(train=r.returncode, train_s=time.monotonic() - t, tail=(r.stdout if not r.returncode else r.stderr)[-1500:])
+            if not r.returncode:
+                r = call("kinetix", "-m", "reference.ppo_score", out, "--scene", scene, path="/work:/work/upstream/Kinetix")
+                row.update(score=r.returncode, scored=(r.stdout if not r.returncode else r.stderr)[-1500:])
+        except subprocess.TimeoutExpired:
+            row["error"] = "deadline"
+        rows.append(row)
+        volume.commit()
+        print(json.dumps(row), flush=True)
     for arm, seed, *flags in jobs:
         name = "-".join([scene.split("/")[1], arm, f"s{seed}", *(f.strip("-") for f in flags)])
         out, row = f"/vol/{commit[:8]}/{name}", dict(name=name)
@@ -69,7 +90,9 @@ def worker(commit, scene, jobs, updates, deadline):
         print(json.dumps(row), flush=True)
         if row.get("train"):
             break  # a broken job will not improve on the next seed
-    runs = [f"/vol/{commit[:8]}/{r['name']}" for r in rows if "plain" not in r["name"]]
+    runs = [f"/vol/{commit[:8]}/{r['name']}" for r in rows if "plain" not in r["name"] and "-ppo-" not in r["name"]]
+    if not runs:
+        return rows
     r = call("kinetix", "-m", "reference.stability_score", *runs, "--scene", scene, path="/work:/work/upstream/Kinetix")
     rows.append(dict(name="kinetix", score=r.returncode, tail=(r.stdout + (r.stderr[-1500:] if r.returncode else ""))[-1500:]))
     volume.commit()

@@ -469,6 +469,32 @@ the real recipes and a toy environment, because the robot model is not installed
 
 A change that breaks rule 3 makes a new task. It can be worth building, but it gets its own name and its results are not Kinetix results.
 
+## Protocol of the PPO comparison, fixed before launch
+
+Question: how much training does each combination need before it wins the original game and keeps winning?
+
+| | Simulator | Learner | Runs |
+|---|---|---|---|
+| B | Jax2D | Kinetix's released single-level PPO | new, 153 updates |
+| C | NablaEngine | the same PPO | new, up to 600 updates |
+| D | NablaEngine | NablaPO, `fp32-targets` | existing, 4,880 updates |
+
+- Games Cartpole and HalfCheetah. Seeds 1, 2 and 3 for every method, because seed 0 was the screening seed. One L4 each.
+- 153 PPO updates and 4,880 NablaPO updates are both 20 million decisions. C runs longer to compare equal training seconds.
+- PPO keeps the released optimizer, its 131,072 decisions per update and its 81,920-update schedule, in the `matched` profile: the same observations,
+  controls and reward as NablaPO. Neither learner is tuned here. Both see only the canonical start in training.
+- Scoring in original Kinetix with the code NablaPO was scored with: the policy mean without noise, 16 attempts at 0.05 action noise, and
+  the last policy on the 256 unseen starts. PPO is also scored with its own sampled actions, so its exploration is not hidden or penalized.
+- **First win:** the first saved policy that wins without noise. **Sustained win:** the first saved policy from which at least 90% of the
+  saves in the next 4 million decisions win. Runs that never do so are reported as such, not dropped.
+- PPO saves every update up to 16 and then every fourth, 0.13 to 0.52 million decisions. NablaPO saves every 0.08 million. A first win can
+  therefore look later for PPO by up to one interval.
+- Seconds are the learner's update calls only, without compilation, saving or scoring. NablaPO's recorded runs also computed diagnostics, so one plain run
+  per game measures its speed.
+- Three seeds show large differences only. Prefixes of long schedules say nothing about final performance after the full schedule.
+- Path A of the roadmap, NablaPO on DeepMind Control or Brax, uses other games and is not in this table.
+- Expected cost about 2 USD. One pilot runs first.
+
 ## Spend ledger
 
 | Date | Item | USD |
