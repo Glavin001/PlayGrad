@@ -579,6 +579,7 @@ Same definitions as the PPO comparison above. Seeds 1, 2, 3. Per run, all four g
 
 - **Hopper is the clearest result of the four games.** No saved PPO policy of six runs wins once, in 20M decisions with Jax2D or 79M with NablaEngine, by average
   or sampled actions. All three NablaPO runs win for good by 3.7M. This means "not within this budget", not "cannot": PPO's released schedule is far longer.
+- Playable recording of all nine Hopper policies in original Kinetix: [replay/hopper.html](replay/hopper.html). NablaPO reaches the goal in 88 to 96 steps (3 s), PPO runs out of time.
 - **Walker:** PPO solves it, NablaPO needs 3.8 to 7 times fewer decisions and 2 to 4.3 times less learner time on medians.
   "Not shown": Jax2D seed 2 first won at 16.3M, too late in a 20M run to cover the 4M window.
 - PPO first won Walker in NablaEngine at 12M to 19M here, against 50M in the earlier seed-0 run.
@@ -628,8 +629,8 @@ Walker seed 3 narrowly misses without noise and wins 85% at 0.2, but the rule le
 | 2026-12-28 | Full-length Cartpole, seed-0 screens, `rounded-policy`, 18 new-seed runs, unseen starts | about 6.7 |
 | 2026-12-28 | PPO comparison, 12 PPO runs, two speed runs, scoring | about 2.3 |
 | 2026-12-28 | Walker and Hopper, 12 PPO runs and one repeat, two speed runs, scoring | about 2.0 |
-| 2026-12-28 | Action-noise test, five scoring containers | about 0.4 |
-| | **Total since the authorization, from the metered change in the workspace** | **about 15.0 of 20** |
+| 2026-12-28 | Action-noise test, five scoring containers | about 0.6 |
+| | **Total since the authorization, from the metered change in the workspace** | **about 15.2 of 20** |
 
 The owner authorized 20 USD of further Modal spend on 2026-12-28, counted from the image build row.
 Ten containers launched before the ten-minute limit was known ran up to 20 minutes. Every later one stayed under ten.

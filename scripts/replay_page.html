@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Hopper replay</title>
+<meta name="claude:search" content="Side-by-side playback of recorded Hopper episodes from the Kinetix physics game: a NablaPO policy next to two PPO policies. Pick a training seed, play, pause, change speed or drag the timeline. White game scenes with a hopping robot, a blue goal and a red floor. A robot learning replay viewer.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;700;800&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0b1a2b);--ink:light-dark(#101820,#f2f6fa);--soft:light-dark(#4b5967,#b4c3d2);--line:light-dark(#c9d3dd,#35506b);--blue:light-dark(#0066cc,#5aa9ff);--deep:#0066cc;--win:light-dark(#007a2b,#4fd67c);--out:light-dark(#b3261e,#ff8a80)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:500 16px/1.5 Archivo,Arial,sans-serif;overflow-x:clip}
+.band{padding:clamp(20px,3vw,40px) max(4vw,16px)}.in{max-width:1240px;margin:auto}
+h1{font-size:clamp(32px,4.6vw,50px);line-height:1.05;font-weight:800;margin:0 0 10px;text-wrap:balance}
+h2{font-size:24px;line-height:1.15;margin:0 0 12px;font-weight:800}p{margin:0;max-width:68ch}
+#games{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(10px,1.6vw,22px);margin-top:22px}
+figure{margin:0}canvas{display:block;width:100%;aspect-ratio:5/3;background:#fff;border-radius:6px;outline:1px solid var(--line)}
+figcaption{padding-top:10px}figcaption b{display:block;font-size:19px;line-height:1.2;font-weight:800}
+figcaption span{display:block;color:var(--soft);font-size:15px}figcaption .now{color:var(--ink);font-weight:700;font-variant-numeric:tabular-nums;min-height:1.5em}
+.now.goal{color:var(--win)}.now.time{color:var(--out)}
+#bar{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;margin-top:18px}
+button,select{font:700 16px Archivo,Arial,sans-serif;min-height:44px;border-radius:6px;border:1px solid var(--line);background:var(--bg);color:var(--ink);padding:0 14px;cursor:pointer}
+#play{background:var(--deep);border-color:var(--deep);color:#fff;min-width:96px}
+label{display:flex;align-items:center;gap:8px;font-weight:700}#track{flex:1 1 260px}input[type=range]{width:100%;height:44px;accent-color:var(--deep);margin:0;cursor:pointer}
+output{font-variant-numeric:tabular-nums;font-weight:700;min-width:5.2em}
+:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+.blue{background:var(--deep);color:#fff}.blue .in{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:24px clamp(24px,5vw,72px)}
+.row{display:grid;grid-template-columns:minmax(0,14.5em) minmax(0,1fr) 5.4em;gap:12px;align-items:center;margin-top:10px}
+.row i{display:block;height:20px;background:#ffffff33;border-radius:3px;overflow:hidden}.row i u{display:block;height:100%;background:#fff}.row strong{font-variant-numeric:tabular-nums}
+@media(max-width:640px){#games{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}#games figure:first-child{grid-column:1/-1}.blue .in{grid-template-columns:minmax(0,1fr)}.row{grid-template-columns:minmax(0,1fr) 5.4em}.row i{grid-column:1/-1;grid-row:2}}
+</style></head><body>
+<main><section class="band"><div class="in">
+<h1>NablaPO hops to the goal in 3 seconds. PPO runs out of time.</h1>
+<p>The robot wins when its green part touches the blue goal within 8.5 seconds. These are recorded episodes from original Kinetix, without added noise.</p>
+<div id="games"></div>
+<div id="bar"><button id="play">Pause</button>
+<label for="seed">Training seed <select id="seed"><option>1</option><option>2</option><option>3</option></select></label>
+<label for="speed">Speed <select id="speed"><option value="0.25">0.25×</option><option value="0.5">0.5×</option><option value="1" selected>1×</option><option value="2">2×</option></select></label>
+<div id="track"><input id="time" type="range" min="0" step="1" value="0" aria-label="Time in the episode"></div><output id="clock" for="time"></output></div>
+</div></section>
+<section class="band blue"><div class="in"><div><h2>Wins from 256 starts the policies had not seen</h2><div id="rows"></div></div>
+<div><h2>What this does not show</h2><p>PPO did not solve Hopper within this much training. That does not mean it can't: its published recipe is meant for billions of decisions, and we did not adjust it. There are three seeds per method.</p></div></div></section></main>
+<script>{
+const D=/*RECORDING*/null,$=i=>document.getElementById(i),still=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const M=[['NablaPO','NablaPO','trained in NablaEngine, 20M decisions',[255,254,253]],['PPO + NablaEngine','PPO','trained in NablaEngine, 79M decisions',[0,0,0]],['PPO + Jax2D','PPO','trained in Jax2D, 20M decisions',[0,0,0]]];
+const wins={goal:'Reached the goal',time:'Out of time',hazard:'Hit the red floor'},fills=['#a0a0a0','#00cc00','#0066cc','#ff6666'];
+$('games').innerHTML=M.map((m,i)=>`<figure><canvas id="c${i}" role="img" aria-label="Hopper played by ${m[0]}"></canvas><figcaption><b>${m[1]}</b><span>${m[2]}</span><span class="now" id="n${i}"></span></figcaption></figure>`).join('');
+$('rows').innerHTML=M.flatMap((m,i)=>m[3].map((w,s)=>`<div class="row"><span>${i?m[0]:'NablaPO'}, seed ${s+1}</span><i><u style="width:${w/2.56}%"></u></i><strong>${w} of 256</strong></div>`)).join('');
+let t=0,on=!still,last=0,hold=0;
+$('time').max=D.limit;
+const episode=(m,s)=>D.episodes.find(e=>e.label===`${m}/${s}`);
+function draw(i){
+  const e=episode(M[i][0],$('seed').value),c=$('c'+i),w=Math.round(c.clientWidth*devicePixelRatio),h=Math.round(w*.6);
+  if(c.width!==w){c.width=w;c.height=h}
+  const g=c.getContext('2d'),k=w/5,x=Math.min(t,e.steps),a=Math.floor(x),b=Math.min(a+1,e.steps),f=x-a,at=j=>(e.f[a][j]*(1-f)+e.f[b][j]*f)/1000;
+  g.setTransform(1,0,0,1,0,0);g.fillStyle='#fff';g.fillRect(0,0,w,h);
+  g.setTransform(k,0,0,-k,0,h);
+  const body=n=>{const o=D.bodies[n],m=D.moving.indexOf(n),[px,py,r]=m<0?o.p:[at(3*m),at(3*m+1),at(3*m+2)],C=Math.cos(r),S=Math.sin(r);
+    g.beginPath();o.v.forEach(([u,v],q)=>g[q?'lineTo':'moveTo'](px+C*u-S*v,py+S*u+C*v));g.closePath();
+    g.fillStyle=o.fixed&&!o.role?'#505050':fills[o.role];g.fill();g.lineWidth=.018;g.strokeStyle='#000';g.stroke()};
+  D.bodies.forEach((_,n)=>body(n));
+  const base=3*D.moving.length;
+  for(let j=base;j<e.f[0].length;j+=2){g.beginPath();g.arc(at(j),at(j+1),.055,0,7);g.fillStyle='#ffe600';g.fill();g.lineWidth=.02;g.strokeStyle='#000';g.stroke()}
+  const done=t>=e.steps,n=$('n'+i);
+  n.textContent=done?`${wins[e.end]} at ${(e.steps*D.step).toFixed(1)} s`:'Playing';n.className='now '+(done?e.end:'');
+}
+function show(){M.forEach((_,i)=>draw(i));$('time').value=Math.round(t);$('clock').textContent=(t*D.step).toFixed(1)+' s'}
+function label(){$('play').textContent=on?'Pause':'Play'}
+function tick(now){
+  const d=Math.min(.1,(now-last)/1000);last=now;
+  if(on){if(t>=D.limit){hold+=d;if(hold>1.5){t=0;hold=0}}else t=Math.min(D.limit,t+d/D.step*$('speed').value);show()}
+  requestAnimationFrame(tick)}
+$('play').onclick=()=>{on=!on;if(on&&t>=D.limit)t=0;hold=0;label()};
+$('time').oninput=e=>{t=+e.target.value;on=false;label();show()};
+$('seed').onchange=()=>{t=0;hold=0;show()};
+const ro=new ResizeObserver(show);ro.observe($('games'));
+label();show();requestAnimationFrame(n=>{last=n;tick(n)});
+}</script></body></html>
