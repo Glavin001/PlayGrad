@@ -636,6 +636,8 @@ stays a known limit of the NablaPO policies. Reopen this if a game that matters 
 
 `docs/level-check.json` has every number and the winning commands. `scripts/level_check_report.py` makes it.
 
+**The table below is partly wrong. See the correction that follows this section.**
+
 **Possible: 66 of the 74 authored levels have a verified win in original Kinetix.** That includes 19 of the 27 levels that nothing had won before.
 
 | Level | Verdict for the authored file | Why |
@@ -663,6 +665,47 @@ Deviations: the first two launches compiled engine code on GPU machines, and a C
 and is why 34 levels have no NablaEngine panel. 21 large levels were searched on the local CPU with 256 particles instead. Not planned beforehand: the density diagnosis and `--climb`.
 
 Which levels have training results to compare: `docs/level-status.md` (4 of the 66).
+
+## Correction, 2026-12-28: the Kinetix files changed after the paper, and two of my verdicts were wrong
+
+The paper trained PPO from scratch on every level (Appendix I, Figures 16 to 18). It won all eight levels that the search here did not. I had not checked that before
+calling seven of them impossible or almost certainly impossible. Its plots are vector graphics, so the numbers behind them are now in `docs/paper-ppo.json`
+(`scripts/paper_curves.py`): mean solve rate of five seeds every 5.24M decisions up to 100M.
+
+| Level | Paper's PPO, best | Gravity saved in Kinetix v0.1.0 | Gravity in the files used here |
+|---|---|---|---|
+| `l/h8_maze_2` | 100% | 0 | 9.81 |
+| `l/h11_obstacle_avoidance` | 40% | 1.6 | 9.81 |
+| `l/h12_platformer_1` | 80% | 1.8 | 9.81 |
+| `l/h13_platformer_2` | 100% | 1.8 | 9.81 |
+| `l/h16_thruster_goal` | 100% | 4.4 | 9.81 |
+| `l/hard_beam_balance` | 78% | 9.81 | 9.81 |
+| `l/hard_cartpole_thrust` | 100% | 9.81 | 9.81 |
+| `l/hard_cartpole_wheels` | 100% | 9.81 | 9.81 |
+
+- **Cause for five levels, a bug in Kinetix:** its level loader (`import_env_state_from_json`) never reads the saved gravity, so every level runs at 9.81. Commit
+  "Kinetix v1.0.0" (5ab0595, 2025-03-22) then loaded and saved all 74 files again to fix a wall gap, which wrote 9.81 into the ten files that had less. Read and tested directly:
+  the v0.1.0 file of `l/h16_thruster_goal` still loads as 9.81 with either loader. With its saved 4.4 applied, one thruster full and the other half on wins in 57 decisions, and the same
+  commands crash after 29 at 9.81. The paper's PPO must have trained with the saved gravity, because `h16` cannot be won at 9.81. That last step is an inference. The authors do not say it.
+  PlayGrad copies the current files faithfully. The argument that `h8`, `h11` and `h16` cannot be won **as currently shipped** still holds.
+  My density explanation was beside the point: the density is the same in both versions.
+- **The other three can be won.** Their files differ from the paper's only in the left wall, 5 cm further out then. "Almost certainly impossible" was wrong for
+  `l/hard_beam_balance` and `l/hard_cartpole_wheels`. The search was too weak for them.
+- **`l/h4_cartpole`, one of the four trained games, is also affected:** designed with gravity 2.2, played at 9.81 here and in every public Kinetix version. All comparisons in this journal used 9.81 for both methods, so they
+  stand among themselves. They should not be set against the paper's Cartpole curve. The other affected levels are `h5`, `h7`, `h14` and `h17`.
+- **The paper's PPO as a reference for the other three trained games** (same gravity): HalfCheetah-Hard first at 90% after 47M, Hopper-Hard at best 27% and
+  Walker-Hard 0% in 100M decisions. NablaEngine + NablaPO won them reliably after 0.6M, 3.0M and 3.0M. This is not a matched comparison: the paper used a transformer, object lists
+  as observation, discrete buttons and sampled evaluation over five seeds. Our own PPO baseline, with the same inputs and controls as NablaPO, did better than the paper's on Walker (11.5M).
+- **What a search can show:** a found win proves that a level can be won. A search without a win proves nothing. The paper's results should have been the first check.
+- Reproducing the paper's runs: it reports 7, 9 and 14 L40S hours per billion decisions for small, medium and large levels. At about 1.95 USD per hour, one large level for
+  100M costs about 2.7 USD, all levels with one seed about 165 USD and with five seeds about 825 USD. The published curves are used instead. The authors publish no logs or single-level agents.
+
+**Search with the saved gravity applied** (`level_check --files`, v0.1.0 files): `l/h16_thruster_goal` was won on the first try. The other four were still running when this was written.
+
+**Replay test.** Kinetix ships no solutions or solvability tests for these levels. Its expert dataset covers random levels, and the repository has no script that writes such
+trajectories. `reference/level_check.py` now finds commands and `reference/replay_wins.py` tests them against the game without a GPU, so a change to a level or the
+physics can be checked. At the last full run 57 of the 66 stored command lists passed (small 10 of 10, medium 23 of 24, large 24 of 32).
+The other nine depend on rounding differences in contacts. A sturdier list was found for `m/h15_thrustshoot`, not merged yet. The search for the other eight was still running.
 
 ## Spend ledger
 
