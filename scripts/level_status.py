@@ -34,7 +34,7 @@ def main():
         rate = [x or 0 for x in paper[n]["solve_rate"]]
         first = next((f", {i * step:.0f}M" for i, x in enumerate(rate) if x >= .9), "")
         a, b = BOTH.get(n, ("not run", WORST.get(n, "only small tests before the fix" if n in EARLIER else "not run")))
-        c = {None: "not yet", True: "balances only", False: "yes"}[solved.get(n)]
+        c = {None: "not yet", True: "balances only", False: "yes"}[solved.get(n)] if n != "l/h6_lorry" else "none found: a win is about 1.5% luck"
         rows.append(f"| `{n}`{' (g)' if n in PAPER_GRAVITY else ''} | {paper[n]['paper_name']} | {max(rate):.0%}{first} | {'yes' if n in can else 'not found'} | {c} | {a} | {b} |")
     never = [n for n in names if not any(paper[n]["solve_rate"][1:])]
     (DOCS / "level-status.md").write_text(f"""# Every level: can it be won, and which results exist

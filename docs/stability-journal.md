@@ -812,6 +812,10 @@ Original Kinetix, 20M decisions. Each run has 244 saved policies, Walker 237 bec
   Hypothesis, not tested: this is a failure to find the win, not to learn it.
 - **Walker easy, all seeds:** sustained wins at 1.9M, 1.3M and 1.0M decisions, median 1.3M, at the first winning save each time. Every one of the last 20 saves wins, and the goal is reached in
   70 to 75 decisions. The paper's PPO reaches at most 12% in 100M. With `l/mjc_walker` and `l/mjc_hopper`, that makes three walking and hopping levels that its PPO fails and NablaPO wins with nine of nine seeds.
+- **`l/h6_lorry` is almost a lottery as authored.** The goal is a strip in the deadly floor and stands out by 0.00037 units. Touching both in the same physics step is a loss, and a ball that falls
+  from the lorry moves about 0.035 per step. So it wins only when a step happens to end inside that sliver: from 1.5% of tried heights in PlayGrad and 1.4% in the original. Four of 164 ball drops from
+  the lorry won. No hand-written controller was found (0 of 17), and no way to lower the ball slowly. This is in Kinetix's own file, not our port. It fits the paper's 0% and ours,
+  and says nothing about either learner, so the level should not count in comparisons. No other fixed goal is this flush: the next is `l/hard_lunar_lander`, 0.025 above its floor. The level is not edited.
 - Round two is not run. Three of its four levels have detours as large or larger, so it would mostly spend money on the same answer.
 
 ## Spend ledger
