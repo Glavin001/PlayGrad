@@ -72,6 +72,10 @@ ARMS = {
     "long-window": Arm(
         "Does a longer differentiable window at equal transitions per update help?",
         overrides=("learner.window.horizon=32", "learner.num_envs=128")),
+    "centered-inputs": Arm(
+        "Does the released learner stay stable if inputs that never change are 0?",
+        # A change to the task, not to the learner. See playgrad.transfer.CenteredTask.
+        overrides=("task.family=playgrad_kinetix_centered",)),
     "half-step": Arm(
         "Does halving the action-target step prevent destructive updates?",
         overrides=("learner.targets.step_rms=0.05",)),

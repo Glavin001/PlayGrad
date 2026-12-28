@@ -40,6 +40,9 @@ def main(argv=None, extra=()):
     write_record(result, a.out)
     install()
     trainer = Trainer(result.config, registry.get(result.config.task.family)(result.config.task), a.out)
+    if trainer.task.name == "playgrad_kinetix_centered":
+        import numpy as np
+        np.save(a.out / "reference.npy", np.asarray(trainer.task.make_env().reference))  # the scorer needs it
     if not a.plain:
         from playgrad.stability.observe import Observer
         trainer.observer = Observer(a.out)

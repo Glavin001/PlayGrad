@@ -19,8 +19,12 @@ from kinetix.util.saving import load_from_json_file
 def load(path, name):
     with np.load(path) as z:
         n = sum(k.startswith(f"{name}/['net']") for k in z.files) // 2
-        return dict(net=[tuple(np.float32(z[f"{name}/['net'][{i}][{j}]"]) for j in range(2)) for i in range(n)],
-                    norm=tuple(np.float32(z[f"{name}/['obs_norm'][{i}]"]) for i in range(2)))
+        p = dict(net=[tuple(np.float32(z[f"{name}/['net'][{i}][{j}]"]) for j in range(2)) for i in range(n)],
+                 norm=tuple(np.float32(z[f"{name}/['obs_norm'][{i}]"]) for i in range(2)))
+    reference = Path(path).parents[1] / "reference.npy"  # centered-inputs runs: fold the shift into the normalizer
+    if reference.exists():
+        p["norm"] = (p["norm"][0] + np.load(reference), p["norm"][1])
+    return p
 
 
 def act(p, obs, rounded=False):
