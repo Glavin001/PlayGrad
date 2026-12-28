@@ -13,7 +13,7 @@ import modal
 
 IMAGE = "im-EZ4IJsl7hUxArnGtg9N46X"  # Dockerfile.modal at 196f408
 RATE = (.74 + 4 * .0473 + 16 * .008) / 3600  # L4, 4 cores, 16 GiB. `modal billing rates`, 2026-12-28
-SESSION_CAP = 8.0
+BUDGET = 20.0  # authorized by the owner on 2026-12-28, counted from that point
 
 app = modal.App("playgrad-stability")
 volume = modal.Volume.from_name("playgrad-stability")
@@ -61,15 +61,15 @@ if __name__ == "__main__":
     p.add_argument("--jobs", required=True, help='JSON, e.g. [["upstream",0]]. One inner list per container with [[[...]]]')
     p.add_argument("--updates", type=int, default=4880)
     p.add_argument("--deadline", type=int, default=600, help="seconds per container")
-    p.add_argument("--spent", type=float, required=True, help="this session's spend so far, from the journal ledger")
+    p.add_argument("--spent", type=float, required=True, help="spend since the $20 authorization, from the journal ledger")
     p.add_argument("--execute", action="store_true")
     a = p.parse_args()
     groups = json.loads(a.jobs)
     groups = groups if isinstance(groups[0][0], list) else [groups]
     worst = len(groups) * (a.deadline + 120) * RATE
     print(json.dumps(dict(containers=len(groups), worst_case_usd=round(worst, 3), rate_per_hour=round(RATE * 3600, 3))))
-    if a.spent + worst > SESSION_CAP:
-        raise SystemExit("Refused: the worst case exceeds the session cap")
+    if a.spent + worst > BUDGET:
+        raise SystemExit("Refused: the worst case exceeds the authorized budget")
     if a.execute:
         with app.run(detach=True):
             print([worker.spawn(a.commit, a.scene, g, a.updates, a.deadline).object_id for g in groups])

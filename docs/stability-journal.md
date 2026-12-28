@@ -62,3 +62,5 @@ solve the canonical episode in original Kinetix, for the EMA actor. Three seeds 
 |---|---|---|
 | before 2026-12-28 | Prior PlayGrad work, estimate from handoff, unreconciled | 8.10 |
 | 2026-12-28 | Modal image build, CPU | about 0.01 |
+
+The owner authorized 20 USD of further Modal spend on 2026-12-28, counted from the row above.
