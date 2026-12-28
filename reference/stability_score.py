@@ -38,7 +38,8 @@ def act(p, obs, rounded=False):
     return jnp.clip(x @ w + b, -1., 1.)
 
 
-def make(scene, noise, copies, rounded=False):
+def make(scene, noise, copies, rounded=False, policy=None):
+    """policy(p, obs, key) replaces NablaPO's actor. Every method is scored by this one function."""
     level, fixed, params = load_from_json_file(scene)
     env = make_kinetix_env(ActionType.CONTINUOUS, ObservationType.SYMBOLIC_FLAT, None, params, fixed, auto_reset=False)
     key = jax.random.PRNGKey(1)
@@ -47,7 +48,8 @@ def make(scene, noise, copies, rounded=False):
     def episode(p, sigma, k):
         def body(c, kk):
             obs, state, live = c
-            a = act(p, obs, rounded) + sigma * jax.random.normal(kk, (6,))
+            a = act(p, obs, rounded) if policy is None else policy(p, obs, jax.random.fold_in(kk, 1))
+            a = a + sigma * jax.random.normal(kk, (6,))
             o, s, r, done, info = env.step(key, state, a, params)
             keep = lambda x, y: jnp.where(live, x, y)  # noqa: E731
             goal = info["GoalR"] if "GoalR" in info else r > .5
@@ -63,7 +65,7 @@ def make(scene, noise, copies, rounded=False):
     return jax.jit(jax.vmap(lambda p, k: rows(p, sig, jax.random.split(k, copies)), (0, None)))
 
 
-def make_starts(scene, n, longest=16):
+def make_starts(scene, n, longest=16, policy=None):
     """Unseen starts: row i first takes 1 to `longest` random commands, the same ones for every policy, then the policy
     plays without noise. Rows that end during those commands are not counted."""
     level, fixed, params = load_from_json_file(scene)
@@ -77,8 +79,8 @@ def make_starts(scene, n, longest=16):
     def episode(p, length, commands, rounded):
         def body(c, t):
             obs, state, live = c
-            a = jnp.where(t < length, commands[jnp.minimum(t, longest - 1)],
-                          jnp.where(rounded, act(p, obs, True), act(p, obs)))
+            a = jnp.where(rounded, act(p, obs, True), act(p, obs)) if policy is None else policy(p, obs, key)
+            a = jnp.where(t < length, commands[jnp.minimum(t, longest - 1)], a)
             o, s, r, done, info = env.step(key, state, a, params)
             keep = lambda x, y: jnp.where(live, x, y)  # noqa: E731
             goal = info["GoalR"] if "GoalR" in info else r > .5
