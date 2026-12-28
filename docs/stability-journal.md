@@ -159,6 +159,12 @@ observations, in training and in scoring, so acting and fitting see the same inp
 updates. If the mismatch causes the collapse, it should win at 75% or more of checkpoints, near `fp32-targets`. If lost
 precision causes it, it should collapse like `upstream`. This arm was added after the first study was seen.
 
+## Protocol for new seeds on the other scenes, fixed before launch
+
+All three scenes passed the 5% screen on seed 0. `upstream` and `fp32-targets`, seeds 1 to 3, on Walker, HalfCheetah and
+Hopper. 4,880 updates, so that each run fits the owner's ten-minute limit on a job. Same primary measure. Seed 0 is
+reported apart, because it chose the scenes. Three pairs per scene show direction and size, not significance.
+
 ## Spend ledger
 
 | Date | Item | USD |

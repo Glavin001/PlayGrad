@@ -86,7 +86,7 @@ if __name__ == "__main__":
     fns = {}  # one compilation for every run
     for run in a.runs:
         # The rounded-policy arm rounds as part of its policy, so its normal score does too.
-        rounded = a.rounded or json.loads((run / "arm.json").read_text())["arm"] == "rounded-policy"
+        rounded = a.rounded or "-rounded-policy-" in run.name  # arm.json is missing after a timeout
         if rounded not in fns:
             fns[rounded] = make(a.scene, .05, 17, rounded)
         result = dict(score(run, a.scene, fns[rounded]), rounded=rounded)
