@@ -26,7 +26,7 @@ def oracle(folder, name):
     from jax2d import collision, engine, joint
     from kinetix.environment import env, utils
     from kinetix.environment.spaces import ActionType, ObservationType
-    from kinetix.util.saving import load_from_json_file
+    from reference.original import load_from_json_file
 
     with np.load(folder / f"{name}.npz") as data:
         task = str(data["task"])

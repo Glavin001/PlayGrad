@@ -25,6 +25,8 @@ from types import SimpleNamespace
 
 import numpy as np
 
+from playgrad.gravity import SAVED
+
 LIMIT, CASES = 256, 17
 SCALES = (.9, .95, 1.05, 1.1)
 ROOT = Path(__file__).parents[1]
@@ -42,7 +44,7 @@ class Layout:
     def __init__(self, name):
         scene = listed(json.loads((ROOT / f"upstream/Kinetix/kinetix/levels/{name}.json").read_text()))
         s, p = scene["env_state"], scene["env_params"]
-        self.gravity, self.bodies = s["gravity"], []
+        self.gravity, self.bodies = [0., SAVED[name]] if name in SAVED else s["gravity"], []
         for i, b in enumerate(s["polygon"] + s["circle"]):
             if b["active"]:
                 circle = i >= len(s["polygon"])  # some circles are saved with four unused corners
@@ -101,7 +103,7 @@ class Original:
         import jax.numpy as jnp
         from kinetix.environment.env import make_kinetix_env
         from kinetix.environment.spaces import ActionType, ObservationType
-        from kinetix.util.saving import load_from_json_file
+        from reference.original import load_from_json_file
         state, fixed, params = load_from_json_file(name)
         self.fixed, self.params = fixed, params
         if name[0] not in self.made:

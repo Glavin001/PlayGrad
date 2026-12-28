@@ -72,6 +72,6 @@ def test_arm_changes_only_its_variable(arm, tmp_path):
     final = tensors(tmp_path/arm/"ckpt/full_000006.npz")
     stale = not np.array_equal(final["actor_ema/['obs_norm'][0]"], final["cnorm/[0]"])
     assert stale == (arm == "sync-ema")
-    assert (rows[-1]["regression_gap"] == 0) == (arm in ("fp32-targets", "full-precision", "rounded-policy"))
+    assert (rows[-1]["regression_gap"] == 0) == (arm in ("fp32-targets", "full-precision", "rounded-policy", "demo-starts"))
     if arm == "no-critic":
         assert rows[0]["gradient"]["critic_grad"] == 0

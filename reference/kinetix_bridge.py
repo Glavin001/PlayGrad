@@ -11,7 +11,7 @@ from flax import struct
 from kinetix.environment.env_state import EnvState
 from kinetix.environment.env import KinetixEnv, make_kinetix_env
 from kinetix.environment.spaces import ActionType, ObservationType
-from kinetix.util.saving import load_from_json_file
+from reference.original import load_from_json_file
 from playgrad.files import sha, write
 
 

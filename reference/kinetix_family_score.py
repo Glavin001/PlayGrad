@@ -10,12 +10,13 @@ import optax
 from flax.serialization import msgpack_restore
 from flax.training.train_state import TrainState
 from kinetix.models import make_network_from_config
-from kinetix.util import load_evaluation_levels, make_eval_fn
+from kinetix.util import make_eval_fn
 from kinetix.util.eval_utils import EvalSpec
 from kinetix.util.train_utils import make_env
 
 from playgrad.files import read, sha, write
 from reference.kinetix_family_ppo import make_config
+from reference.original import load_evaluation_levels
 from scripts.kinetix_family_ppo import SOURCE, overrides
 
 

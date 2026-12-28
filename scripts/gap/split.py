@@ -2,7 +2,7 @@
 import sys,numpy as np,jax,jax.numpy as jnp
 from kinetix.environment.env import make_kinetix_env
 from kinetix.environment.spaces import ActionType, ObservationType
-from kinetix.util.saving import load_from_json_file
+from reference.original import load_from_json_file
 import os; S=os.environ["GAP_DATA"]+"/"
 scene,used=sys.argv[1],jnp.array([int(c) for c in sys.argv[2]]); z=np.load(S+"used_all.npz")
 keys=sorted({"|".join(k.split("|")[:2]) for k in z.files if k.startswith(scene.split("/")[1])},key=lambda k:(k.split("|")[0],int(k.split("|")[1])))

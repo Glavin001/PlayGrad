@@ -5,7 +5,7 @@ from pathlib import Path
 
 import jax
 import numpy as np
-from kinetix.util.saving import load_from_json_file
+from reference.original import load_from_json_file
 
 from playgrad.files import read, sha, write
 from reference.kinetix_matrix_long import runner

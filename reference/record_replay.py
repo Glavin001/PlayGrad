@@ -22,7 +22,7 @@ def main():
     a = q.parse_args()
     from kinetix.environment.env import make_kinetix_env
     from kinetix.environment.spaces import ActionType, ObservationType
-    from kinetix.util.saving import load_from_json_file
+    from reference.original import load_from_json_file
     level, fixed, params = load_from_json_file(a.scene)
     env = make_kinetix_env(ActionType.CONTINUOUS, ObservationType.SYMBOLIC_FLAT, None, params, fixed, auto_reset=False)
     key = jax.random.PRNGKey(1)

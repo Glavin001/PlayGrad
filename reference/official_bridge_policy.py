@@ -9,7 +9,7 @@ import numpy as np
 from kinetix.environment.env import make_kinetix_env
 from kinetix.environment.spaces import ActionType, ObservationType
 from kinetix.environment.wrappers import LogWrapper
-from kinetix.util.saving import load_from_json_file
+from reference.original import load_from_json_file
 
 from playgrad.files import read, sha, write
 from nablapo.core import checkpoint

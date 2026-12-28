@@ -5,7 +5,7 @@ JAX_PLATFORMS=cpu PYTHONPATH=.:upstream/Kinetix .venv-kinetix/bin/python -m refe
 import sys,json,glob,time,numpy as np,jax,jax.numpy as jnp
 from kinetix.environment.env import make_kinetix_env
 from kinetix.environment.spaces import ActionType, ObservationType
-from kinetix.util.saving import load_from_json_file
+from reference.original import load_from_json_file
 from playgrad.inputs import check
 size,out=sys.argv[1],sys.argv[2]; fs=sorted(glob.glob(f"upstream/Kinetix/kinetix/levels/{size}/*.json")); fn={}; rows=[]
 for f in fs:

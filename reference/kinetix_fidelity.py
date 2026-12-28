@@ -3,7 +3,7 @@ from pathlib import Path
 
 import jax
 import numpy as np
-from kinetix.util.saving import load_from_json_file
+from reference.original import load_from_json_file
 
 from reference.kinetix_matrix_long import runner
 from scripts.kinetix_fidelity_cases import LEVELS, holdout

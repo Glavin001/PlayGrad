@@ -33,11 +33,11 @@ class Original:
     def level(self, name):
         from kinetix.environment.env import make_kinetix_env
         from kinetix.environment.spaces import ActionType, ObservationType
-        from kinetix.util.saving import load_from_json_file
+        from reference.original import load_from_json_file
         if self.files:
             path = (self.files / f"{name}.json").resolve()
             state, fixed, params = load_from_json_file(str(path))
-            g = json.loads(path.read_text())["env_state"]["gravity"]  # Kinetix's loader ignores it and always uses 9.81
+            g = json.loads(path.read_text())["env_state"]["gravity"]  # of these files, whatever the loader made of it
             state = state.replace(gravity=jnp.array([g["0"], g["1"]]))
         else:
             state, fixed, params = load_from_json_file(name)
