@@ -750,6 +750,9 @@ The beam can throw its ball about 0.15 units up, and the goal is 1.4 above it.
 `solutions/` therefore tests them as balancing (`BALANCE = True`, reported as `"aim": "balance"`): last all 256 decisions without touching a hazard. Both controllers do so on all 17
 cases in both games. With zero commands all 17 are lost. The rules of the levels are unchanged, so training on them can still never earn the goal reward.
 
+`l/hard_cartpole_thrust` is balanced the same way, 17 of 17 in both games. Whether it can also be won is open: one thruster can lift the cart once it stands on end, but no way
+to stand it up was found in the original game.
+
 ## Spend ledger
 
 | Date | Item | USD |
