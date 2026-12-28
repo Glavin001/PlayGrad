@@ -690,8 +690,8 @@ calling seven of them impossible or almost certainly impossible. Its plots are v
   The loader had this fault from the first public commit (2024-11-06), so no public version has ever played the ten levels as designed. Until March 2025 the right values were at least in the files.
   PlayGrad copies the current files faithfully. The argument that `h8`, `h11` and `h16` cannot be won **as currently shipped** still holds.
   My density explanation was beside the point: the density is the same in both versions.
-- **The other three can be won.** Their files differ from the paper's only in the left wall, 5 cm further out then. "Almost certainly impossible" was wrong for
-  `l/hard_beam_balance` and `l/hard_cartpole_wheels`. The search was too weak for them.
+- **The other three are reported as solved in the paper.** Their files differ from the paper's only in the left wall, 5 cm further out then. I first concluded from this that they can be won
+  and that my search was too weak. That is withdrawn for `l/hard_beam_balance` and `l/hard_cartpole_wheels`: see "Two levels are balancing tasks" below.
 - **`l/h4_cartpole`, one of the four trained games, is also affected:** designed with gravity 2.2, played at 9.81 here and in every public Kinetix version. All comparisons in this journal used 9.81 for both methods, so they
   stand among themselves. They should not be set against the paper's Cartpole curve. The other affected levels are `h5`, `h7`, `h14` and `h17`.
 - **The paper's PPO as a reference for the other three trained games** (same gravity): HalfCheetah-Hard first at 90% after 47M, Hopper-Hard at best 27% and
