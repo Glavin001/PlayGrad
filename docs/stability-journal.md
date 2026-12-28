@@ -657,7 +657,7 @@ stays a known limit of the NablaPO policies. Reopen this if a game that matters 
   All 40 together: 248 wins against 240 of 4,000. The same script ends the same way (goal, hazard or time) in 96.1% of the cases. Lowest: `l/car_launch`, 81%.
 - The five falling levels, which touch nothing before the floor, end with bodies at most 0.009 units apart. Levels that rest on contacts from the start are 0.03 to 0.07 apart after five decisions.
 - The other 34 levels have no NablaEngine panel. Their earlier evidence is the MuJoCo-on-CPU panel: 69 of 74 levels within 5 points.
-- `l/hard_cartpole_thrust` is the only level won in one simulator and not in the other, and a failed search does not make it impossible. A win list from one simulator does not transfer to the other on unstable levels, because small differences grow.
+- `l/hard_cartpole_thrust` is the only level, of those searched in both, that was won in one simulator and not in the other, and a failed search does not make it impossible. A win list from one simulator does not transfer to the other on unstable levels, because small differences grow.
 
 Deviations: the first two launches compiled engine code on GPU machines, and a CPU compile job was packed too full, so 27 of its 50 levels hit the deadline. That wasted about 1.5 USD
 and is why 34 levels have no NablaEngine panel. 21 large levels were searched on the local CPU with 256 particles instead. Not planned beforehand: the density diagnosis and `--climb`.
