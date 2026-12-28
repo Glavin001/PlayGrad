@@ -538,6 +538,32 @@ Expected from the earlier seed-0 pairs, scored with sampled actions: Walker solv
 unsolved by PPO in both, up to 34M and 100M. If PPO does not solve a game here, the result is "not within this budget", not "cannot".
 Worst case 3.9 USD in 20 containers, each under ten minutes. The scoring of NablaEngine runs is split, since it came close to the limit last time.
 
+## Protocol: is NablaPO's fixed action noise a weakness? Fixed before launch
+
+Question from the owner: NablaPO trains with fixed 0.2 action noise, PPO learns its noise. Are NablaPO's policies more fragile, or are the games hard at that noise?
+No training. Policies of seeds 1 to 3 at about 20M decisions (NablaPO update 4,860, PPO update 152, both 19.9M): NablaPO with full precision, PPO + NablaEngine, PPO + Jax2D.
+Original Kinetix, canonical start, action noise 0, 0.05, 0.1, 0.2 and 0.4, 1,000 attempts per level. Cartpole again in NablaEngine.
+PPO plays its average action. Both methods' actions are limited to [-1, 1] before the noise is added, and attempt i meets the same nudges for every
+policy. A policy that does not win without noise is left out and listed.
+
+**Decision rule** (the owner's). Per game, measure how many points a method's win rate falls from its own noiseless result, averaged over its policies.
+Main comparison: NablaPO against PPO + NablaEngine at 0.2, original Kinetix.
+
+- NablaPO falls at least 20 points more on two or more games: more fragile, recommend step 2.
+- Both fall about equally: the game is hard at that noise, recommend keeping 0.2.
+- NablaPO holds up as well or better: not a weakness, recommend stopping.
+- Anything else, or too few policies: inconclusive, and say what is missing.
+
+Details the rule left open, fixed here and in `scripts/noise_report.py`: a game counts with at least two eligible policies per method, and two games are
+needed. "About equally" means within 20 points. If most counted games are about equal and both methods lose at least 20 points there, the outcome is
+"hard games". If they lose less, it is "not a weakness". NablaPO more fragile on exactly one game is inconclusive.
+
+Known beforehand: PPO never won Hopper, so Hopper cannot count, and PPO + NablaEngine seed 2 first won Cartpole at 37M. A CPU rehearsal of the
+script with 24 attempts on one Cartpole pair (seed 1) was seen before this was written: at 0.2, 15 of 24 for NablaPO and 24 of 24 for PPO.
+Limits: this tests fragility, not whether other noise would make NablaPO learn faster. Three seeds only show large differences. NablaPO's policies have met
+0.2 noise in training, PPO's their own learned level, which is recorded.
+Worst case 0.88 USD: five containers with a 480 s deadline.
+
 ## Spend ledger
 
 | Date | Item | USD |

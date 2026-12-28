@@ -54,6 +54,16 @@ def worker(commit, scene, jobs, updates, deadline):
             print("deadline", (e.stdout or b"")[-3000:], flush=True)
         volume.commit()
         return
+    if jobs[0][0] == "noise":  # ["noise", "kinetix" or "nabla", OUTPUT, METHOD/SEED=RUN:UPDATE, ...]: evaluation only
+        simulator, out, *runs = jobs[0][1:]
+        python, path = ("kinetix", "/work:/work/upstream/Kinetix") if simulator == "kinetix" else ("playgrad", "/work")
+        try:
+            r = call(python, "-m", "reference.noise_test", simulator, scene, out, *runs, path=path)
+            print(r.stdout[-6000:], r.stderr[-2500:] if r.returncode else "", flush=True)
+        except subprocess.TimeoutExpired as e:  # finished policies are saved
+            print("deadline", (e.stdout or b"")[-6000:], flush=True)
+        volume.commit()
+        return
     if jobs[0][0] == "starts":  # ["starts", OUTPUT, RUN, ...]: evaluation only
         out, *runs = jobs[0][1:]
         Path(out).parent.mkdir(parents=True, exist_ok=True)
