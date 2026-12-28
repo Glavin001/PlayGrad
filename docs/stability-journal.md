@@ -722,6 +722,11 @@ The other nine depend on rounding differences in contacts. The search was stoppe
 Result: 74 of 74 match. Known differences are listed by name in the test, and it fails if one appears or disappears.
 Not covered: contacts and joints under load, which solvers handle differently by design (see the 100-script panel above), and NablaEngine's own integration, which needs a GPU.
 
+### Contact detail the fidelity tests do not cover
+
+In `s/h2_one_wheel_car` the plate's end drags on the floor. In original Kinetix it lies still. In PlayGrad's CPU stand-in it rattles by about 0.01 rad, with a spin between -0.55 and
+0.66 rad/s that changes within four physics steps. The wheel moves the same in both. Whether NablaEngine rattles too has not been measured. A policy that reads the spin sees this noise.
+
 ## Spend ledger
 
 | Date | Item | USD |
