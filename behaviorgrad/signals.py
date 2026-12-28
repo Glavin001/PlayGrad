@@ -146,7 +146,7 @@ def play(program, choose, start=None, rng=None, limit=None):
     rng = rng or random.Random(0)
     states, moves = [start or t.start(rng)], []
     while states[-1].stage not in (WIN, LOSE) and len(moves) < (limit or t.limit or 1000):
-        moves.append(t.move(choose(states[-1])))
+        moves.append(t.as_move(choose(states[-1])))
         states.append(t.step(states[-1], moves[-1], rng))
     return states, moves
 

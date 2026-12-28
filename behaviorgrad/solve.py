@@ -222,8 +222,7 @@ class Coach(Teacher):
         self.most = self.task.limit or most
 
     def move(self, state, way=None):
-        said = self.task.said((way or self.ways[0])(state))
-        return self.task.move(*self.task.actions, **dict(said)) if self.task.controls else said
+        return self.task.as_move((way or self.ways[0])(state))
 
     def steps(self, state): return min(self._along(i, state) for i in range(len(self.ways)))
 

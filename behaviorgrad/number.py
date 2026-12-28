@@ -16,6 +16,7 @@ from typing import NamedTuple
 
 TIE = 1e-9
 TAPE = ContextVar("behaviorgrad_tape", default=None)
+NEEDS = ContextVar("behaviorgrad_needs", default=None)  # a list while a bg.check runs: all its conditions are kept, met or not
 WORDS = {">=": "<", "<": ">=", "<=": ">", ">": "<=", "==": "!=", "!=": "=="}
 
 
@@ -382,7 +383,11 @@ def _most(a, b):
 # Functions an author can use
 
 def need(condition, why=None):
-    """The action is allowed only if this holds. Put needs before changes."""
+    """In an action: it is allowed only if this holds. Put needs before changes. In a bg.check: a right answer has to meet this."""
+    kept = NEEDS.get()
+    if kept is not None:
+        kept.append((condition, why))
+        return
     if not condition:
         raise Refused(why)
 

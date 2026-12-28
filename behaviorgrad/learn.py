@@ -20,10 +20,12 @@ import jax.numpy as jnp
 import numpy as np
 import optax
 
-from .batch import batch
+from .batch import _choose, _feature, batch
+from .check import distance, flat, named, spread
 from .grid import Grid
 from .tries import Tries, _dice
-from .program import task
+from .number import every
+from .program import Real, task
 from .solve import GAMMA, Coach, Search, Solution, Stages, TooLarge
 
 DEAD = 20.  # a move that loses the game counts as a mistake of this many steps
@@ -79,7 +81,7 @@ class Taught(NamedTuple):
     teacher: str
 
     def __repr__(self):
-        return f"wins {self.wins:.0%} of games, taught by {self.teacher}. Cost: " + ", ".join(f"{v:,} {k}" for k, v in self.cost.items())
+        return (f"right on {self.wins:.0%} of new questions" if "questions" in self.cost else f"wins {self.wins:.0%} of games") + f", taught by {self.teacher}. Cost: " + ", ".join(f"{v:,} {k}" for k, v in self.cost.items())
 
 
 def _onwards(b, options, limit):
@@ -160,9 +162,14 @@ def teach(program, budget=None, seed=0, student=None, teacher=None, ways=(), gui
         "relax"   every option is judged by the best way known so far: a solver, the author's coach, other `ways`, and the student's own. All equally good options count as right.
         "true"    only the result counts. No known way is shown, the student learns from its own wins alone.
         "method"  do as the author does: one move is right. For procedures that have to be followed.
-    ways: more known ways to win, as functions from a state to a move."""
+    ways: more known ways to win, as functions from a state to a move.
+
+    A bg.check is taught too. Its ways are functions from the question to an answer. A right answer is left alone, whoever found it.
+    A wrong one is pushed towards meeting the conditions, and with "relax" also towards the nearest known answer that is right."""
     if guide not in GUIDES:
         raise ValueError(f"guide is one of {', '.join(GUIDES)}")
+    if hasattr(program, "answer"):
+        return _answers(program, ways, guide, budget or 1_000_000, seed, student, rows, rate, until, verbose)
     t, b = task(program), batch(program)
     if guide == "true":
         teacher = None
@@ -282,6 +289,73 @@ def teach(program, budget=None, seed=0, student=None, teacher=None, ways=(), gui
     if not own:
         top, kept = (wins, long), params
     return Taught(top[0], lambda state: moves[int(score(kept, b.pack([state])).argmax())], kept, history, dict(cost), "its own wins" if guide == "true" else _name(teacher))
+
+
+def _answers(f, ways, guide, budget, seed, student, rows, rate, until, verbose):
+    """Questions that are answered in one go. budget: how many questions are asked."""
+    if guide == "method" and not ways:
+        raise ValueError(f"{f.__name__} has no method to follow. Pass ways=[...]")
+    parts = spread(f.kinds, f.answer)
+    if odd := [k for k, _, kind in parts if not isinstance(kind, Real) or None in (kind.low, kind.high)]:
+        raise TypeError(f"{odd[0]} is not a bg.Real with a range. For answers made of choices write a bg.Game, with one move per choice")
+    low, high = (jnp.array([getattr(kind, e) for *_, kind in parts], jnp.float32) for e in ("low", "high"))
+    rng, key = random.Random(seed), jax.random.key(seed)
+    student = student or Net(len(parts))
+
+    def ask(n):
+        """n random questions for the student, and the known answers to them. Known answers that are wrong here do not count."""
+        plain_ = [{k: f.kinds[k].draw(rng) for k in f.question} for _ in range(n)]
+        batch = {k: jnp.asarray(np.array([f.kinds[k].code(q[k]) for q in plain_])) for k in f.question}
+        known = np.array([[flat(f, way(**q)) for way in ways] for q in plain_], np.float32).reshape(n, len(ways), len(parts))
+        return batch, jnp.asarray(known)
+
+    def see(q): return jnp.concatenate([jnp.atleast_1d(_feature(v)) for k in f.question for v in _items(f.kinds[k].wrap(q[k], k))])
+    def far(q, a): return _choose(every(lambda: distance(f, q | named(f, a))), lambda p: jnp.float32(p.result))
+    def answer(params, seen): return (low + high) / 2 + (high - low) / 2 * jnp.tanh(student.apply(params, seen))
+    see, far = jax.vmap(see), jax.vmap(far)
+
+    def loss(params, q, known):
+        a = answer(params, see(q))
+        away = (((a[:, None] - known) / (high - low)) ** 2).mean(2)
+        if guide == "method":
+            return away[:, 0].mean()
+        short = far(q, a)
+        if guide == "relax" and ways:
+            right = jnp.stack([far(q, known[:, i]) == 0 for i in range(len(ways))], 1)
+            nearest = jnp.where(right, away, jnp.inf).min(1)
+            short += jnp.where((short > 0) & jnp.isfinite(nearest), jnp.where(jnp.isfinite(nearest), nearest, 0), 0)
+        return short.mean()
+
+    @jax.jit
+    def update(params, held, q, known):
+        step, held = opt.update(jax.grad(loss)(params, q, known), held)
+        return optax.apply_updates(params, step), held
+    score = jax.jit(lambda params, q: far(q, answer(params, see(q))) == 0)
+    test, _ = ask(1024)
+    params = student.init(key, see(test))
+    opt = optax.chain(optax.clip_by_global_norm(1.), optax.adam(rate))
+    held, cost, history, top, kept, good = opt.init(params), Counter({"questions": 0, "updates": 0}), [], -1., params, 0
+    while True:
+        right = float(score(params, test).mean())
+        history.append((cost["questions"], right))
+        if verbose:
+            print(f"{cost['questions']:>10,} questions  {right:.0%} right", flush=True)
+        good = good + 1 if right >= until else 0
+        if right > top:
+            top, kept = right, params
+        if good == 2 or cost["questions"] >= budget:
+            break
+        for _ in range(100):
+            params, held = update(params, held, *ask(rows))
+            cost += Counter({"questions": rows, "updates": 1})
+    final = jax.jit(lambda q: answer(kept, see(q))[0])
+
+    def choose(**question): return named(f, np.asarray(final({k: jnp.asarray([f.kinds[k].code(question[k])]) for k in f.question})).tolist())
+    names = " and ".join(["the conditions"] * (guide != "method") + ["known answers"] * bool(ways and guide != "true"))
+    return Taught(top, choose, kept, history, dict(cost), names)
+
+
+def _items(v): return v if isinstance(v, list) else [v]
 
 
 OWN, PATIENCE = 64, 20  # states judged by the student's own way in each round, and rounds without a shorter way before it is done

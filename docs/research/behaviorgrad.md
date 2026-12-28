@@ -61,6 +61,30 @@ The main measure is the share of rows of 128 answered exactly, each arm in its b
 
 **What would count.** "Open signals are better than the author's steps" only if any order, facts beats in order, author's steps with a paired 95% interval above zero. "Slopes help" and "facts help" only if they beat answers with the same reading in the same way. "Prescribing the schedule hurts" only if facts beat facts on the author's schedule in the same way.
 
+### Results: the student that joins
+
+Share of rows answered exactly. Mean of 10 runs, and the range.
+
+| Told | 32, one by one | 32, in parallel | 128, one by one | 128, in parallel |
+|---|---:|---:|---:|---:|
+| in order, answers | 85.4 | 5.6 | 13.6 (3 to 47) | 2.2 (1 to 4) |
+| in order, author's steps | 96.0 | 6.8 | 31.8 (11 to 68) | 2.8 (1 to 5) |
+| any order, answers | 58.8 | 96.9 | 5.8 (0 to 18) | 53.5 (41 to 79) |
+| any order, slopes | 42.5 | 100 | 3.6 (0 to 9) | 75.8 (48 to 97) |
+| any order, facts | 73.8 | 100 | 14.8 (6 to 26) | 97.1 (90 to 100) |
+| any order, both | 81.0 | 100 | 12.7 (0 to 35) | 99.9 (99 to 100) |
+
+| Comparison on rows of 128 | Points (paired 95% interval) | By the rule above |
+|---|---|---|
+| any order, facts against in order, author's steps | +65.4 (+51.9 to +78.8) | Open signals are better than the author's steps |
+| any order, slopes against any order, answers | +22.3 (+7.0 to +37.6) | Slopes help |
+| any order, facts against any order, answers | +43.6 (+33.7 to +53.5) | Facts help |
+| any order, both against any order, facts | +2.7 (-0.0 to +5.5) | Not shown |
+
+- The same two facts teach a method for rows 16 times longer than any in training, or they do not. What decides it is whether they are tied to the author's order.
+- **What this does not show.** Here the training asks for any grouping. It does not show that a student finds the parallel method when nobody asks. The student that attends tests that, and its runs are not finished.
+- The student with the author's steps is also told the facts about single changes, which its loop does not need. If anything that helps it.
+
 ## Part 3. How firmly should a student be held to the known method?
 
 **Question.** The author knows one way that works. It may be poor, and there may be better ones that nobody has listed. Is it better to teach that method, to use it as a hint and let go, or to show only what counts as right?

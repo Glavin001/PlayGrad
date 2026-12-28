@@ -5,17 +5,21 @@ A program shows one way to get an answer. A student may find another: in a diffe
     same(rule, name, parts)       which stretches of a row mean the same, so that a student may treat them as one
     meaning(rule)                 which of the author's steps belong to the problem, and which only to the author's method
     accepts(program, solutions)   which signals leave different correct solutions alone, and which would push them towards the author's method
+    follows(program, student, ways)   which known way a student has settled into, or whether it found its own
 A signal about answers can never reject a correct solution. A signal about steps can. `accepts` checks this on real solutions.
 """
+from collections import Counter
 from fractions import Fraction
 import functools
 import math
 import random
 from typing import NamedTuple
 
+from .check import flat, missing, spread
 from .number import Tape, plain
 from .program import LOSE, WIN, Choice, Many, Real, task
 from .rivals import _same, slope, trace
+from .signals import play
 from .solve import teacher as best_teacher
 
 
@@ -236,6 +240,39 @@ def _accepts_game(program, solutions, tries, rng, hidden):
         for signal, ok in zip(table, (won, best, shown)):
             table[signal][name] = ok
     return table, wrong
+
+
+class Follows(NamedTuple):
+    right: float   # share of games won, or of answers that are right
+    like: dict     # known way: share of games or answers that are right and just like it
+    own: float     # share that is right and like no known way
+
+    def __str__(self):
+        return f"{self.right:.0%} right. " + ", ".join(f"like {k}: {v:.0%}" for k, v in self.like.items()) + f", its own way: {self.own:.0%}"
+
+
+def follows(program, choose, ways, tries=100, seed=0, close=.05):
+    """Which known way has a student settled into, if any? ways: {name: function}. Being unlike all of them is no fault as long as it is right.
+    For a game two ways are alike if they make the same moves from the same start, for a bg.check if every number is within `close` of its range."""
+    rng, like, own, right = random.Random(seed), Counter({k: 0 for k in ways}), 0, 0
+    for _ in range(tries):
+        if hasattr(program, "answer"):
+            q = {k: program.kinds[k].draw(rng) for k in program.question}
+            a, wide = choose(**q), [kind.high - kind.low for *_, kind in spread(program.kinds, program.answer)]
+            if missing(program, **q, **(a if isinstance(a, dict) else {program.answer[0]: a})):
+                continue
+            same_ = [k for k, way in ways.items() if all(abs(x - y) <= close * w for x, y, w in zip(flat(program, a), flat(program, way(**q)), wide))]
+        else:
+            t = task(program)
+            s, dice = t.start(rng), rng.getrandbits(32)
+            games = [play(t, f, start=s, rng=random.Random(dice)) for f in (choose, *ways.values())]
+            if games[0][0][-1].stage != WIN:
+                continue
+            same_ = [k for k, g in zip(ways, games[1:]) if g[1] == games[0][1]]
+        right += 1
+        own += not same_
+        like.update(same_)
+    return Follows(right / tries, {k: like[k] / tries for k in ways}, own / tries)
 
 
 def lines(solution):

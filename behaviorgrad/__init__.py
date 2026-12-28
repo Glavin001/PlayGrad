@@ -1,6 +1,7 @@
 """BehaviorGrad: write the rules of a task as a short Python program and get the teacher for free. See docs/behaviorgrad.md."""
+from .check import check, missing
 from .draw import draw
-from .freedom import accepts, either_order, laws, lines, meaning, same
+from .freedom import accepts, either_order, follows, laws, lines, meaning, same
 from .number import abs_ as abs, chance, cos, exp, log, max_ as max, min_ as min, need, opaque, sin, sqrt, step, tanh, where
 from .program import LOSE, WIN, Choice, Count, Flag, Game, Machine, Many, Move, Real, Task, Thing, action, rule, task
 from .report import report

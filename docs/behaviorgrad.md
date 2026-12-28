@@ -82,6 +82,7 @@ A plain `goal(s)` in the game is enough when there are no stages. `lost(s)`, `se
 | `bg.need(...)` | The action is refused unless this holds. Put needs first |
 | `bg.chance(p)` | True with probability p |
 | `@bg.rule` | A calculation. Arguments before the `*` are shown to the student. Choices after it have to be worked out |
+| `@bg.check` | What makes an answer right. The question before the `*`, the answer after it, `bg.need` for each condition |
 | `bg.step(name=value)`, `bg.max(a=…, b=…)` | Name steps, and what can be the limiting one |
 | `bg.opaque` | Wraps code that cannot be looked into. Only what-ifs work through it |
 
@@ -100,10 +101,12 @@ One definition runs in four ways: as plain Python, on numbers that remember wher
 | `bg.lessons(program, starts)` | The fewest starts whose best play contains every different decision |
 | `bg.report(program)` | Will this teach, and what is broken |
 | `bg.draw(program, file)` | A page with the signals and slopes. `moves=` shows a given game, for a rule `saw=24` fixes an input |
-| `bg.teach(program)` | A trained student, with its cost |
+| `bg.teach(program, guide=…)` | A trained student, with its cost |
+| `bg.missing(check, …)` | The conditions an answer does not meet, and by how much |
 | `bg.trace`, `bg.slope` | Steps, the limiting input, and the slope to each side: smooth, kink or jump |
 | `bg.laws`, `bg.same`, `bg.meaning` | What holds however the answer is computed, see below |
 | `bg.accepts(program, solutions)` | Which signals would reject another correct method |
+| `bg.follows(program, student, ways)` | Which known way a student uses, or whether it found its own |
 | `bg.rivals`, `bg.question` | Which wrong rules still fit the examples, and the question that separates them best |
 
 ## Where the judgement comes from
@@ -119,7 +122,7 @@ One definition runs in four ways: as plain Python, on numbers that remember wher
 | `bg.Tries` | Larger continuous worlds. Tries many plans in the real program and keeps the best | estimated, a bound |
 | `bg.Stages` | When nothing else fits. Differentiates the program through time | surrogate |
 
-An estimate is not the last word. Where a student wins in fewer steps than its teacher thought possible, its own game becomes the new standard. With a coach that needs 10 moves, students end at the proven best of 6. With `bg.chance` this is off, because one lucky game proves nothing.
+A coach and tried plans only know some ways to win. There the student's own way joins them, and where it wins in fewer steps it becomes the new standard. With a coach that needs 10 moves, students end at the proven best of 6. With `bg.chance` this is off, because one lucky game proves nothing.
 
 "The richest possible signal" is literally true only for the exact kind.
 
@@ -138,7 +141,61 @@ These choices were measured. They are why the defaults are what they are.
 
 ## Leaving the method open
 
-Your program shows one way to get the answer. The student may find a better one: in parallel, in another order, with other numbers in between. So the signals should say what has to be right, not how to get there.
+**Write down what is true. Give what you know about the method as a hint.** You do not know every good way to solve the problem, and a student may find one that you would not have thought of: shorter, in parallel, or in another order.
+
+| True, always taught | A hint, students may leave it behind |
+|---|---|
+| `goal(s)`, `lost(s)`, `bg.WIN`, a move that is refused | Stages, `coach(s)`, `ways=[...]` |
+| The conditions of a `bg.check` | Known answers |
+| The result of a `bg.rule`, its slopes, laws and facts | The order of your loop, a counter, any other habit |
+
+### How firmly to hold the student: `guide`
+
+| `bg.teach(program, guide=…)` | The student is told |
+|---|---|
+| `"relax"`, the default | Every option is judged by the best way known so far. Your way comes first, and the student's own joins as soon as it wins. All equally good options are right |
+| `"true"` | Only the result. It learns from its own wins. Enough if random play wins now and then (`bg.report` shows how often) |
+| `"method"` | Do as I do: one move is right. For procedures that have to be followed |
+
+In [this program](../behaviorgrad/programs/sorting.py) students write a sorting algorithm. The goal says that every input ends up sorted, and the author only knows bubble sort. Held to the method, students write its 10 steps for five places. With `"relax"` they find 9, which is the fewest possible.
+
+### Any right answer: `bg.check`
+
+For questions that are answered in one go, state the conditions and nothing else:
+
+```python
+@bg.check
+def detour(rock: bg.Many(bg.Real(-.4, .4), 2), size: bg.Real(.2, .5), *, path: bg.Many(bg.Real(-1, 1), 6)):
+    for a, b in parts(path):
+        bg.need(apart(a, b, rock) >= size, "the path touches the rock")
+    bg.need(length(path) <= 2.6, "the path is too long")
+```
+
+```python
+>>> bg.missing(detour, rock=[0, 0], size=.3, path=[-.5, 0, 0, 0, .5, 0])[0]
+the path touches the rock, 0.3 short
+>>> student = bg.teach(detour, ways=[above], budget=200_000)
+>>> print(student)
+right on 94% of new questions, taught by the conditions and known answers
+```
+
+- A right answer is never pushed anywhere, whoever found it.
+- A wrong one is pushed towards meeting the conditions, and towards the *nearest* known answer that is right.
+
+Always passing above the rock is right for about 7 of 10 rocks. Students that copy it stay there. With the conditions as judge they also use the other side, which nobody showed them.
+
+### What did it settle on: `bg.follows`
+
+```python
+>>> print(bg.follows(detour, student.choose, dict(above=above, below=below)))
+94% right. like above: 0%, like below: 0%, its own way: 94%
+```
+
+This student was shown one way and uses neither of the two we know. That is information, not a grade. Only the 94% counts.
+
+### Facts and habits of a calculation
+
+A `bg.rule` states the result by computing it, so it always shows one method. The language sorts out which of its steps belong to the problem:
 
 ```python
 @bg.rule
@@ -189,4 +246,6 @@ Laws and meanings are found by trying to break them. That is evidence, not a pro
 - Several loops or many independent `if`s in one action multiply the ways through it. The limit is 512.
 - A teacher sees the whole state. If `see(s)` hides something that matters, `bg.report` says so, but no signal can teach what cannot be seen.
 - `bg.Grid` needs ranges and, like `bg.Tries`, does not handle `bg.chance`.
+- "Best" means fewest steps, or lowest cost if actions return one. If another yardstick matters, let the actions return it.
+- `bg.check` needs answers made of `bg.Real`. For answers made of choices write a game with one move per choice.
 - `bg.Tries` finds a detour only if some of its plans happen to win or come close. `plans`, `rounds` and `pieces` control how hard it looks.

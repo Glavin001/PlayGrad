@@ -292,6 +292,10 @@ class Task:
             return list(answer.items() if isinstance(answer, dict) else zip(self.controls, answer if isinstance(answer, (list, tuple)) else [answer]))
         return self.move(answer[0], **answer[1]) if type(answer) is tuple else self.move(answer)
 
+    def as_move(self, answer):
+        said = self.said(answer)
+        return self.move(*self.actions, **dict(said)) if self.controls else said
+
     def settings(self, n=5):
         """The moves, or for continuous controls a grid of moves with n values per control."""
         if not self.controls:
