@@ -1,0 +1,123 @@
+# BehaviorGrad
+
+Write the rules of a task as a short Python program. The teacher comes with it: which moves were right, how much a mistake costs, what is still missing, how far the win is, a reward that cannot be farmed, slopes, and which examples to show. You write no rewards, labels or gradients.
+
+## Write your first program
+
+```python
+import behaviorgrad as bg
+
+class Workshop(bg.Game):                  # a world: what there is, and what can be done
+    trees = bg.Count(start=2)
+    log = plank = handle = ore = tool = bg.Count()
+
+    @bg.action
+    def chop(s): bg.need(s.trees >= 1); s.trees -= 1; s.log += 1
+    @bg.action
+    def cut(s): bg.need(s.log >= 1); s.log -= 1; s.plank += 3
+    @bg.action
+    def burn(s): bg.need(s.plank >= 1); s.plank -= 1
+    @bg.action
+    def carve(s): bg.need(s.plank >= 2); s.plank -= 2; s.handle += 1
+    @bg.action
+    def mine(s): bg.need(s.ore < 2); s.ore += 1
+    @bg.action
+    def build(s): bg.need(s.handle >= 1 and s.ore >= 2); s.handle -= 1; s.ore -= 2; s.tool += 1
+
+class MakeTool(bg.Machine):               # a task: every method is a stage and returns the next one
+    game = Workshop
+
+    def prepare(s):
+        if s.handle >= 1 and s.ore >= 2: return "build"
+    def build(s):
+        if s.tool >= 1: return bg.WIN
+        if s.handle < 1 or s.ore < 2: return "prepare"
+```
+
+Ask about any moment:
+
+```python
+>>> print(bg.signals(MakeTool, bg.task(MakeTool).start(trees=0, plank=2)))
+prepare(trees=0, log=0, plank=2, handle=0, ore=0, tool=0)
+  4 steps to win (exact)
+  chop                          5  costs 1  not allowed: trees >= 1, off by 1
+  cut                           5  costs 1  not allowed: log >= 1, off by 1
+  burn                      never  loses the game
+  carve                         4  best
+  mine                          4  best
+  build                         5  costs 1  not allowed: handle >= 1, off by 1; ore >= 2, off by 2
+  to build: handle >= 1, off by 1; ore >= 2, off by 2
+```
+
+Check that it will teach, then teach:
+
+```python
+print(bg.report(MakeTool))        # or: python -m behaviorgrad report workshop
+taught = bg.teach(MakeTool)       # wins 100% of games, taught by an exact solution
+bg.play(MakeTool, taught.choose)
+```
+
+A plain `goal(s)` in the game is enough when there are no stages. `lost(s)`, `see(s)` (what the student sees), `coach(s)` (a controller you already have) and `limit` are optional.
+
+## The language
+
+| Write | Meaning |
+|---|---|
+| `bg.Count(low, high, start=)`, `bg.Real`, `bg.Choice`, `bg.Flag`, `bg.Many(kind, n)` | What a value can be. `start` is a value, a `(low, high)` pair or a list to draw from |
+| `@bg.action` | Something the player can do. Its arguments say what they can be. It can return what it costs |
+| `bg.need(...)` | The action is refused unless this holds. Put needs first |
+| `bg.chance(p)` | True with probability p |
+| `@bg.rule` | A calculation. Arguments before the `*` are shown to the student. Choices after it have to be worked out |
+| `bg.step(name=value)`, `bg.max(a=…, b=…)` | Name steps, and what can be the limiting one |
+| `bg.opaque` | Wraps code that cannot be looked into. Only what-ifs work through it |
+
+`if`, `and`, `or`, `max`, `abs` and loops are ordinary Python. In place of `math.sin` write `bg.sin`.
+
+One definition runs in four ways: as plain Python, on numbers that remember where they came from, along every way through its `if`s, and as a compiled JAX batch. The tests check that they agree.
+
+## What you get
+
+| Call | Gives |
+|---|---|
+| `bg.signals(program, state)` | Every option judged: allowed or what is missing, steps to win, the cost of a mistake, all equally good moves |
+| `bg.review(program, moves)` | A game replayed: each mistake, the first fatal one, the way back from the others |
+| `bg.Reward(program)` | A reward for any reinforcement learner. It never changes which policy is best |
+| `bg.relabel(program, state, move)` | One experience as it would have looked in every other stage |
+| `bg.lessons(program, starts)` | The fewest starts whose best play contains every different decision |
+| `bg.report(program)` | Will this teach, and what is broken |
+| `bg.teach(program)` | A trained student, with its cost |
+| `bg.trace`, `bg.slope` | Steps, the limiting input, and the slope to each side: smooth, kink or jump |
+| `bg.rivals`, `bg.question` | Which wrong rules still fit the examples, and the question that separates them best |
+
+## Where the judgement comes from
+
+`bg.teach` takes the first that works. `kind` says what a number is worth.
+
+| Teacher | For | Kind |
+|---|---|---|
+| `bg.solve` | Worlds that can be listed, up to about 200,000 states | exact |
+| `bg.Search` | Larger ones, looking ahead from each state | exact if everything nearer was seen, otherwise estimated |
+| `bg.Grid` | Up to three continuous quantities with a range, four with more `cells` | estimated |
+| `bg.Coach` | Anything with a `coach(s)` | estimated, a bound |
+| `bg.Stages` | Continuous controls when nothing else fits. Differentiates the program through time | surrogate |
+
+"The richest possible signal" is literally true only for the exact kind.
+
+## What makes a signal learnable
+
+These choices were measured. They are why the defaults are what they are.
+
+- **Judge every option.** On a recipe with 20 moves the gradient of winning is down to 0.00002 halfway. The judgement of the options is still 0.6, at any length.
+- **Judge a move as if the rest is played well.** So a mistake is charged to the move that made it.
+- **Never play equally good moves off against each other.**
+- **Comparisons remember by how much they were missed.** A hard goal such as `9 <= x <= 11` has slope 0 everywhere outside it, but it still knows that 4 is 5 short.
+- **Stages matter when nothing can look ahead.** A cart has to back away from a door before it can break through. Through time, it learnt this from two stages 12 times out of 12. From the distance to the goal alone, at most 1 run in 12 learnt it and kept it, under any scoring rule tried.
+- **Through time, average over the whole run and stop gradients at a change of stage.** This was the only one of six scoring rules that solved the task and kept it solved in 12 of 12 runs under all 8 variations of scaling, combination and starting states.
+- **With a few quantities, looking ahead beats writing stages.** The grid finds the detour by itself, in 27 steps. The hand-written stage takes 30.
+
+## Limits
+
+- Exact judgement needs a world that can be listed. The rest is estimated, and says so.
+- Several loops or many independent `if`s in one action multiply the ways through it. The limit is 512.
+- A teacher sees the whole state. If `see(s)` hides something that matters, `bg.report` says so, but no signal can teach what cannot be seen.
+- `bg.Grid` needs ranges and does not handle `bg.chance`.
