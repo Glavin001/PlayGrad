@@ -312,6 +312,21 @@ a transfer gap: 61 of 61 in NablaEngine and 50 of 61 in Kinetix.
 record uses the training noise, 0.2. Do not compare them. At 0.2 the repaired Cartpole policies win only 36% to 70% of
 NablaEngine episodes, so they are stable without noise and not robust to large noise.
 
+## 2026-12-28. Where the mismatch comes from
+
+Three things have to meet. Two are in the released NablaPO 0.1.1 and one is in our inputs.
+
+1. **NablaPO rounds the regression copies.** `core/windows.py:194` and `core/targets.py:16` store them in bfloat16, while
+   the rollout uses float32. It is hard-coded, has no setting, and no comment, document or changelog entry gives a reason.
+   Saving memory on long observation histories is a guess. In our runs it saves about 6 MB.
+2. **The benchmark recipe divides by almost nothing.** It sets `norm_eps = 1e-8`, so an input that never changes is
+   divided by 0.0001. The library default is `1e-5`, a divisor of about 0.003. We use the recipe unchanged.
+3. **Kinetix's flat observation is mostly constant.** On 754 recorded Cartpole states, 35 of 679 inputs vary and 644 do
+   not. 532 of those are zero, which rounds exactly. Of the other 112, 48 change when rounded, for example 5.2 to 5.1875.
+   After division that is a median shift of 4.5 and more than the clip of 10 for the largest.
+
+NablaPO's own benchmark tasks use each original task's observation vector. Whether any of them meets condition 3 is untested.
+
 ## Spend ledger
 
 | Date | Item | USD |
