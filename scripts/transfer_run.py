@@ -39,7 +39,9 @@ def verify_transfer(task, out, root=ROOT, *, free_disk=False):
 
 def main():
     from nablapo.cli.train import main as train
+    from playgrad.inputs import install
 
+    install()
     task, out = sys.argv[1:]
     root = Path("/work/upstream/NablaPO")
     require(read("official.json")["task"] == task, "wrong task")

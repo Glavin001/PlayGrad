@@ -35,29 +35,74 @@ def copies_are_rounded():
     from types import SimpleNamespace
     import jax.numpy as jnp
     from nablapo.core.targets import init_buffer
-    return init_buffer(SimpleNamespace(windows=1, mirror_loss=0.), 1, 1, 1, 0, 1, ())["hist"].dtype == jnp.bfloat16
+    buf = init_buffer(SimpleNamespace(windows=1, mirror_loss=0.), 1, 1, 1, 1, 1, ())
+    return jnp.bfloat16 in (buf["hist"].dtype, buf["goal"].dtype)
 
 
-def observations(env, n=64, spread=.3):
-    """Observations of reset states with random positions and velocities. No physics step is needed to find inputs that never change."""
+def observations(built, n=64, spread=.3):
+    """(states, inputs) the actor is fitted to: [history, goal] of reset states, with no physics step.
+
+    A task that resets itself may always start in one state, so its positions and velocities are moved at random.
+    Other tasks reset to random entries of their own library."""
     import jax
-    k = jax.random.split(jax.random.PRNGKey(0), 3)
-    state = env.batch_reset(k[0], n)
-    ts = state.ts
-    ts = ts._replace(qpos=ts.qpos + spread * jax.random.normal(k[1], ts.qpos.shape),
-                     qvel=ts.qvel + spread * jax.random.normal(k[2], ts.qvel.shape))
-    return np.asarray(jax.jit(lambda s: env.policy_obs(s)[0])(state._replace(ts=ts)))
+    import jax.numpy as jnp
+    env, k = built.env, jax.random.split(jax.random.PRNGKey(0), 4)
+    if built.space.kind == "env":
+        state = env.batch_reset(k[0], n)
+        ts = state.ts
+        state = state._replace(ts=ts._replace(qpos=ts.qpos + spread * jax.random.normal(k[1], ts.qpos.shape),
+                                              qvel=ts.qvel + spread * jax.random.normal(k[2], ts.qvel.shape)))
+        parts = jax.jit(lambda s: env.policy_obs(s, k[3]))(state)
+    else:
+        from nablapo.core.windows import batched
+        start = jax.random.choice(k[1], jnp.asarray(np.flatnonzero(np.asarray(built.space.valid))), (n,))
+        f = batched(env, env.tables())
+        parts = jax.jit(lambda: f["policy_obs"](f["reset"](jax.random.split(k[0], n), start), jax.random.split(k[3], n)))()
+    return np.concatenate([np.asarray(p, np.float32) for p in parts], -1)
 
 
-def guard(env, name, eps=1e-8, strict=False):
-    """The record for one task. Warns, or raises with strict, if this learner would train on distorted copies."""
-    report = dict(check(observations(env), eps), copies_rounded=copies_are_rounded(), limit=LIMIT)
-    report["distorted"] = report["copies_rounded"] and report["ratio"] > LIMIT
-    if report["distorted"]:
+def guard(built, cfg, task, strict=False):
+    """The record for any NablaPO task. Warns, or raises with strict, if this learner would train on distorted copies."""
+    from nablapo.core.trainer import actor_spec_for
+    spec = actor_spec_for(built.env, cfg, task.actor_family)
+    name = f"{cfg.task.family} {getattr(cfg.task, 'env', '')}".strip()
+    report = dict(copies_rounded=copies_are_rounded(), scaled_by_spread=bool(spec.input_norm), limit=LIMIT, distorted=False)
+    if not report["copies_rounded"]:
+        return dict(report, reason="the learner keeps full-precision copies")
+    if not report["scaled_by_spread"]:  # rounding moves a value by at most 1/256 of itself, and nothing magnifies it
+        return dict(report, reason="inputs are not divided by their measured spread", ratio_at_most=2 ** -8)
+    try:
+        report.update(check(observations(built), spec.input_norm_eps))
+    except Exception as e:  # noqa: BLE001 - an unknown task must not pass silently
+        text = f"{name}: could not check whether rounding distorts the inputs ({type(e).__name__}: {e})"
+        report["distorted"] = None
+    else:
+        report["distorted"] = report["ratio"] > LIMIT
         text = (f"{name}: training would see distorted inputs. {report['never_change_and_rounded']} of {report['inputs']} inputs never "
                 f"change and do not survive rounding. After scaling the error is {report['ratio']:.2g} times the signal (limit {LIMIT}). "
-                "Keep the regression copies in float32, see playgrad/inputs.py.")
+                "Train with full-precision copies: python -m playgrad.train_any --full-precision.")
+    if report["distorted"] is not False:
         if strict:
             raise ValueError(text)
         warnings.warn(text, stacklevel=2)
     return report
+
+
+def install(strict=False):
+    """Check every task that this process trains, whatever its family. The result is saved in run.jsonl under task.inputs."""
+    from nablapo.core.trainer import Trainer
+    if getattr(Trainer.run, "guarded", False):
+        return
+    run = Trainer.run
+
+    def guarded(self):
+        build = self.task.build
+
+        def checked(ctx):
+            built = build(ctx)
+            built.record["inputs"] = guard(built, self.cfg, self.task, strict)
+            return built
+        self.task.build = checked
+        return run(self)
+    guarded.guarded = True
+    Trainer.run = guarded

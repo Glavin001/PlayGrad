@@ -26,6 +26,7 @@ def main(argv=None, extra=()):
     from nablapo.config import resolve, write_record
     from nablapo.core.trainer import Trainer
     from nablapo.tasks import registry
+    from playgrad.inputs import install
     from playgrad.transfer import resolved_transfer, overrides
     from scripts.official_nabla import CONFIG, ROOT
 
@@ -37,6 +38,7 @@ def main(argv=None, extra=()):
     for d in ("dense", "snap"):
         (a.out / d).mkdir()
     write_record(result, a.out)
+    install()
     trainer = Trainer(result.config, registry.get(result.config.task.family)(result.config.task), a.out)
     if not a.plain:
         from playgrad.stability.observe import Observer

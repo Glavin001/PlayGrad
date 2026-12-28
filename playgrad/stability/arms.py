@@ -50,6 +50,12 @@ ARMS = {
                     "jax.lax.stop_gradient(hist).astype(jnp.float32)"),),
          TARGETS: (("hist=jnp.zeros((k, horizon, n, hist_dim), jnp.bfloat16)",
                     "hist=jnp.zeros((k, horizon, n, hist_dim), jnp.float32)"),)}),
+    "full-precision": Arm(
+        "The general form of fp32-targets, for any task. It also keeps goals, which Kinetix has none of.",
+        {WINDOWS: (("jax.lax.stop_gradient(hist).astype(jnp.bfloat16)", "jax.lax.stop_gradient(hist).astype(jnp.float32)"),
+                   ("jax.lax.stop_gradient(goal).astype(jnp.bfloat16)", "jax.lax.stop_gradient(goal).astype(jnp.float32)")),
+         TARGETS: (("hist=jnp.zeros((k, horizon, n, hist_dim), jnp.bfloat16)", "hist=jnp.zeros((k, horizon, n, hist_dim), jnp.float32)"),
+                   ("goal=jnp.zeros((k, horizon, n, goal_dim), jnp.bfloat16)", "goal=jnp.zeros((k, horizon, n, goal_dim), jnp.float32)"))}),
     "rounded-policy": Arm(
         "Is it the mismatch between acting and fitting, or the lost precision?",
         # The policy rounds its own observations, so it acts on exactly what the regression stores.
