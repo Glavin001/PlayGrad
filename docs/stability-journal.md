@@ -95,6 +95,14 @@ Among the committed scripts, `scripts/precision_audit.py` compares gradient prec
   original Kinetix. Three seeds per arm can only screen. They cannot establish a small effect.
 - `upstream` seed 0 is repeated in another container to check that runs reproduce between machines.
 
+## Protocol of the next two steps, fixed before launch
+
+- **Full length, Cartpole.** 24,414 updates, the released length. `upstream` seeds 2 and 4, its two best short runs,
+  against `fp32-targets` seeds 1 and 2. Question: does `fp32-targets` keep its win to the end?
+- **Other scenes, screen.** `upstream` and `fp32-targets`, seed 0, 9,760 updates on Walker, HalfCheetah and Hopper.
+  One seed per cell supports no comparison. A scene goes on to three new seeds if either arm wins the canonical
+  episode at 5% or more of its checkpoints. Otherwise it is recorded as unsolved at this length.
+
 ## Spend ledger
 
 | Date | Item | USD |
