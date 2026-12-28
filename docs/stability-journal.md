@@ -564,6 +564,58 @@ Limits: this tests fragility, not whether other noise would make NablaPO learn f
 0.2 noise in training, PPO's their own learned level, which is recorded.
 Worst case 0.88 USD: five containers with a 480 s deadline.
 
+## 2026-12-28. Walker and Hopper: results
+
+Same definitions as the PPO comparison above. Seeds 1, 2, 3. Per run, all four games: [ppo-comparison.json](ppo-comparison.json).
+
+| Game | Combination | Decisions to a sustained win (M) | Seconds | Median | Wins on unseen starts, last policy, of 256 |
+|---|---|---|---|---|---|
+| Walker | Jax2D + PPO | 11.5, not shown, 8.9 | 128, not shown, 98 | 11.5M, 128 s | 252, 252, 255 |
+| | NablaEngine + PPO | 21.5, 16.3, 21.5 | 63, 47, 59 | 21.5M, 59 s | 245, 255, 252 (after 79M) |
+| | NablaEngine + NablaPO, full precision | 1.0, 3.0, 3.7 | 10, 30, 36 | 3.0M, 30 s | 250, 254, 255 |
+| Hopper | Jax2D + PPO | never won | | | 0, 0, 0 |
+| | NablaEngine + PPO | never won | | | 0, 0, 0 (after 79M) |
+| | NablaEngine + NablaPO, full precision | 3.7, 3.0, 3.0 | 27, 22, 22 | 3.0M, 22 s | 255, 254, 253 |
+
+- **Hopper is the clearest result of the four games.** No saved PPO policy of six runs wins once, in 20M decisions with Jax2D or 79M with NablaEngine, by average
+  or sampled actions. All three NablaPO runs win for good by 3.7M. This means "not within this budget", not "cannot": PPO's released schedule is far longer.
+- **Walker:** PPO solves it, NablaPO needs 3.8 to 7 times fewer decisions and 2 to 4.3 times less learner time on medians.
+  "Not shown": Jax2D seed 2 first won at 16.3M, too late in a 20M run to cover the 4M window.
+- PPO first won Walker in NablaEngine at 12M to 19M here, against 50M in the earlier seed-0 run.
+- With the original learner, Hopper seed 2 never won and ends at 0 of 256.
+- Hopper Jax2D seed 1 was moved to another machine by Modal at update 40 and failed on its half-written folder. It was repeated from the start with identical training code
+  (commit 22fa22e).
+
+## 2026-12-28. Is NablaPO's fixed action noise a weakness? Result: inconclusive by the rule
+
+Original Kinetix, percent of 1,000 attempts won, mean over the policies that win without noise. Per policy: [noise-test.json](noise-test.json).
+
+| Game | Method | Policies | 0.05 | 0.1 | **0.2** | 0.4 |
+|---|---|---|---|---|---|---|
+| Cartpole | NablaPO | 3 | 100 | 100 | **69.5** | 8.0 |
+| | PPO + NablaEngine | 2 | 100 | 100 | **100** | 95.3 |
+| | PPO + Jax2D | 3 | 100 | 100 | **100** | 78.3 |
+| HalfCheetah | NablaPO | 3 | 100 | 99.9 | **99.6** | 88.9 |
+| | PPO + NablaEngine | 3 | 100 | 100 | **99.9** | 99.8 |
+| | PPO + Jax2D | 2 | 100 | 100 | **100** | 100 |
+| Walker | NablaPO | 3 | 99.8 | 99.8 | **99.8** | 97.3 |
+| | PPO + NablaEngine | 1 | 99.3 | 99.5 | **98.8** | 98.7 |
+| | PPO + Jax2D | 3 | 99.9 | 99.8 | **99.8** | 98.0 |
+| Hopper | NablaPO | 3 | 100 | 100 | **99.9** | 87.2 |
+| | PPO, both simulators | 0 | | | | |
+
+Cartpole again in NablaEngine, at 0.2: NablaPO 56.3, PPO + NablaEngine 95.4, PPO + Jax2D 76.2.
+Left out, no win without noise at 20M: PPO + NablaEngine on Cartpole seed 2, Walker seeds 1 and 3, Hopper seeds 1 to 3. PPO + Jax2D on HalfCheetah seed 1, Hopper seeds 1 to 3.
+Walker seed 3 narrowly misses without noise and wins 85% at 0.2, but the rule leaves it out.
+
+- **By the rule:** more fragile on one game (Cartpole, 30.5 points against 0), about equal on one (HalfCheetah, 0.4 against 0.1), too few policies on two. Two games were
+  needed, so the outcome is inconclusive. Missing: PPO + NablaEngine policies that win Walker and Hopper at 20M decisions.
+- **More PPO policies could not turn this into "more fragile".** NablaPO loses 0.2 points on Walker and 0.1 on Hopper, so it cannot lose 20 points more than PPO there.
+  This is arithmetic on the results, noticed afterwards and not part of the rule.
+- **The Cartpole weakness is real** in both simulators and on every seed pair, and larger at 0.4.
+- Hypothesis, not tested: PPO's learned noise is much larger than 0.2. On the channels each game uses, its standard deviation is 0.74 to 0.95 on Cartpole and 0.73 to 1.3 on
+  HalfCheetah and Walker in NablaEngine, before the game limits the action. Its policies were trained under far rougher conditions, which would make them sturdier.
+
 ## Spend ledger
 
 | Date | Item | USD |
@@ -575,7 +627,9 @@ Worst case 0.88 USD: five containers with a 480 s deadline.
 | 2026-12-28 | Cartpole study, 30 runs | about 3.3 |
 | 2026-12-28 | Full-length Cartpole, seed-0 screens, `rounded-policy`, 18 new-seed runs, unseen starts | about 6.7 |
 | 2026-12-28 | PPO comparison, 12 PPO runs, two speed runs, scoring | about 2.3 |
-| | **Total since the authorization, from the metered change in the workspace** | **about 12.6 of 20** |
+| 2026-12-28 | Walker and Hopper, 12 PPO runs and one repeat, two speed runs, scoring | about 2.0 |
+| 2026-12-28 | Action-noise test, five scoring containers | about 0.4 |
+| | **Total since the authorization, from the metered change in the workspace** | **about 15.0 of 20** |
 
 The owner authorized 20 USD of further Modal spend on 2026-12-28, counted from the image build row.
 Ten containers launched before the ten-minute limit was known ran up to 20 minutes. Every later one stayed under ten.

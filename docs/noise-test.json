@@ -1,0 +1,1113 @@
+{
+ "rows": [
+  {
+   "simulator": "kinetix",
+   "scene": "l/mjc_walker",
+   "method": "NablaPO + NablaEngine",
+   "seed": 1,
+   "run": "/vol/a32e80b9/mjc_walker-fp32-targets-s1",
+   "update": 4860,
+   "attempts": 1000,
+   "wins": {
+    "0.0": 1.0,
+    "0.05": 0.998,
+    "0.1": 0.999,
+    "0.2": 0.997,
+    "0.4": 0.993
+   },
+   "hazards": {
+    "0.0": 0.0,
+    "0.05": 0.001,
+    "0.1": 0.001,
+    "0.2": 0.003,
+    "0.4": 0.007
+   },
+   "learned_std": null
+  },
+  {
+   "simulator": "kinetix",
+   "scene": "l/mjc_walker",
+   "method": "PPO + NablaEngine",
+   "seed": 1,
+   "run": "/vol/6f64392e/mjc_walker-ppo-nabla-s1",
+   "update": 152,
+   "attempts": 1000,
+   "wins": {
+    "0.0": 0.0,
+    "0.05": 0.146,
+    "0.1": 0.128,
+    "0.2": 0.085,
+    "0.4": 0.04
+   },
+   "hazards": {
+    "0.0": 0.0,
+    "0.05": 0.0,
+    "0.1": 0.0,
+    "0.2": 0.0,
+    "0.4": 0.001
+   },
+   "learned_std": null
+  },
+  {
+   "simulator": "kinetix",
+   "scene": "l/mjc_walker",
+   "method": "PPO + Jax2D",
+   "seed": 1,
+   "run": "/vol/6f64392e/mjc_walker-ppo-jax2d-s1",
+   "update": 152,
+   "attempts": 1000,
+   "wins": {
+    "0.0": 1.0,
+    "0.05": 1.0,
+    "0.1": 0.999,
+    "0.2": 0.999,
+    "0.4": 0.979
+   },
+   "hazards": {
+    "0.0": 0.0,
+    "0.05": 0.0,
+    "0.1": 0.001,
+    "0.2": 0.001,
+    "0.4": 0.021
+   },
+   "learned_std": null
+  },
+  {
+   "simulator": "kinetix",
+   "scene": "l/mjc_walker",
+   "method": "NablaPO + NablaEngine",
+   "seed": 2,
+   "run": "/vol/a32e80b9/mjc_walker-fp32-targets-s2",
+   "update": 4860,
+   "attempts": 1000,
+   "wins": {
+    "0.0": 1.0,
+    "0.05": 1.0,
+    "0.1": 1.0,
+    "0.2": 0.998,
+    "0.4": 0.98
+   },
+   "hazards": {
+    "0.0": 0.0,
+    "0.05": 0.0,
+    "0.1": 0.0,
+    "0.2": 0.002,
+    "0.4": 0.02
+   },
+   "learned_std": null
+  },
+  {
+   "simulator": "kinetix",
+   "scene": "l/mjc_walker",
+   "method": "PPO + NablaEngine",
+   "seed": 2,
+   "run": "/vol/6f64392e/mjc_walker-ppo-nabla-s2",
+   "update": 152,
+   "attempts": 1000,
+   "wins": {
+    "0.0": 1.0,
+    "0.05": 0.993,
+    "0.1": 0.995,
+    "0.2": 0.988,
+    "0.4": 0.987
+   },
+   "hazards": {
+    "0.0": 0.0,
+    "0.05": 0.007,
+    "0.1": 0.004,
+    "0.2": 0.009,
+    "0.4": 0.007
+   },
+   "learned_std": null
+  },
+  {
+   "simulator": "kinetix",
+   "scene": "l/mjc_walker",
+   "method": "PPO + Jax2D",
+   "seed": 2,
+   "run": "/vol/6f64392e/mjc_walker-ppo-jax2d-s2",
+   "update": 152,
+   "attempts": 1000,
+   "wins": {
+    "0.0": 1.0,
+    "0.05": 0.997,
+    "0.1": 0.999,
+    "0.2": 1.0,
+    "0.4": 0.991
+   },
+   "hazards": {
+    "0.0": 0.0,
+    "0.05": 0.0,
+    "0.1": 0.0,
+    "0.2": 0.0,
+    "0.4": 0.004
+   },
+   "learned_std": null
+  },
+  {
+   "simulator": "kinetix",
+   "scene": "l/mjc_walker",
+   "method": "NablaPO + NablaEngine",
+   "seed": 3,
+   "run": "/vol/a32e80b9/mjc_walker-fp32-targets-s3",
+   "update": 4860,
+   "attempts": 1000,
+   "wins": {
+    "0.0": 1.0,
+    "0.05": 0.997,
+    "0.1": 0.996,
+    "0.2": 1.0,
+    "0.4": 0.947
+   },
+   "hazards": {
+    "0.0": 0.0,
+    "0.05": 0.002,
+    "0.1": 0.002,
+    "0.2": 0.0,
+    "0.4": 0.046
+   },
+   "learned_std": null
+  },
+  {
+   "simulator": "kinetix",
+   "scene": "l/mjc_walker",
+   "method": "PPO + NablaEngine",
+   "seed": 3,
+   "run": "/vol/6f64392e/mjc_walker-ppo-nabla-s3",
+   "update": 152,
+   "attempts": 1000,
+   "wins": {
+    "0.0": 0.0,
+    "0.05": 0.804,
+    "0.1": 0.831,
+    "0.2": 0.846,
+    "0.4": 0.749
+   },
+   "hazards": {
+    "0.0": 0.0,
+    "0.05": 0.012,
+    "0.1": 0.014,
+    "0.2": 0.011,
+    "0.4": 0.008
+   },
+   "learned_std": null
+  },
+  {
+   "simulator": "kinetix",
+   "scene": "l/mjc_walker",
+   "method": "PPO + Jax2D",
+   "seed": 3,
+   "run": "/vol/6f64392e/mjc_walker-ppo-jax2d-s3",
+   "update": 152,
+   "attempts": 1000,
+   "wins": {
+    "0.0": 1.0,
+    "0.05": 0.999,
+    "0.1": 0.997,
+    "0.2": 0.995,
+    "0.4": 0.971
+   },
+   "hazards": {
+    "0.0": 0.0,
+    "0.05": 0.001,
+    "0.1": 0.003,
+    "0.2": 0.005,
+    "0.4": 0.029
+   },
+   "learned_std": null
+  },
+  {
+   "simulator": "kinetix",
+   "scene": "l/h4_cartpole",
+   "method": "NablaPO + NablaEngine",
+   "seed": 1,
+   "run": "/vol/7b834ef6/h4_cartpole-fp32-targets-s1",
+   "update": 4860,
+   "attempts": 1000,
+   "wins": {
+    "0.0": 1.0,
+    "0.05": 1.0,
+    "0.1": 1.0,
+    "0.2": 0.613,
+    "0.4": 0.054
+   },
+   "hazards": {
+    "0.0": 0.0,
+    "0.05": 0.0,
+    "0.1": 0.0,
+    "0.2": 0.368,
+    "0.4": 0.946
+   },
+   "learned_std": null
+  },
+  {
+   "simulator": "kinetix",
+   "scene": "l/h4_cartpole",
+   "method": "PPO + NablaEngine",
+   "seed": 1,
+   "run": "/vol/6f64392e/h4_cartpole-ppo-nabla-s1",
+   "update": 152,
+   "attempts": 1000,
+   "wins": {
+    "0.0": 1.0,
+    "0.05": 1.0,
+    "0.1": 1.0,
+    "0.2": 1.0,
+    "0.4": 0.986
+   },
+   "hazards": {
+    "0.0": 0.0,
+    "0.05": 0.0,
+    "0.1": 0.0,
+    "0.2": 0.0,
+    "0.4": 0.012
+   },
+   "learned_std": null
+  },
+  {
+   "simulator": "kinetix",
+   "scene": "l/h4_cartpole",
+   "method": "PPO + Jax2D",
+   "seed": 1,
+   "run": "/vol/6f64392e/h4_cartpole-ppo-jax2d-s1",
+   "update": 152,
+   "attempts": 1000,
+   "wins": {
+    "0.0": 1.0,
+    "0.05": 1.0,
+    "0.1": 1.0,
+    "0.2": 1.0,
+    "0.4": 0.952
+   },
+   "hazards": {
+    "0.0": 0.0,
+    "0.05": 0.0,
+    "0.1": 0.0,
+    "0.2": 0.0,
+    "0.4": 0.043
+   },
+   "learned_std": null
+  },
+  {
+   "simulator": "kinetix",
+   "scene": "l/h4_cartpole",
+   "method": "NablaPO + NablaEngine",
+   "seed": 2,
+   "run": "/vol/7b834ef6/h4_cartpole-fp32-targets-s2",
+   "update": 4860,
+   "attempts": 1000,
+   "wins": {
+    "0.0": 1.0,
+    "0.05": 1.0,
+    "0.1": 1.0,
+    "0.2": 0.557,
+    "0.4": 0.042
+   },
+   "hazards": {
+    "0.0": 0.0,
+    "0.05": 0.0,
+    "0.1": 0.0,
+    "0.2": 0.409,
+    "0.4": 0.957
+   },
+   "learned_std": null
+  },
+  {
+   "simulator": "kinetix",
+   "scene": "l/h4_cartpole",
+   "method": "PPO + NablaEngine",
+   "seed": 2,
+   "run": "/vol/6f64392e/h4_cartpole-ppo-nabla-s2",
+   "update": 152,
+   "attempts": 1000,
+   "wins": {
+    "0.0": 0.0,
+    "0.05": 0.0,
+    "0.1": 0.0,
+    "0.2": 0.0,
+    "0.4": 0.0
+   },
+   "hazards": {
+    "0.0": 0.0,
+    "0.05": 0.0,
+    "0.1": 0.0,
+    "0.2": 0.0,
+    "0.4": 0.0
+   },
+   "learned_std": null
+  },
+  {
+   "simulator": "kinetix",
+   "scene": "l/h4_cartpole",
+   "method": "PPO + Jax2D",
+   "seed": 2,
+   "run": "/vol/6f64392e/h4_cartpole-ppo-jax2d-s2",
+   "update": 152,
+   "attempts": 1000,
+   "wins": {
+    "0.0": 1.0,
+    "0.05": 1.0,
+    "0.1": 1.0,
+    "0.2": 1.0,
+    "0.4": 0.542
+   },
+   "hazards": {
+    "0.0": 0.0,
+    "0.05": 0.0,
+    "0.1": 0.0,
+    "0.2": 0.0,
+    "0.4": 0.394
+   },
+   "learned_std": null
+  },
+  {
+   "simulator": "kinetix",
+   "scene": "l/h4_cartpole",
+   "method": "NablaPO + NablaEngine",
+   "seed": 3,
+   "run": "/vol/7b834ef6/h4_cartpole-fp32-targets-s3",
+   "update": 4860,
+   "attempts": 1000,
+   "wins": {
+    "0.0": 1.0,
+    "0.05": 1.0,
+    "0.1": 1.0,
+    "0.2": 0.914,
+    "0.4": 0.144
+   },
+   "hazards": {
+    "0.0": 0.0,
+    "0.05": 0.0,
+    "0.1": 0.0,
+    "0.2": 0.078,
+    "0.4": 0.847
+   },
+   "learned_std": null
+  },
+  {
+   "simulator": "kinetix",
+   "scene": "l/h4_cartpole",
+   "method": "PPO + NablaEngine",
+   "seed": 3,
+   "run": "/vol/6f64392e/h4_cartpole-ppo-nabla-s3",
+   "update": 152,
+   "attempts": 1000,
+   "wins": {
+    "0.0": 1.0,
+    "0.05": 1.0,
+    "0.1": 1.0,
+    "0.2": 1.0,
+    "0.4": 0.92
+   },
+   "hazards": {
+    "0.0": 0.0,
+    "0.05": 0.0,
+    "0.1": 0.0,
+    "0.2": 0.0,
+    "0.4": 0.068
+   },
+   "learned_std": null
+  },
+  {
+   "simulator": "kinetix",
+   "scene": "l/h4_cartpole",
+   "method": "PPO + Jax2D",
+   "seed": 3,
+   "run": "/vol/6f64392e/h4_cartpole-ppo-jax2d-s3",
+   "update": 152,
+   "attempts": 1000,
+   "wins": {
+    "0.0": 1.0,
+    "0.05": 1.0,
+    "0.1": 1.0,
+    "0.2": 1.0,
+    "0.4": 0.855
+   },
+   "hazards": {
+    "0.0": 0.0,
+    "0.05": 0.0,
+    "0.1": 0.0,
+    "0.2": 0.0,
+    "0.4": 0.124
+   },
+   "learned_std": null
+  },
+  {
+   "simulator": "kinetix",
+   "scene": "l/mjc_hopper",
+   "method": "NablaPO + NablaEngine",
+   "seed": 1,
+   "run": "/vol/a32e80b9/mjc_hopper-fp32-targets-s1",
+   "update": 4860,
+   "attempts": 1000,
+   "wins": {
+    "0.0": 1.0,
+    "0.05": 1.0,
+    "0.1": 1.0,
+    "0.2": 1.0,
+    "0.4": 0.864
+   },
+   "hazards": {
+    "0.0": 0.0,
+    "0.05": 0.0,
+    "0.1": 0.0,
+    "0.2": 0.0,
+    "0.4": 0.136
+   },
+   "learned_std": null
+  },
+  {
+   "simulator": "kinetix",
+   "scene": "l/mjc_hopper",
+   "method": "PPO + NablaEngine",
+   "seed": 1,
+   "run": "/vol/6f64392e/mjc_hopper-ppo-nabla-s1",
+   "update": 152,
+   "attempts": 1000,
+   "wins": {
+    "0.0": 0.0,
+    "0.05": 0.0,
+    "0.1": 0.0,
+    "0.2": 0.0,
+    "0.4": 0.0
+   },
+   "hazards": {
+    "0.0": 0.0,
+    "0.05": 0.0,
+    "0.1": 0.0,
+    "0.2": 0.0,
+    "0.4": 0.0
+   },
+   "learned_std": null
+  },
+  {
+   "simulator": "kinetix",
+   "scene": "l/mjc_hopper",
+   "method": "PPO + Jax2D",
+   "seed": 1,
+   "run": "/vol/22fa22e3/mjc_hopper-ppo-jax2d-s1",
+   "update": 152,
+   "attempts": 1000,
+   "wins": {
+    "0.0": 0.0,
+    "0.05": 0.0,
+    "0.1": 0.0,
+    "0.2": 0.0,
+    "0.4": 0.0
+   },
+   "hazards": {
+    "0.0": 0.0,
+    "0.05": 0.01,
+    "0.1": 0.011,
+    "0.2": 0.007,
+    "0.4": 0.006
+   },
+   "learned_std": null
+  },
+  {
+   "simulator": "kinetix",
+   "scene": "l/mjc_hopper",
+   "method": "NablaPO + NablaEngine",
+   "seed": 2,
+   "run": "/vol/a32e80b9/mjc_hopper-fp32-targets-s2",
+   "update": 4860,
+   "attempts": 1000,
+   "wins": {
+    "0.0": 1.0,
+    "0.05": 1.0,
+    "0.1": 1.0,
+    "0.2": 0.999,
+    "0.4": 0.913
+   },
+   "hazards": {
+    "0.0": 0.0,
+    "0.05": 0.0,
+    "0.1": 0.0,
+    "0.2": 0.001,
+    "0.4": 0.087
+   },
+   "learned_std": null
+  },
+  {
+   "simulator": "kinetix",
+   "scene": "l/mjc_hopper",
+   "method": "PPO + NablaEngine",
+   "seed": 2,
+   "run": "/vol/6f64392e/mjc_hopper-ppo-nabla-s2",
+   "update": 152,
+   "attempts": 1000,
+   "wins": {
+    "0.0": 0.0,
+    "0.05": 0.0,
+    "0.1": 0.0,
+    "0.2": 0.0,
+    "0.4": 0.0
+   },
+   "hazards": {
+    "0.0": 0.0,
+    "0.05": 0.0,
+    "0.1": 0.0,
+    "0.2": 0.0,
+    "0.4": 0.0
+   },
+   "learned_std": null
+  },
+  {
+   "simulator": "kinetix",
+   "scene": "l/mjc_hopper",
+   "method": "PPO + Jax2D",
+   "seed": 2,
+   "run": "/vol/6f64392e/mjc_hopper-ppo-jax2d-s2",
+   "update": 152,
+   "attempts": 1000,
+   "wins": {
+    "0.0": 0.0,
+    "0.05": 0.0,
+    "0.1": 0.0,
+    "0.2": 0.0,
+    "0.4": 0.0
+   },
+   "hazards": {
+    "0.0": 0.0,
+    "0.05": 0.005,
+    "0.1": 0.002,
+    "0.2": 0.004,
+    "0.4": 0.006
+   },
+   "learned_std": null
+  },
+  {
+   "simulator": "kinetix",
+   "scene": "l/mjc_hopper",
+   "method": "NablaPO + NablaEngine",
+   "seed": 3,
+   "run": "/vol/a32e80b9/mjc_hopper-fp32-targets-s3",
+   "update": 4860,
+   "attempts": 1000,
+   "wins": {
+    "0.0": 1.0,
+    "0.05": 1.0,
+    "0.1": 1.0,
+    "0.2": 0.998,
+    "0.4": 0.838
+   },
+   "hazards": {
+    "0.0": 0.0,
+    "0.05": 0.0,
+    "0.1": 0.0,
+    "0.2": 0.002,
+    "0.4": 0.162
+   },
+   "learned_std": null
+  },
+  {
+   "simulator": "kinetix",
+   "scene": "l/mjc_hopper",
+   "method": "PPO + NablaEngine",
+   "seed": 3,
+   "run": "/vol/6f64392e/mjc_hopper-ppo-nabla-s3",
+   "update": 152,
+   "attempts": 1000,
+   "wins": {
+    "0.0": 0.0,
+    "0.05": 0.0,
+    "0.1": 0.0,
+    "0.2": 0.0,
+    "0.4": 0.0
+   },
+   "hazards": {
+    "0.0": 0.0,
+    "0.05": 0.0,
+    "0.1": 0.0,
+    "0.2": 0.0,
+    "0.4": 0.0
+   },
+   "learned_std": null
+  },
+  {
+   "simulator": "kinetix",
+   "scene": "l/mjc_hopper",
+   "method": "PPO + Jax2D",
+   "seed": 3,
+   "run": "/vol/6f64392e/mjc_hopper-ppo-jax2d-s3",
+   "update": 152,
+   "attempts": 1000,
+   "wins": {
+    "0.0": 0.0,
+    "0.05": 0.0,
+    "0.1": 0.0,
+    "0.2": 0.0,
+    "0.4": 0.0
+   },
+   "hazards": {
+    "0.0": 0.0,
+    "0.05": 0.0,
+    "0.1": 0.0,
+    "0.2": 0.0,
+    "0.4": 0.002
+   },
+   "learned_std": null
+  },
+  {
+   "simulator": "nabla",
+   "scene": "l/h4_cartpole",
+   "method": "NablaPO + NablaEngine",
+   "seed": 1,
+   "run": "/vol/7b834ef6/h4_cartpole-fp32-targets-s1",
+   "update": 4860,
+   "attempts": 1000,
+   "wins": {
+    "0.0": 1.0,
+    "0.05": 0.993,
+    "0.1": 0.978,
+    "0.2": 0.518,
+    "0.4": 0.002
+   },
+   "hazards": {
+    "0.0": 0.0,
+    "0.05": 0.006,
+    "0.1": 0.018,
+    "0.2": 0.449,
+    "0.4": 0.997
+   },
+   "learned_std": null
+  },
+  {
+   "simulator": "nabla",
+   "scene": "l/h4_cartpole",
+   "method": "PPO + NablaEngine",
+   "seed": 1,
+   "run": "/vol/6f64392e/h4_cartpole-ppo-nabla-s1",
+   "update": 152,
+   "attempts": 1000,
+   "wins": {
+    "0.0": 1.0,
+    "0.05": 1.0,
+    "0.1": 0.999,
+    "0.2": 0.996,
+    "0.4": 0.822
+   },
+   "hazards": {
+    "0.0": 0.0,
+    "0.05": 0.0,
+    "0.1": 0.001,
+    "0.2": 0.004,
+    "0.4": 0.157
+   },
+   "learned_std": null
+  },
+  {
+   "simulator": "nabla",
+   "scene": "l/h4_cartpole",
+   "method": "PPO + Jax2D",
+   "seed": 1,
+   "run": "/vol/6f64392e/h4_cartpole-ppo-jax2d-s1",
+   "update": 152,
+   "attempts": 1000,
+   "wins": {
+    "0.0": 1.0,
+    "0.05": 0.845,
+    "0.1": 0.742,
+    "0.2": 0.613,
+    "0.4": 0.389
+   },
+   "hazards": {
+    "0.0": 0.0,
+    "0.05": 0.155,
+    "0.1": 0.258,
+    "0.2": 0.385,
+    "0.4": 0.609
+   },
+   "learned_std": null
+  },
+  {
+   "simulator": "nabla",
+   "scene": "l/h4_cartpole",
+   "method": "NablaPO + NablaEngine",
+   "seed": 2,
+   "run": "/vol/7b834ef6/h4_cartpole-fp32-targets-s2",
+   "update": 4860,
+   "attempts": 1000,
+   "wins": {
+    "0.0": 1.0,
+    "0.05": 0.973,
+    "0.1": 0.94,
+    "0.2": 0.471,
+    "0.4": 0.012
+   },
+   "hazards": {
+    "0.0": 0.0,
+    "0.05": 0.026,
+    "0.1": 0.053,
+    "0.2": 0.503,
+    "0.4": 0.987
+   },
+   "learned_std": null
+  },
+  {
+   "simulator": "nabla",
+   "scene": "l/h4_cartpole",
+   "method": "PPO + NablaEngine",
+   "seed": 2,
+   "run": "/vol/6f64392e/h4_cartpole-ppo-nabla-s2",
+   "update": 152,
+   "attempts": 1000,
+   "wins": {
+    "0.0": 0.0,
+    "0.05": 0.0,
+    "0.1": 0.0,
+    "0.2": 0.0,
+    "0.4": 0.0
+   },
+   "hazards": {
+    "0.0": 0.0,
+    "0.05": 0.0,
+    "0.1": 0.0,
+    "0.2": 0.0,
+    "0.4": 0.0
+   },
+   "learned_std": null
+  },
+  {
+   "simulator": "nabla",
+   "scene": "l/h4_cartpole",
+   "method": "PPO + Jax2D",
+   "seed": 2,
+   "run": "/vol/6f64392e/h4_cartpole-ppo-jax2d-s2",
+   "update": 152,
+   "attempts": 1000,
+   "wins": {
+    "0.0": 1.0,
+    "0.05": 0.914,
+    "0.1": 0.873,
+    "0.2": 0.74,
+    "0.4": 0.232
+   },
+   "hazards": {
+    "0.0": 0.0,
+    "0.05": 0.085,
+    "0.1": 0.123,
+    "0.2": 0.247,
+    "0.4": 0.736
+   },
+   "learned_std": null
+  },
+  {
+   "simulator": "nabla",
+   "scene": "l/h4_cartpole",
+   "method": "NablaPO + NablaEngine",
+   "seed": 3,
+   "run": "/vol/7b834ef6/h4_cartpole-fp32-targets-s3",
+   "update": 4860,
+   "attempts": 1000,
+   "wins": {
+    "0.0": 1.0,
+    "0.05": 0.992,
+    "0.1": 0.969,
+    "0.2": 0.699,
+    "0.4": 0.037
+   },
+   "hazards": {
+    "0.0": 0.0,
+    "0.05": 0.008,
+    "0.1": 0.028,
+    "0.2": 0.282,
+    "0.4": 0.959
+   },
+   "learned_std": null
+  },
+  {
+   "simulator": "nabla",
+   "scene": "l/h4_cartpole",
+   "method": "PPO + NablaEngine",
+   "seed": 3,
+   "run": "/vol/6f64392e/h4_cartpole-ppo-nabla-s3",
+   "update": 152,
+   "attempts": 1000,
+   "wins": {
+    "0.0": 1.0,
+    "0.05": 0.99,
+    "0.1": 0.99,
+    "0.2": 0.912,
+    "0.4": 0.47
+   },
+   "hazards": {
+    "0.0": 0.0,
+    "0.05": 0.009,
+    "0.1": 0.009,
+    "0.2": 0.086,
+    "0.4": 0.515
+   },
+   "learned_std": null
+  },
+  {
+   "simulator": "nabla",
+   "scene": "l/h4_cartpole",
+   "method": "PPO + Jax2D",
+   "seed": 3,
+   "run": "/vol/6f64392e/h4_cartpole-ppo-jax2d-s3",
+   "update": 152,
+   "attempts": 1000,
+   "wins": {
+    "0.0": 1.0,
+    "0.05": 1.0,
+    "0.1": 0.99,
+    "0.2": 0.933,
+    "0.4": 0.465
+   },
+   "hazards": {
+    "0.0": 0.0,
+    "0.05": 0.0,
+    "0.1": 0.008,
+    "0.2": 0.065,
+    "0.4": 0.484
+   },
+   "learned_std": null
+  },
+  {
+   "simulator": "kinetix",
+   "scene": "l/mjc_half_cheetah",
+   "method": "NablaPO + NablaEngine",
+   "seed": 1,
+   "run": "/vol/a32e80b9/mjc_half_cheetah-fp32-targets-s1",
+   "update": 4860,
+   "attempts": 1000,
+   "wins": {
+    "0.0": 1.0,
+    "0.05": 1.0,
+    "0.1": 1.0,
+    "0.2": 1.0,
+    "0.4": 0.986
+   },
+   "hazards": {
+    "0.0": 0.0,
+    "0.05": 0.0,
+    "0.1": 0.0,
+    "0.2": 0.0,
+    "0.4": 0.014
+   },
+   "learned_std": null
+  },
+  {
+   "simulator": "kinetix",
+   "scene": "l/mjc_half_cheetah",
+   "method": "PPO + NablaEngine",
+   "seed": 1,
+   "run": "/vol/6f64392e/mjc_half_cheetah-ppo-nabla-s1",
+   "update": 152,
+   "attempts": 1000,
+   "wins": {
+    "0.0": 1.0,
+    "0.05": 0.999,
+    "0.1": 1.0,
+    "0.2": 1.0,
+    "0.4": 1.0
+   },
+   "hazards": {
+    "0.0": 0.0,
+    "0.05": 0.0,
+    "0.1": 0.0,
+    "0.2": 0.0,
+    "0.4": 0.0
+   },
+   "learned_std": null
+  },
+  {
+   "simulator": "kinetix",
+   "scene": "l/mjc_half_cheetah",
+   "method": "PPO + Jax2D",
+   "seed": 1,
+   "run": "/vol/6f64392e/mjc_half_cheetah-ppo-jax2d-s1",
+   "update": 152,
+   "attempts": 1000,
+   "wins": {
+    "0.0": 0.0,
+    "0.05": 0.026,
+    "0.1": 0.019,
+    "0.2": 0.009,
+    "0.4": 0.002
+   },
+   "hazards": {
+    "0.0": 0.0,
+    "0.05": 0.0,
+    "0.1": 0.0,
+    "0.2": 0.0,
+    "0.4": 0.0
+   },
+   "learned_std": null
+  },
+  {
+   "simulator": "kinetix",
+   "scene": "l/mjc_half_cheetah",
+   "method": "NablaPO + NablaEngine",
+   "seed": 2,
+   "run": "/vol/a32e80b9/mjc_half_cheetah-fp32-targets-s2",
+   "update": 4860,
+   "attempts": 1000,
+   "wins": {
+    "0.0": 1.0,
+    "0.05": 1.0,
+    "0.1": 0.999,
+    "0.2": 0.991,
+    "0.4": 0.841
+   },
+   "hazards": {
+    "0.0": 0.0,
+    "0.05": 0.0,
+    "0.1": 0.001,
+    "0.2": 0.009,
+    "0.4": 0.159
+   },
+   "learned_std": null
+  },
+  {
+   "simulator": "kinetix",
+   "scene": "l/mjc_half_cheetah",
+   "method": "PPO + NablaEngine",
+   "seed": 2,
+   "run": "/vol/6f64392e/mjc_half_cheetah-ppo-nabla-s2",
+   "update": 152,
+   "attempts": 1000,
+   "wins": {
+    "0.0": 1.0,
+    "0.05": 1.0,
+    "0.1": 1.0,
+    "0.2": 0.998,
+    "0.4": 0.996
+   },
+   "hazards": {
+    "0.0": 0.0,
+    "0.05": 0.0,
+    "0.1": 0.0,
+    "0.2": 0.002,
+    "0.4": 0.003
+   },
+   "learned_std": null
+  },
+  {
+   "simulator": "kinetix",
+   "scene": "l/mjc_half_cheetah",
+   "method": "PPO + Jax2D",
+   "seed": 2,
+   "run": "/vol/6f64392e/mjc_half_cheetah-ppo-jax2d-s2",
+   "update": 152,
+   "attempts": 1000,
+   "wins": {
+    "0.0": 1.0,
+    "0.05": 1.0,
+    "0.1": 0.999,
+    "0.2": 1.0,
+    "0.4": 1.0
+   },
+   "hazards": {
+    "0.0": 0.0,
+    "0.05": 0.0,
+    "0.1": 0.0,
+    "0.2": 0.0,
+    "0.4": 0.0
+   },
+   "learned_std": null
+  },
+  {
+   "simulator": "kinetix",
+   "scene": "l/mjc_half_cheetah",
+   "method": "NablaPO + NablaEngine",
+   "seed": 3,
+   "run": "/vol/a32e80b9/mjc_half_cheetah-fp32-targets-s3",
+   "update": 4860,
+   "attempts": 1000,
+   "wins": {
+    "0.0": 1.0,
+    "0.05": 1.0,
+    "0.1": 0.999,
+    "0.2": 0.998,
+    "0.4": 0.841
+   },
+   "hazards": {
+    "0.0": 0.0,
+    "0.05": 0.0,
+    "0.1": 0.001,
+    "0.2": 0.002,
+    "0.4": 0.159
+   },
+   "learned_std": null
+  },
+  {
+   "simulator": "kinetix",
+   "scene": "l/mjc_half_cheetah",
+   "method": "PPO + NablaEngine",
+   "seed": 3,
+   "run": "/vol/6f64392e/mjc_half_cheetah-ppo-nabla-s3",
+   "update": 152,
+   "attempts": 1000,
+   "wins": {
+    "0.0": 1.0,
+    "0.05": 1.0,
+    "0.1": 1.0,
+    "0.2": 1.0,
+    "0.4": 0.998
+   },
+   "hazards": {
+    "0.0": 0.0,
+    "0.05": 0.0,
+    "0.1": 0.0,
+    "0.2": 0.0,
+    "0.4": 0.002
+   },
+   "learned_std": null
+  },
+  {
+   "simulator": "kinetix",
+   "scene": "l/mjc_half_cheetah",
+   "method": "PPO + Jax2D",
+   "seed": 3,
+   "run": "/vol/6f64392e/mjc_half_cheetah-ppo-jax2d-s3",
+   "update": 152,
+   "attempts": 1000,
+   "wins": {
+    "0.0": 1.0,
+    "0.05": 1.0,
+    "0.1": 1.0,
+    "0.2": 1.0,
+    "0.4": 1.0
+   },
+   "hazards": {
+    "0.0": 0.0,
+    "0.05": 0.0,
+    "0.1": 0.0,
+    "0.2": 0.0,
+    "0.4": 0.0
+   },
+   "learned_std": null
+  }
+ ],
+ "games": {
+  "l/h4_cartpole": {
+   "nablapo_drop": 30.53333333333333,
+   "ppo_drop": 0.0,
+   "extra": 30.53333333333333,
+   "nablapo": 3,
+   "ppo": 2,
+   "verdict": "more fragile"
+  },
+  "l/mjc_half_cheetah": {
+   "nablapo_drop": 0.3666666666666695,
+   "ppo_drop": 0.06666666666666761,
+   "extra": 0.30000000000000193,
+   "nablapo": 3,
+   "ppo": 3,
+   "verdict": "about equal"
+  },
+  "l/mjc_hopper": {
+   "verdict": "too few policies",
+   "nablapo": 3,
+   "ppo": 0
+  },
+  "l/mjc_walker": {
+   "verdict": "too few policies",
+   "nablapo": 3,
+   "ppo": 1
+  }
+ },
+ "outcome": "inconclusive"
+}
