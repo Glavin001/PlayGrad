@@ -123,9 +123,9 @@ def test_trainer_runs_the_check(monkeypatch):
     assert seen["inputs"]["distorted"]
 
 
-@pytest.mark.parametrize("flags", [[], ["--full-precision"]])
+@pytest.mark.parametrize("flags", [[], ["--original"]])
 def test_train_command(flags):
     code = ("import sys; from playgrad import inputs, train_any; import nablapo.cli.train as c; "
             "c.main = lambda a: print(a, inputs.copies_are_rounded()); train_any.main(sys.argv[1:])")
     out = subprocess.run([sys.executable, "-c", code, "x.toml", *flags], capture_output=True, text=True)
-    assert out.stdout.strip() == f"['x.toml'] {not flags}", out.stderr[-2000:]
+    assert out.stdout.strip() == f"['x.toml'] {bool(flags)}", out.stderr[-2000:]

@@ -38,11 +38,12 @@ def verify_transfer(task, out, root=ROOT, *, free_disk=False):
 
 
 def main():
-    from nablapo.cli.train import main as train
-    from playgrad.inputs import install
+    from playgrad.train_any import prepare
 
-    install()
-    task, out = sys.argv[1:]
+    prepare("--original" in sys.argv)  # full-precision copies unless the labelled baseline is requested
+    from nablapo.cli.train import main as train
+
+    task, out = [a for a in sys.argv[1:] if a != "--original"]
     root = Path("/work/upstream/NablaPO")
     require(read("official.json")["task"] == task, "wrong task")
     disk = os.environ.get("PLAYGRAD_CHECK") == "boundary-transfer"

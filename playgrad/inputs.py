@@ -80,7 +80,7 @@ def guard(built, cfg, task, strict=False):
         report["distorted"] = report["ratio"] > LIMIT
         text = (f"{name}: training would see distorted inputs. {report['never_change_and_rounded']} of {report['inputs']} inputs never "
                 f"change and do not survive rounding. After scaling the error is {report['ratio']:.2g} times the signal (limit {LIMIT}). "
-                "Train with full-precision copies: python -m playgrad.train_any --full-precision.")
+                "Train with full-precision copies, the default of playgrad.train_any.")
     if report["distorted"] is not False:
         if strict:
             raise ValueError(text)
