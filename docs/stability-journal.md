@@ -440,6 +440,35 @@ the original learner is still our labelled baseline. The older training paths ou
 The error is 4.8 to 27 times the signal, median 11. Hopper, Walker and HalfCheetah are among the six least exposed. Cartpole is 19th. This is exposure when training on one level,
 not proof of harm: only four levels were trained. Short random play can miss inputs that change later. Table: [input-exposure.csv](input-exposure.csv).
 
+## Where should the fix live: the learner or the task?
+
+**Recommendation: the learner.** The Kinetix observations are valid. They repeat facts that do not change, which is redundant and not wrong.
+The learner acts on one version of the input and fits another. That is a learner fault, so no task should have to work around it.
+
+| Option | Changes the task? | Evidence |
+|---|---|---|
+| Full-precision copies (`fp32-targets`, general form `full-precision`) | No | Trained on four games, up to six seeds on Cartpole |
+| Centered inputs (`centered-inputs`), each input minus its first value | An adapter, no information lost | On all 74 levels the error falls from 4.8 to 27 times the signal to at most 0.009. Never trained on a GPU |
+
+`full-precision` also keeps goals, which the humanoid tasks have and Kinetix does not. It has passed only a short CPU plumbing run on Kinetix. No humanoid
+was trained. The extra memory, computed from the released recipes at 2 bytes per stored value, is about 0.4 GB for LAFAN1 tracking and
+0.5 GB for the joystick.
+
+`python -m playgrad.train_any` is NablaPO's own command for any task family, with the check always on and `--full-precision` as an option.
+The check reads the actor settings that the trainer will use. All six released humanoid recipes that we tested do not divide by measured spread, so rounding
+can move an input by at most 1/256 of itself. A humanoid recipe that turns that scaling on is measured like any other task. Tested with
+the real recipes and a toy environment, because the robot model is not installed here. A task that cannot be read gives a warning, never a pass.
+
+### When is a task change legitimate?
+
+1. The trained policy is scored in the original, unmodified Kinetix.
+2. The change follows one rule for every game, with nothing tuned per game.
+3. It adds no information that the original policy could not see, and does not change physics, rewards, goals, hazards or starts.
+4. Every method in a comparison gets the same change, PPO included.
+5. The unchanged task is reported next to it.
+
+A change that breaks rule 3 makes a new task. It can be worth building, but it gets its own name and its results are not Kinetix results.
+
 ## Spend ledger
 
 | Date | Item | USD |

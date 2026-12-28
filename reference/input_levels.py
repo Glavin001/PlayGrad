@@ -22,5 +22,5 @@ for f in fs:
             return jax.lax.scan(body,(o,s,True),jax.random.split(k,128))[1]
         fn[key]=jax.jit(jax.vmap(ep,(None,None,0)))
     O,L=map(np.asarray,fn[key](level,params,jax.random.split(jax.random.PRNGKey(0),8))); x=O[L]
-    rows.append(dict(level=name,states=len(x),seconds=round(time.time()-t,1),finite=bool(np.isfinite(x).all()),**check(x))); r=rows[-1]
+    rows.append(dict(level=name,states=len(x),seconds=round(time.time()-t,1),finite=bool(np.isfinite(x).all()),**check(x),centered=check(x-O[0,0])["ratio"])); r=rows[-1]
     print(name,len(x),r["inputs"],r["never_change"],r["never_change_and_rounded"],f"{r['ratio']:.3f}",r["seconds"],flush=True); json.dump(rows,open(out,"w"))
