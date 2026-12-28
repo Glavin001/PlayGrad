@@ -24,7 +24,10 @@ INITIAL_SCENES = ("s/h4_thrust_aim", "s/h2_one_wheel_car", "m/arm_left", "l/h16_
 FAMILY_SCENES = ("l/h4_cartpole", "l/mjc_hopper", "l/mjc_walker", "l/mjc_half_cheetah",
                  "l/hard_cartpole_thrust", "l/hard_cartpole_wheels", "l/mjc_hopper_easy",
                  "l/mjc_walker_easy", "l/mjc_half_cheetah_easy")
-SCENES = INITIAL_SCENES + FAMILY_SCENES
+# The levels where the paper's PPO does worst (docs/paper-ppo.json), without those that a loader bug plays at the wrong gravity
+STRUGGLE_SCENES = ("l/h2_car_ramp", "l/h6_lorry", "l/lever_puzzle", "l/rail", "l/grasp_hard", "s/h9_explode_then_thrust_over",
+                   "l/car_swing_around", "l/h15_swing_up", "l/car_launch")
+SCENES = INITIAL_SCENES + FAMILY_SCENES + STRUGGLE_SCENES
 
 
 @dataclass(frozen=True)

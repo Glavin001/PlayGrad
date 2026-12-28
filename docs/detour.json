@@ -1,0 +1,292 @@
+{
+ "l/car_launch": {
+  "decisions": 38,
+  "start": 2.8243608474731445,
+  "away": 0.0
+ },
+ "l/car_swing_around": {
+  "decisions": 68,
+  "start": 2.710331678390503,
+  "away": 0.18230867385864258
+ },
+ "l/chain_lander": {
+  "decisions": 31,
+  "start": 3.336010217666626,
+  "away": 0.13068270683288574
+ },
+ "l/chain_thrust": {
+  "decisions": 21,
+  "start": 0.954109251499176,
+  "away": 0.0034498274326324463
+ },
+ "l/gears": {
+  "decisions": 38,
+  "start": 4.554150104522705,
+  "away": 0.0
+ },
+ "l/grasp_easy": {
+  "decisions": 24,
+  "start": 3.7028181552886963,
+  "away": 0.003405332565307617
+ },
+ "l/h0_angrybirds": {
+  "decisions": 50,
+  "start": 6.051103115081787,
+  "away": 0.012423038482666016
+ },
+ "l/h10_morph_direction_2": {
+  "decisions": 57,
+  "start": 2.163773775100708,
+  "away": 0.0004417896270751953
+ },
+ "l/h14_simple_thruster": {
+  "decisions": 29,
+  "start": 3.8667030334472656,
+  "away": 0.0
+ },
+ "l/h15_swing_up": {
+  "decisions": 134,
+  "start": 2.268132448196411,
+  "away": 0.5244178771972656
+ },
+ "l/h17_unicycle": {
+  "decisions": 72,
+  "start": 3.6735167503356934,
+  "away": 0.0
+ },
+ "l/h1_car_left": {
+  "decisions": 39,
+  "start": 3.767651081085205,
+  "away": 0.0019669532775878906
+ },
+ "l/h2_car_ramp": {
+  "decisions": 57,
+  "start": 2.3056650161743164,
+  "away": 0.4254305362701416
+ },
+ "l/h3_car_right": {
+  "decisions": 45,
+  "start": 3.9221129417419434,
+  "away": 0.0
+ },
+ "l/h4_cartpole": {
+  "decisions": 60,
+  "start": 3.6660218238830566,
+  "away": 0.021714985370635986
+ },
+ "l/h5_flappy_bird": {
+  "decisions": 77,
+  "start": 3.969508409500122,
+  "away": 0.0
+ },
+ "l/h7_maze_1": {
+  "decisions": 75,
+  "start": 4.993639945983887,
+  "away": 0.036247968673706055
+ },
+ "l/h9_morph_direction": {
+  "decisions": 48,
+  "start": 2.378195285797119,
+  "away": 0.018086910247802734
+ },
+ "l/hard_lunar_lander": {
+  "decisions": 28,
+  "start": 4.561624050140381,
+  "away": 0.0
+ },
+ "l/hard_pinball": {
+  "decisions": 42,
+  "start": 2.534698486328125,
+  "away": 1.2458274364471436
+ },
+ "l/lever_puzzle": {
+  "decisions": 218,
+  "start": 2.6165826320648193,
+  "away": 0.5466029644012451
+ },
+ "l/mjc_half_cheetah": {
+  "decisions": 61,
+  "start": 4.252448558807373,
+  "away": 0.014457941055297852
+ },
+ "l/pr": {
+  "decisions": 38,
+  "start": 1.8514270782470703,
+  "away": 1.1920928955078125e-07
+ },
+ "l/rail": {
+  "decisions": 104,
+  "start": 1.207131028175354,
+  "away": 0.9528323411941528
+ },
+ "m/arm_hard": {
+  "decisions": 16,
+  "start": 2.1947779655456543,
+  "away": 0.0
+ },
+ "m/arm_left": {
+  "decisions": 19,
+  "start": 3.6811466217041016,
+  "away": 0.0
+ },
+ "m/arm_right": {
+  "decisions": 16,
+  "start": 3.2477238178253174,
+  "away": 0.0
+ },
+ "m/arm_up": {
+  "decisions": 18,
+  "start": 3.1090035438537598,
+  "away": 0.0
+ },
+ "m/h0_unicycle": {
+  "decisions": 30,
+  "start": 1.8027065992355347,
+  "away": 0.0
+ },
+ "m/h10_thrust_right_easy": {
+  "decisions": 26,
+  "start": 4.465206623077393,
+  "away": 0.0
+ },
+ "m/h11_thrust_left_easy": {
+  "decisions": 26,
+  "start": 5.243516445159912,
+  "away": 0.0
+ },
+ "m/h12_thrustfall_left": {
+  "decisions": 19,
+  "start": 2.5862152576446533,
+  "away": 0.0
+ },
+ "m/h13_thrustfall_right": {
+  "decisions": 19,
+  "start": 2.807535171508789,
+  "away": 0.0
+ },
+ "m/h14_thrustblock": {
+  "decisions": 27,
+  "start": 4.0102314949035645,
+  "away": 0.0
+ },
+ "m/h15_thrustshoot": {
+  "decisions": 69,
+  "start": 2.4379091262817383,
+  "away": 0.023734331130981445
+ },
+ "m/h16_thrustcontrol_right": {
+  "decisions": 37,
+  "start": 2.8943393230438232,
+  "away": 0.0
+ },
+ "m/h17_thrustcontrol_left": {
+  "decisions": 34,
+  "start": 3.2649168968200684,
+  "away": 0.0
+ },
+ "m/h18_thrust_right_very_easy": {
+  "decisions": 27,
+  "start": 5.419557571411133,
+  "away": 0.0
+ },
+ "m/h19_thrust_left_very_easy": {
+  "decisions": 27,
+  "start": 5.737844467163086,
+  "away": 0.0
+ },
+ "m/h1_car_left": {
+  "decisions": 41,
+  "start": 2.092564821243286,
+  "away": 0.00010752677917480469
+ },
+ "m/h2_car_right": {
+  "decisions": 43,
+  "start": 2.252586841583252,
+  "away": 0.0003380775451660156
+ },
+ "m/h3_car_thrust": {
+  "decisions": 38,
+  "start": 3.225374937057495,
+  "away": 0.0004017353057861328
+ },
+ "m/h4_thrust_the_needle": {
+  "decisions": 24,
+  "start": 2.9010558128356934,
+  "away": 0.0
+ },
+ "m/h5_angry_birds": {
+  "decisions": 28,
+  "start": 2.9398040771484375,
+  "away": 0.003925323486328125
+ },
+ "m/h6_thrust_over": {
+  "decisions": 19,
+  "start": 3.441558599472046,
+  "away": 0.0
+ },
+ "m/h7_car_flip": {
+  "decisions": 28,
+  "start": 2.6273789405822754,
+  "away": 0.0
+ },
+ "m/h8_weird_vehicle": {
+  "decisions": 44,
+  "start": 3.3225624561309814,
+  "away": 0.0
+ },
+ "m/h9_spin_the_right_way": {
+  "decisions": 25,
+  "start": 4.199604034423828,
+  "away": 0.0
+ },
+ "s/h0_weak_thrust": {
+  "decisions": 24,
+  "start": 2.271026134490967,
+  "away": 0.0
+ },
+ "s/h1_thrust_over_ball": {
+  "decisions": 22,
+  "start": 3.8099629878997803,
+  "away": 0.0
+ },
+ "s/h2_one_wheel_car": {
+  "decisions": 55,
+  "start": 1.6759806871414185,
+  "away": 0.0013973712921142578
+ },
+ "s/h3_point_the_thruster": {
+  "decisions": 20,
+  "start": 0.7621305584907532,
+  "away": 0.00024950504302978516
+ },
+ "s/h4_thrust_aim": {
+  "decisions": 26,
+  "start": 3.8115196228027344,
+  "away": 2.384185791015625e-07
+ },
+ "s/h5_rotate_fall": {
+  "decisions": 27,
+  "start": 9.50110149383545,
+  "away": 0.0
+ },
+ "s/h6_unicycle_right": {
+  "decisions": 64,
+  "start": 2.140031337738037,
+  "away": 0.0001475811004638672
+ },
+ "s/h7_unicycle_left": {
+  "decisions": 58,
+  "start": 1.7764475345611572,
+  "away": 5.4001808166503906e-05
+ },
+ "s/h8_unicycle_balance": {
+  "decisions": 25,
+  "start": 3.699988842010498,
+  "away": 0.0
+ },
+ "s/h9_explode_then_thrust_over": {
+  "decisions": 64,
+  "start": 1.1685535907745361,
+  "away": 3.3615100383758545
+ }
+}

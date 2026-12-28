@@ -753,6 +753,43 @@ cases in both games. With zero commands all 17 are lost. The rules of the levels
 `l/hard_cartpole_thrust` is balanced the same way, 17 of 17 in both games. Whether it can also be won is open: one thruster can lift the cart once it stands on end, but no way
 to stand it up was found in the original game.
 
+## What the paper's PPO struggles with, 2026-12-28
+
+Owner's direction: take the paper's PPO results as the baseline, find what PPO struggles with, and train on those levels first.
+The reward pays for getting closer to the goal, plus 1 for touching it. `reference/detour.py` plays stored wins in original Kinetix and measures how far each one
+first moves away from the goal ("away", in units of an arena 5 wide). Numbers: [detour.json](detour.json).
+
+| Level | Away | Paper's PPO, best solve rate in 100M decisions |
+|---|---|---|
+| `s/h9_explode_then_thrust_over` | 3.36 | 0% |
+| `l/hard_pinball` | 1.25 | 99% |
+| `l/rail` | 0.95 | 0% |
+| `l/lever_puzzle` | 0.55 | 0% |
+| `l/h15_swing_up` | 0.52 | 18% |
+| `l/h2_car_ramp` | 0.43 | 0% |
+| `l/car_swing_around` | 0.18 | 2% |
+| the other levels measured | at most 0.13 | see `level-status.md` |
+
+- **Six of the seven levels whose win moves away by 0.15 or more are levels that PPO fails, at 18% or less.** The exception is Pinball, where the ball falls away by itself.
+- The paper names `l/h2_car_ramp` as deceptive for this reason: the car must back up for a run-up and is punished for it. PPO never reached that goal in 1 billion decisions.
+- The other failures are not of this kind: walking (`l/mjc_walker`, `l/mjc_walker_easy`, and partly `l/mjc_hopper`) and exact handling (`l/h6_lorry`, `l/grasp_hard`).
+- Limits: a stored win is one way to win, not the shortest. Eight wins did not repeat in this program and are left out, among them all walkers and hoppers, Lorry and
+  the hard Grasper. Their motion is so sensitive that rounding in a differently compiled program changes the end. This is a pattern over levels, not a proof of cause.
+
+## Protocol: NablaEngine + NablaPO on the levels where PPO does worst. Fixed before launch
+
+- **Question:** does it win levels that the paper's PPO wins 18% of the time or less?
+- **Levels:** the worst of the paper, without `l/h5_flappy_bird`, which runs at the wrong gravity. `l/mjc_walker` (paper 0%) and `l/mjc_hopper` (27%) are done: three wins of three seeds each.
+  First round, engine code already compiled: `l/h2_car_ramp`, `l/h6_lorry`, `l/car_swing_around`, `l/mjc_walker_easy`, `l/h15_swing_up`.
+  Second round, if the budget allows: `s/h9_explode_then_thrust_over`, `l/rail`, `l/lever_puzzle`, `l/grasp_hard`.
+- **Method:** the recipe of the PPO comparison unchanged: `fp32-targets`, 4,880 updates = 20 million decisions, the same reward, no tuning per level, no edited level.
+- **Seeds:** seed 1 first. Seeds 2 and 3 only for levels that seed 1 wins. A single seed is a screen, not a result.
+- **Measure:** first and sustained win in original Kinetix, as defined for the PPO comparison. The paper's PPO is a published reference with another network, observation and
+  control scheme, up to 100M decisions, so this is not a matched comparison.
+- **Expectation, written before the runs:** `l/mjc_walker_easy` is won. The levels with a detour are probably not, because NablaPO is given the same reward and follows it even more directly.
+  No expectation for `l/h6_lorry`.
+- Cost: at most 0.97 USD for round one, about 0.6 expected, plus at most 0.10 to compile four engines on CPU. Every container stops within ten minutes.
+
 ## Spend ledger
 
 | Date | Item | USD |
