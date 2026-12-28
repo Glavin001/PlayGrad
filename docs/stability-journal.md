@@ -687,6 +687,7 @@ calling seven of them impossible or almost certainly impossible. Its plots are v
   "Kinetix v1.0.0" (5ab0595, 2025-03-22) then loaded and saved all 74 files again to fix a wall gap, which wrote 9.81 into the ten files that had less. Read and tested directly:
   the v0.1.0 file of `l/h16_thruster_goal` still loads as 9.81 with either loader. With its saved 4.4 applied, one thruster full and the other half on wins in 57 decisions, and the same
   commands crash after 29 at 9.81. The paper's PPO must have trained with the saved gravity, because `h16` cannot be won at 9.81. That last step is an inference. The authors do not say it.
+  The loader had this fault from the first public commit (2024-11-06), so no public version has ever played the ten levels as designed. Until March 2025 the right values were at least in the files.
   PlayGrad copies the current files faithfully. The argument that `h8`, `h11` and `h16` cannot be won **as currently shipped** still holds.
   My density explanation was beside the point: the density is the same in both versions.
 - **The other three can be won.** Their files differ from the paper's only in the left wall, 5 cm further out then. "Almost certainly impossible" was wrong for
@@ -700,12 +701,26 @@ calling seven of them impossible or almost certainly impossible. Its plots are v
 - Reproducing the paper's runs: it reports 7, 9 and 14 L40S hours per billion decisions for small, medium and large levels. At about 1.95 USD per hour, one large level for
   100M costs about 2.7 USD, all levels with one seed about 165 USD and with five seeds about 825 USD. The published curves are used instead. The authors publish no logs or single-level agents.
 
-**Search with the saved gravity applied** (`level_check --files`, v0.1.0 files): `l/h16_thruster_goal` was won on the first try. The other four were still running when this was written.
+**Search with the saved gravity applied** (`level_check --files`, v0.1.0 files): all five were won on the first try: `h8` in 43 decisions, `h11` 49, `h12` 79, `h13` 65, `h16` 55.
 
 **Replay test.** Kinetix ships no solutions or solvability tests for these levels. Its expert dataset covers random levels, and the repository has no script that writes such
 trajectories. `reference/level_check.py` now finds commands and `reference/replay_wins.py` tests them against the game without a GPU, so a change to a level or the
 physics can be checked. At the last full run 57 of the 66 stored command lists passed (small 10 of 10, medium 23 of 24, large 24 of 32).
-The other nine depend on rounding differences in contacts. A sturdier list was found for `m/h15_thrustshoot`, not merged yet. The search for the other eight was still running.
+The other nine depend on rounding differences in contacts. The search was stopped at the owner's request: it is not how levels are validated from here on.
+
+## Tests that every level is what it should be, 2026-12-28
+
+`tests/test_level_fidelity.py` with `reference/level_facts.py`, all 74 levels, CPU, about three minutes, no search or training. `.github/workflows/levels.yml` runs it on every pull request.
+
+- **File against original:** every saved field must arrive in the running game. Each field is also changed on purpose to see that the loader notices. `gravity` is the only one it ignores.
+- **Shipped files against the paper's version:** identical except gravity in ten levels and the 5 cm wall move.
+- **Original against PlayGrad:** start poses and speeds, mass, inertia, roles, which bodies collide, time step and length. The motion caused by gravity, motors and thrusters is
+  measured in the real Jax2D engine with its solver off, for 24 combinations of pose, speed and controls per level, and must agree within 0.02%. A green body put on each goal
+  and each hazard must give the same result in both games.
+- **The tests themselves:** six deliberate mistakes (gravity, mass, thruster power, thruster binding, roles, start pose) must each be caught.
+
+Result: 74 of 74 match. Known differences are listed by name in the test, and it fails if one appears or disappears.
+Not covered: contacts and joints under load, which solvers handle differently by design (see the 100-script panel above), and NablaEngine's own integration, which needs a GPU.
 
 ## Spend ledger
 

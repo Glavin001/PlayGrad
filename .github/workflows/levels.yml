@@ -1,0 +1,34 @@
+# Does every Kinetix level do what its file says, does PlayGrad match the original, and can the levels be won? CPU only, no training.
+name: levels
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  fidelity:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Pinned Kinetix, and the paper's version of it
+        run: |
+          commit=$(awk '$1 == "FLAIROx/Kinetix" {print $2}' locks/sources.txt)
+          git init -q upstream/Kinetix
+          git -C upstream/Kinetix fetch -q --depth 1 https://github.com/FLAIROx/Kinetix "$commit"
+          git -C upstream/Kinetix checkout -q --detach "$commit"
+          bash scripts/kinetix-paper-source.sh
+      - name: Two Python environments
+        run: |
+          python -m venv .venv-kinetix
+          .venv-kinetix/bin/pip install -q --require-hashes -r locks/kinetix-linux-x86_64.txt
+          python -m venv .venv
+          .venv/bin/pip install -q mujoco==3.17.0 numpy pytest
+      - run: PYTHONPATH=. .venv/bin/python -m pytest -q tests/test_level_fidelity.py tests/test_solutions.py
