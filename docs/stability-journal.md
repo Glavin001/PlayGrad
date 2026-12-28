@@ -377,6 +377,42 @@ A reviewer without our conclusions checked the arms, observer, scorer, unseen-st
 
 The observer now records saturation and gap per channel.
 
+## 2026-12-28. Why the collapse is permanent, and what still separates the games
+
+CPU only. Live policies at updates 1,000, 2,000 and 4,000 on their own Kinetix states with training noise, used channels only.
+Cartpole seeds 1 to 5, HalfCheetah seeds 1 to 3. Code in `scripts/gap`.
+
+- **Constant inputs cause the gap in both games.** Rounding only the constant inputs reproduces the whole gap. Rounding only the
+  varying ones gives 0.003 to 0.08.
+- **HalfCheetah learned to cancel the shift.** Its `upstream` gap is 0.03. Policies trained without rounding would have a
+  gap of 1.7 to 3.4 on the same kind of input. Cartpole's grows from 0.04-0.28 to 0.54-1.53.
+- **Training cannot see the damage on Cartpole.** Share of actions beyond the limit, `upstream`, update 4,000:
+
+| | Real action | Action the regression sees |
+|---|---|---|
+| Cartpole, seeds 1 to 5 | 0.94, 0.90, 0.93, 0.58, 0.85 | 0.09, 0.01, 0.09, 0.12, 0.20 |
+| HalfCheetah, seeds 1 to 3 | 0.21, 0.29, 0.22 | 0.14, 0.19, 0.17 |
+
+  Targets are clipped into the box, which pulls an escaped action back only if the regression sees it outside. On Cartpole it
+  mostly does not. This replaces the withdrawn chain. It explains why the policy stays lost, not what starts the escape.
+- **A hypothesis that failed.** We expected the regression alone to widen the gap on Cartpole and close it on HalfCheetah.
+  Starting from healthy `fp32-targets` policies with nothing to learn, the Cartpole gap falls from 5.63 and 1.32 to 0.03
+  within 100 updates, and the HalfCheetah gap from 1.65 to 0.32 and 0.62. Two seeds each, the rest cut by the time limit. So the
+  difference needs the full loop of game, critic and learning signal.
+- **A pattern in four games, not a finding.** Cartpole uses one control and collapses. Hopper uses three and fails on two of
+  four seeds. Walker and HalfCheetah use four and flicker. The target step is normalized over all six channels, so one live
+  channel gets about twice the step of four. `half-step` did not rescue Cartpole, so step size alone is not the answer.
+
+**Literature**
+- The [NablaPO paper](https://arxiv.org/html/2611.39503v1) does not mention bfloat16 or observation rounding in the parts we read
+  (all but the end of the appendix). It reports a late collapse that smaller steps prevented, and critic runaway with short windows.
+- On its humanoid tasks, about 1,600 inputs, 4,096 worlds and 64 steps, float32 copies would take about 1.7 GB against 0.85. Those configurations do not
+  use the running normalizer that amplifies the error here. Memory is our guess at the reason.
+- [Qi et al. 2025](https://arxiv.org/abs/2510.26788) report the same kind of fault in language-model RL: bfloat16 rounding makes the acting
+  and trained policies differ, and removing the difference stabilizes training. [Later work](https://arxiv.org/html/2602.01826v1) disputes that
+  precision is the whole cause there.
+- [Moalla et al. 2024](https://arxiv.org/abs/2405.00662) describe irrecoverable PPO collapse linked to growing pre-activations. Related in outcome, not the same mechanism.
+
 ## Spend ledger
 
 | Date | Item | USD |
