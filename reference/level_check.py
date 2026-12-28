@@ -110,7 +110,7 @@ class Nabla:
         return q[..., :2], q[..., 2], v[..., :2], yes, yes & self.green, s.scene.distance
 
 
-def programs(sim, group, n, hold):
+def programs(sim, group, n, hold, climb=False):
     step = sim.stepper(group)
 
     def play(state, action, data):
@@ -132,6 +132,8 @@ def programs(sim, group, n, hold):
             return w / jnp.maximum(w.sum(), 1e-9)
         a = cells(jnp.concatenate([xy / .2, speed / 1.5], -1), green & moving)
         b = cells(jnp.concatenate([xy / .5, turn[..., None]], -1), moving)
+        if climb:  # height counts, not the distance to the goal
+            distance = -(xy[..., 1] * moving).sum(1) / moving.sum(1)
         rank = jnp.argsort(jnp.argsort(jnp.where(live & jnp.isfinite(distance), distance, jnp.inf)))
         c = jnp.where(live, jnp.exp(-rank / (n / 20)), 0.)
         return .4 * a + .35 * b + .25 * c / jnp.maximum(c.sum(), 1e-9)
@@ -173,6 +175,8 @@ def main():
     p.add_argument("--tries", type=int, default=6)
     p.add_argument("--seconds", type=float, default=1e9, help="start no new try or level after this much time")
     p.add_argument("--no-panel", action="store_true")
+    p.add_argument("--climb", action="store_true", help="the search prefers states with high bodies, for goals far above the start")
+    p.add_argument("--seed", type=int, default=0)
     p.add_argument("--cached-only", action="store_true", help="nabla: fail for levels whose engine code is not in the cache")
     p.add_argument("--normal-density", action="store_true", help="diagnosis only: edit the level so that every body has density 1")
     a = p.parse_args()
@@ -190,7 +194,7 @@ def main():
 
             def program(hold):
                 if (group, hold) not in made:
-                    made[group, hold] = programs(sim, group, n, hold)
+                    made[group, hold] = programs(sim, group, n, hold, a.climb)
                 return made[group, hold]
 
             def outcomes(commands):  # (row, step, 6) -> 1 goal, 0 time, -1 hazard, and decisions, and paths
@@ -208,7 +212,7 @@ def main():
                 if time.monotonic() - begin > a.seconds:
                     break
                 hold = (4, 2, 8)[i % 3]
-                parent, action, goal, alive, near = map(np.asarray, program(hold)[0](start, data, jnp.asarray(used), jax.random.PRNGKey(i)))
+                parent, action, goal, alive, near = map(np.asarray, program(hold)[0](start, data, jnp.asarray(used), jax.random.PRNGKey(a.seed + i)))
                 row.update(tries=i + 1, closest=min(row["closest"], float(near.min())), survivors=int(alive[-1]))
                 found = []
                 for j, k in list(zip(*np.nonzero(goal)))[:min(100, n)]:
