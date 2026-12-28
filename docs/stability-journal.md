@@ -736,6 +736,20 @@ Many levels start with bodies that slightly overlap. The two games push them apa
 
 `s/h9` starts with bodies deep inside each other on purpose ("explode"), so the games really differ there. PlayGrad was measured with its CPU stand-in, not with NablaEngine.
 
+### Two levels are balancing tasks, not levels to win
+
+`l/hard_cartpole_wheels` and `l/hard_beam_balance` have a goal that hangs out of reach. The pole's tip would need its cart 3.3 units up, and nothing pushes the cart upward.
+The beam can throw its ball about 0.15 units up, and the goal is 1.4 above it.
+
+- The paper reports 100% and 78% "solve rate". The public code counts a level as solved only when green touches the goal. The rules and these two files have not changed since
+  the first public commit, and the paper's reward section says the same, so the public code does not explain those numbers.
+- `images/cartpole.gif` in Kinetix shows `l/hard_cartpole_wheels`. In all 288 frames the goal stays in the same pixels and the agent only balances.
+- Guess, not verified: the paper's runs gave credit for lasting until time runs out. Only the authors can confirm it. Until then their numbers on these two levels cannot be
+  compared with ours.
+
+`solutions/` therefore tests them as balancing (`BALANCE = True`, reported as `"aim": "balance"`): last all 256 decisions without touching a hazard. Both controllers do so on all 17
+cases in both games. With zero commands all 17 are lost. The rules of the levels are unchanged, so training on them can still never earn the goal reward.
+
 ## Spend ledger
 
 | Date | Item | USD |

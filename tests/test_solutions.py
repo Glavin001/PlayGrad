@@ -2,6 +2,7 @@
 
 A controller reacts to the state, so it keeps working when a level or the physics changes a little. That makes it a proof that the level can be completed.
 No controller for a level means that nobody has written a good one yet. It does not mean that the level is impossible. solutions/run.py has the rules.
+Levels whose goal is out of reach are tested as balancing: last to the end. Their result says "aim": "balance".
 """
 import json
 import os

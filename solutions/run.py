@@ -7,6 +7,8 @@
 A controller is solutions/<size>_<name>.py with
   PARAMS = dict(...)                           its numbers, with a comment on what each does
   WINS = 0.9                                   the least share of the varied cases that it must win, in both games
+  BALANCE = True                               optional, only where the goal is out of reach: hold out to the last decision without touching a hazard. This is
+                                               not a win in the game, and the result says "aim": "balance"
   def act(t, q, v, level, memory, p):          returns six numbers: four motors in -1..1, two thrusters in 0..1
 It gets the decision number t (0 to 255), q[body] = x, y, angle and v[body] = vx, vy, spin for every body id, the Layout below, a dict that is
 empty at the start of each game, and PARAMS. It reacts to the state. It must not replay recorded commands or read files, and it cannot change the game.
@@ -187,9 +189,12 @@ def play(name, ours=False, trace=0, picture=None, params=None):
             break
     if picture:
         draw(game, frames + [game.state], picture)
+    balance = getattr(code, "BALANCE", False)
+    if balance:
+        won = end == LIMIT
     varied = counted.copy()
     varied[0] = False
-    result = dict(level=name, game="playgrad" if ours else "kinetix", authored=bool(won[0]), decisions=int(end[0]), varied=f"{int(won[varied].sum())}/{int(varied.sum())}",
+    result = dict(level=name, game="playgrad" if ours else "kinetix", aim="balance" if balance else "win", authored=bool(won[0]), decisions=int(end[0]), varied=f"{int(won[varied].sum())}/{int(varied.sum())}",
                   share=float(won[varied].mean()) if varied.any() else 1.)
     label = lambda r: f"opening {r[0]}" if r[0] else f"gravity x{r[1]}" if r[1] != 1 else f"power x{r[2]}"  # noqa: E731
     result["lost"] = [f"{label(rows[i])} ({'timeout' if end[i] == LIMIT else 'hazard at ' + str(end[i])})" for i in np.flatnonzero(varied & ~won)]
