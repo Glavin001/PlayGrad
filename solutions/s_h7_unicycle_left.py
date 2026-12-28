@@ -1,4 +1,4 @@
-"""The goal is a plate on one driven square wheel. Roll it left until it meets the green box, leaning back against the wheel's push."""
+"""The goal is a plate on one driven wheel. Roll it left until it meets the green ball. Its right end drags on the floor and keeps it from tipping over."""
 import numpy as np
 
 PARAMS = dict(speed=1.5,  # wanted speed to the left

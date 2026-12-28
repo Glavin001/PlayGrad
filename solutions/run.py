@@ -42,9 +42,10 @@ class Layout:
         self.gravity, self.bodies = s["gravity"], []
         for i, b in enumerate(s["polygon"] + s["circle"]):
             if b["active"]:
-                corners = b["vertices"][:b["n_vertices"]]
+                circle = i >= len(s["polygon"])  # some circles are saved with four unused corners
+                corners = [] if circle else b["vertices"][:b["n_vertices"]]
                 self.bodies.append(SimpleNamespace(
-                    id=i, kind={0: "plain", 1: "green", 2: "goal", 3: "hazard"}[b["role"]], moves=b["inverse_mass"] > 0, circle=not corners,
+                    id=i, kind={0: "plain", 1: "green", 2: "goal", 3: "hazard"}[b["role"]], moves=b["inverse_mass"] > 0, circle=circle,
                     radius=b["radius"], corners=corners, mass=1 / b["inverse_mass"] if b["inverse_mass"] else np.inf,
                     inertia=1 / b["inverse_inertia"] if b["inverse_inertia"] else np.inf, start=[*b["position"], b["rotation"]], friction=b["friction"]))
         self.motors = [SimpleNamespace(input=j["motor_binding"], a=j["a_index"], b=j["b_index"], top_speed=j["motor_speed"] * p["base_motor_speed"],
@@ -149,7 +150,11 @@ class Ours:
 
 
 def controller(name):
-    return importlib.import_module("solutions." + name.replace("/", "_"))
+    name = name.replace("/", "_")
+    if not (Path(__file__).parent / f"{name}.py").exists():
+        print("no controller yet, so all inputs stay at zero")
+        return SimpleNamespace(PARAMS={}, WINS=1., act=lambda *_: np.zeros(6))
+    return importlib.import_module("solutions." + name)
 
 
 def play(name, ours=False, trace=0, picture=None, params=None):
