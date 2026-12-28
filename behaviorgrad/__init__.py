@@ -16,6 +16,9 @@ def __getattr__(name):  # these need JAX, so they are loaded when first used
     if name == "Grid":
         from .grid import Grid
         return Grid
+    if name == "Tries":
+        from .tries import Tries
+        return Tries
     if name == "Batch":
         from .batch import Batch
         return Batch

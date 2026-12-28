@@ -22,6 +22,7 @@ import optax
 
 from .batch import batch
 from .grid import Grid
+from .tries import Tries, _dice
 from .program import task
 from .solve import GAMMA, Coach, Search, Solution, Stages, TooLarge
 
@@ -83,7 +84,7 @@ class Taught(NamedTuple):
 
 def _labels(teacher, b, rows, moves):
     """Steps to win after every option, for a batch of states."""
-    if isinstance(teacher, Grid):
+    if isinstance(teacher, (Grid, Tries)):
         worth = _whole(teacher.worths, rows)
         with np.errstate(divide="ignore"):
             return np.where(worth > 1e-9, np.log(np.maximum(worth, 1e-30)) / math.log(GAMMA), np.inf)
@@ -109,17 +110,23 @@ def _pick_teacher(t, cells):
         try:
             return Grid(t, cells)
         except TooLarge:
-            return Coach(t) if t.coach else Stages(t)
+            if t.coach:
+                return Coach(t)
+        try:
+            return Tries(t)
+        except TooLarge:
+            return Stages(t)
     try:
         return Solution(t)
     except TooLarge:
         return None  # solve what the student meets, start by start
 
 
-def teach(program, budget=1_000_000, seed=0, student=None, teacher=None, losses=("best", "regret"), games=64, updates=20, rows=256, rate=3e-3, cells=20_000, until=1., verbose=False):
+def teach(program, budget=None, seed=0, student=None, teacher=None, losses=("best", "regret"), games=64, updates=20, rows=256, rate=3e-3, cells=20_000, until=1., verbose=False):
     """Teach until the student wins `until` of its games twice in a row, or until `budget` moves have been simulated. Solving counts too."""
     t, b = task(program), batch(program)
     teacher = teacher or _pick_teacher(t, cells)
+    budget = budget or (1_000_000_000 if isinstance(teacher, Tries) else 1_000_000)  # trying out needs many moves, but they are cheap
     if teacher and teacher.kind == "surrogate":
         return _through_time(t, b, budget, seed, student, games, rate, until, verbose)
     moves = getattr(teacher, "moves", None) or t.settings()
@@ -138,7 +145,8 @@ def teach(program, budget=1_000_000, seed=0, student=None, teacher=None, losses=
             a, c = jax.random.split(key)
             scores = student.apply(params, b.see(s))
             pick = scores.argmax(1) if best else jax.random.categorical(a, scores)
-            return b.step(s, options[pick], jax.random.split(c, games)), s
+            new, paid = b.step_and_cost(s, options[pick], jax.random.split(c, games))
+            return new, (s, pick, paid)
         end, seen = jax.lax.scan(move, s, jax.random.split(key, limit))
         return end, seen
 
@@ -154,7 +162,8 @@ def teach(program, budget=1_000_000, seed=0, student=None, teacher=None, losses=
         return optax.apply_updates(params, step), held, each
 
     seen_all, steps_all, worth_all = None, None, None
-    known, history, good = set(), [], 0
+    surpass = (teacher.kind if teacher else "exact") != "exact" and not _dice(b, first, options)  # one lucky game would prove nothing
+    known, history, good = {}, [], 0  # known: where a state stands in the lessons
     while True:
         starts = [t.start(rng) for _ in range(games)]
         key, k1, k2, k3 = jax.random.split(key, 4)
@@ -169,22 +178,32 @@ def teach(program, budget=1_000_000, seed=0, student=None, teacher=None, losses=
             break
         judge = teacher or _fresh(t, starts)
         before = 0 if teacher is None else judge.cost
-        end, seen = run(params, s, k2, False)
+        end, (seen, pick, paid) = run(params, s, k2, False)
         flat = {k: np.asarray(v).reshape(-1, *v.shape[2:]) for k, v in seen.items()}
         live = flat["stage"] < b.win
         cost["moves simulated"] += int(live.sum())
         flat = {k: v[live] for k, v in flat.items()}
+        # what the student really needed from each state to the win, with the option it took
+        needed = np.where(np.asarray(end["stage"]) == b.win, np.cumsum((np.asarray(paid) * (np.asarray(seen["stage"]) < b.win))[::-1], 0)[::-1], np.inf).reshape(-1)[live]
+        pick = np.asarray(pick).reshape(-1)[live]
         # each distinct state once
         raw = np.concatenate([v.reshape(len(v), -1).astype(np.float64) for v in flat.values()], 1)
         _, once = np.unique(raw, axis=0, return_index=True)
         once = [i for i in np.sort(once) if raw[i].tobytes() not in known]
-        known.update(raw[i].tobytes() for i in once)
+        if isinstance(teacher, Tries) and len(once) > 64:  # judging a state is the expensive part
+            once = rng.sample(once, 64)
+        known.update((raw[i].tobytes(), None) for i in once)
         if once:
             new = {k: v[once] for k, v in flat.items()}
             steps = _labels(judge, b, new, moves)
             cost["states judged"] += len(once)
             cost["moves simulated"] += judge.cost - before
+            if surpass:
+                better = needed[once] < steps[np.arange(len(once)), pick[once]] - .5
+                steps[better, pick[once][better]] = needed[once][better]
+                cost["lessons improved by the student"] += int(better.sum())
             useful = np.isfinite(steps).any(1)
+            known.update((raw[i].tobytes(), (0 if seen_all is None else len(seen_all)) + n) for n, i in enumerate(np.array(once)[useful]))
             seen = _whole(b.see, new)[useful]
             steps = steps[useful]
             fresh = np.full(len(steps), 10.)
@@ -194,6 +213,13 @@ def teach(program, budget=1_000_000, seed=0, student=None, teacher=None, losses=
                 seen_all, steps_all, worth_all = np.concatenate([seen_all, seen]), np.concatenate([steps_all, steps]), np.concatenate([worth_all, fresh])
         if seen_all is None or not len(seen_all):
             continue
+        if surpass:  # the teacher only estimates. Where the student won faster, its own game is the new standard
+            for i in np.flatnonzero(np.isfinite(needed)):
+                at = known.get(raw[i].tobytes())
+                if at is not None and needed[i] < steps_all[at, pick[i]] - .5:
+                    steps_all[at, pick[i]] = needed[i]
+                    worth_all[at] = 10.
+                    cost["lessons improved by the student"] += 1
         draw = np.random.default_rng(rng.getrandbits(32))
         for _ in range(updates):  # practise what is still wrong more often
             p = worth_all + .1 * worth_all.mean() + 1e-6
@@ -208,7 +234,7 @@ def teach(program, budget=1_000_000, seed=0, student=None, teacher=None, losses=
 
 
 def _name(teacher):
-    return {Solution: "an exact solution", Grid: "a grid", Search: "a search", Coach: "the author's coach", Stages: "the stages, through time"}.get(type(teacher), "exact solutions of the games it meets")
+    return {Solution: "an exact solution", Grid: "a grid", Search: "a search", Tries: "trying out plans", Coach: "the author's coach", Stages: "the stages, through time"}.get(type(teacher), "exact solutions of the games it meets")
 
 
 def _fresh(t, starts):

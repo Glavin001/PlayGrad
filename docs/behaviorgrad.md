@@ -116,7 +116,10 @@ One definition runs in four ways: as plain Python, on numbers that remember wher
 | `bg.Search` | Larger ones, looking ahead from each state | exact if everything nearer was seen, otherwise estimated |
 | `bg.Grid` | Up to three continuous quantities with a range, four with more `cells` | estimated |
 | `bg.Coach` | Anything with a `coach(s)` | estimated, a bound |
-| `bg.Stages` | Continuous controls when nothing else fits. Differentiates the program through time | surrogate |
+| `bg.Tries` | Larger continuous worlds. Tries many plans in the real program and keeps the best | estimated, a bound |
+| `bg.Stages` | When nothing else fits. Differentiates the program through time | surrogate |
+
+An estimate is not the last word. Where a student wins in fewer steps than its teacher thought possible, its own game becomes the new standard. With a coach that needs 10 moves, students end at the proven best of 6. With `bg.chance` this is off, because one lucky game proves nothing.
 
 "The richest possible signal" is literally true only for the exact kind.
 
@@ -130,6 +133,7 @@ These choices were measured. They are why the defaults are what they are.
 - **Comparisons remember by how much they were missed.** A hard goal such as `9 <= x <= 11` has slope 0 everywhere outside it, but it still knows that 4 is 5 short.
 - **Stages matter when nothing can look ahead.** A cart has to back away from a door before it can break through. Through time, it learnt this from two stages 12 times out of 12. From the distance to the goal alone, at most 1 run in 12 learnt it and kept it, under any scoring rule tried.
 - **Through time, average over the whole run and stop gradients at a change of stage.** This was the only one of six scoring rules that solved the task and kept it solved in 12 of 12 runs under all 8 variations of scaling, combination and starting states.
+- **A slope can exist everywhere and still teach the wrong thing.** The slope of the distance to the door always says forward, into the closed door. `bg.report` names such a slope, and `bg.teach` uses slopes only when it cannot look ahead. In a world with four quantities, too many for a grid, students taught by the slope never won. Taught by trying out plans, they won, without a stage or a hint about the detour.
 - **With a few quantities, looking ahead beats writing stages.** The grid finds the detour by itself, in 27 steps. The hand-written stage takes 30.
 
 ## Leaving the method open
@@ -184,4 +188,5 @@ Laws and meanings are found by trying to break them. That is evidence, not a pro
 - Exact judgement needs a world that can be listed. The rest is estimated, and says so.
 - Several loops or many independent `if`s in one action multiply the ways through it. The limit is 512.
 - A teacher sees the whole state. If `see(s)` hides something that matters, `bg.report` says so, but no signal can teach what cannot be seen.
-- `bg.Grid` needs ranges and does not handle `bg.chance`.
+- `bg.Grid` needs ranges and, like `bg.Tries`, does not handle `bg.chance`.
+- `bg.Tries` finds a detour only if some of its plans happen to win or come close. `plans`, `rounds` and `pieces` control how hard it looks.

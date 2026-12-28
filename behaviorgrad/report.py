@@ -187,20 +187,35 @@ def _continuous(t, out, cells=20_000):
     moves = t.settings()
     follow = lambda teacher: play(t, lambda s: min(moves, key=lambda m: teacher.after(s, m)), s, limit=t.limit or 200)
     states, _ = follow(alone)
-    out["following the stages alone"] = f"wins in {len(states) - 1} steps" if states[-1].stage == WIN else f"stops in {states[-1]}"
+    straight = states[-1].stage == WIN
+    out["following the plain slope"] = f"wins in {len(states) - 1} steps" if straight else f"stops in {states[-1]}"
     try:
         from .grid import Grid
+        from .tries import Tries
+    except ImportError:
+        out["signal"] = "install JAX to look ahead"
+        return out
+    ahead = None
+    try:
         g = Grid(t, cells)
         out["steps to win from the start"] = g.steps(s)
         states, _ = follow(g)
-        out["following the grid"] = f"wins in {len(states) - 1} steps" if states[-1].stage == WIN else f"stops in {states[-1]}"
+        ahead = len(states) - 1 if states[-1].stage == WIN else None
+        out["looking ahead on a grid"] = f"wins in {ahead} steps" if ahead else f"stops in {states[-1]}"
         out["signal"] = f"every option judged on a grid of {' x '.join(map(str, g.shape))}"
-        if states[-1].stage != WIN:
+        if not ahead:
             out["problems"].append("the grid finds no win from the start. Use more cells, or add stages")
     except TooLarge as e:
-        out["signal"] = f"{'the coach' if t.coach else 'the stages, through time'} ({e})"
-        if out["following the stages alone"][:4] != "wins" and not t.coach:
-            out["problems"].append("going straight for the next stage does not win. Training may still find a way, but a stage or a coach is likely missing")
-    except ImportError:
-        out["signal"] = "install JAX to judge options on a grid"
+        try:
+            k = Tries(t)
+            way = k.way(s)
+            ahead = len(way) if way else None
+            out["trying out plans"] = f"wins in {ahead} steps" if ahead else "finds no win from the start"
+            out["signal"] = f"{'the coach' if t.coach else 'every option judged by trying out plans'} ({e})"
+        except TooLarge as why:
+            out["signal"] = f"{'the coach' if t.coach else 'the plain slope, through time'} ({why})"
+        if not ahead and not straight and not t.coach:
+            out["problems"].append("neither the plain slope nor looking ahead wins from the start. A stage or a coach is likely missing")
+    if ahead and not straight:
+        out["the plain slope misleads"] = "it is defined everywhere and still never wins from the start. bg.teach looks ahead instead"
     return out
