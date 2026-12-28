@@ -191,6 +191,39 @@ Walker, HalfCheetah and Hopper need their `feedback/` and `official/results/` fo
 | 3. A learned Hopper win on its training engine | Seen on seed 0 with `fp32-targets`. `upstream` never wins |
 | 3. Untouched starts | Not started. Every result here uses the one authored reset |
 
+## 2026-12-28. The mismatch is the cause on Cartpole, and the fix lasts for the full schedule
+
+**`rounded-policy` passes its prediction.** With bfloat16 storage kept and the policy rounding its own observations, it
+wins at 210, 213 and 204 of 244 checkpoints (seeds 0 to 2), and at every checkpoint of the last three quarters. The bar set
+before launch was 75%. `upstream` on the same seeds: 0, 7 and 136. So the loss of precision is harmless here. The harm
+comes from acting on one input and fitting the actor at another.
+
+**Full length, 24,414 updates, 1,221 checkpoints per run, original Kinetix**
+
+| Arm | Seed | Wins | Share of wins by quarter of training | Final checkpoint |
+|---|--:|--:|---|---|
+| `fp32-targets` | 1 | 1,189 | 0.90, 1.00, 1.00, 1.00 | goal |
+| `fp32-targets` | 2 | 1,182 | 0.87, 1.00, 1.00, 1.00 | goal |
+| `upstream` | 2 | 136 | 0.45, 0, 0, 0 | hazard |
+| `upstream` | 4 | 206 | 0.67, 0, 0, 0 | hazard |
+
+These `upstream` seeds were its best two short runs. Seed 4, the only one that kept its win through update 4,880, lost it
+later and never won again.
+
+`long-window` seeds 1 and 2 are now scored: 19% and 8% of checkpoints, both ending on a hazard.
+
+**Hopper, corrected.** `upstream` seed 1 wins Hopper at 84% of checkpoints and `fp32-targets` seed 1 at 81%. So `upstream`
+can solve Hopper. Its failure on seed 0 is not general. Wait for all three new seeds before comparing the arms there.
+
+## Protocol for unseen starts, fixed before launch
+
+Every training run and score so far uses the one authored reset. `reference/stability_score.py --starts` takes the last
+saved EMA policy of a run, plays 1 to 16 random commands from that reset, then hands over to the policy without noise,
+in original Kinetix. 256 starts per scene, the same for every policy. Starts that end during the random commands are
+dropped, for all policies alike. Report goals per run. Compare arms by seed, on Cartpole seeds 1 to 5 and on the other
+scenes seeds 1 to 3. Some starts may be unwinnable, so only differences between arms carry meaning. This tests small
+departures from one layout. It does not test new layouts.
+
 ## Spend ledger
 
 | Date | Item | USD |

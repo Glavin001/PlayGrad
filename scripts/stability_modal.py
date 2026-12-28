@@ -45,6 +45,13 @@ def worker(commit, scene, jobs, updates, deadline):
         print(python, r.stdout.strip(), r.stderr[-1500:] if r.returncode else "", flush=True)
         if r.returncode:
             return [dict(name=python, error=r.stderr[-1500:])]
+    if jobs[0][0] == "starts":  # ["starts", OUTPUT, RUN, ...]: evaluation only
+        out, *runs = jobs[0][1:]
+        Path(out).parent.mkdir(parents=True, exist_ok=True)
+        r = call("kinetix", "-m", "reference.stability_score", *runs, "--scene", scene, "--starts", out, path="/work:/work/upstream/Kinetix")
+        volume.commit()
+        print(json.dumps(dict(name=out, returncode=r.returncode, tail=r.stderr[-1500:] if r.returncode else "")), flush=True)
+        return r.returncode
     for arm, seed, *flags in jobs:
         name = "-".join([scene.split("/")[1], arm, f"s{seed}", *(f.strip("-") for f in flags)])
         out, row = f"/vol/{commit[:8]}/{name}", dict(name=name)
