@@ -529,6 +529,15 @@ released recipe is meant for billions of decisions. Seconds exclude compilation:
 run had 22 to 34 s of set-up and saving outside its logged time. When that is included, short runs are dominated by start-up.
 NablaPO's time per update comes from one plain run per game. The networks differ (253,069 parameters for PPO's actor and critic).
 
+## Protocol for Walker and Hopper, fixed before launch
+
+The PPO comparison protocol above, unchanged: seeds 1 to 3, 153 updates for Jax2D + PPO, 600 for NablaEngine + PPO, the recorded `fp32-targets` runs for
+NablaPO, one plain speed run per game, the same commit (6f64392), scoring and definitions. No recipe is adjusted for either game.
+
+Expected from the earlier seed-0 pairs, scored with sampled actions: Walker solved by PPO in Jax2D within 34M decisions, first in NablaEngine at 50M. Hopper
+unsolved by PPO in both, up to 34M and 100M. If PPO does not solve a game here, the result is "not within this budget", not "cannot".
+Worst case 3.9 USD in 20 containers, each under ten minutes. The scoring of NablaEngine runs is split, since it came close to the limit last time.
+
 ## Spend ledger
 
 | Date | Item | USD |
