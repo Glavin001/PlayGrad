@@ -1,0 +1,112 @@
+"""Single-variable ablations of the pinned NablaPO learner on Kinetix. EXPERIMENTAL, never the baseline.
+
+The installed library is never modified. Each arm is either one configuration override or a set of
+exact text replacements of upstream source, applied in memory to the module before its first import.
+A replacement must match exactly once, so upstream drift fails instead of silently changing an arm.
+
+`upstream` has no replacements and no overrides. PROBES only call an observer from the host loop. They
+add no operation to any jitted learner program, which `python -m playgrad.stability.run --plain` checks
+by training without them.
+"""
+from __future__ import annotations
+
+import importlib.util
+import sys
+from dataclasses import dataclass, field
+
+FREEZE = 244  # updates, about 1M transitions. Chosen before any run.
+
+TRAINER, WINDOWS, TARGETS = (f"nablapo.core.{m}" for m in ("trainer", "windows", "targets"))
+
+
+@dataclass(frozen=True)
+class Arm:
+    question: str
+    patches: dict = field(default_factory=dict)  # module -> ((old, new), ...)
+    overrides: tuple = ()
+
+
+ARMS = {
+    "upstream": Arm("Does the released recipe lose solved policies?"),
+    "frozen-norm": Arm(
+        f"Does normalization drift after update {FREEZE} contribute?",
+        {TRAINER: ((
+            "            cnorm, samp = j_stats(cnorm, samp, outs, tgt)\n",
+            f"            cnorm, samp = j_stats(cnorm, samp, outs, tgt) if it < {FREEZE} else (cnorm, samp)\n"),)}),
+    "sync-ema": Arm(
+        "Does averaging the normalizer with the same decay as the weights help the EMA actor?",
+        # j_ema already averages obs_norm with the weights. Upstream then overwrites it with the newest statistics.
+        {TRAINER: ((
+            '                if actor_ema is not None:\n'
+            '                    actor_ema = {**actor_ema, "obs_norm": (cnorm[0], cnorm[1])}\n', ""),)}),
+    "fp32-critic": Arm(
+        "Does tf32 critic arithmetic matter?",
+        {TRAINER: (("critic_net.make(L.actor.precision, C.activation, C.norm)",
+                    'critic_net.make("fp32", C.activation, C.norm)'),)}),
+    "fp32-targets": Arm(
+        "Does storing the regression observations in bfloat16 matter?",
+        {WINDOWS: (("jax.lax.stop_gradient(hist).astype(jnp.bfloat16)",
+                    "jax.lax.stop_gradient(hist).astype(jnp.float32)"),),
+         TARGETS: (("hist=jnp.zeros((k, horizon, n, hist_dim), jnp.bfloat16)",
+                    "hist=jnp.zeros((k, horizon, n, hist_dim), jnp.float32)"),)}),
+    "no-critic": Arm(
+        "Does removing every bootstrapped value from the actor objective help?",
+        {WINDOWS: (("            acc = acc + gam * surv * r_a\n",
+                    "            v2_critic, v2 = v2, jnp.zeros_like(v2)\n            acc = acc + gam * surv * r_a\n"),
+                   ("v2=jax.lax.stop_gradient(v2), index", "v2=jax.lax.stop_gradient(v2_critic), index"),
+                   ("        v_h = V(state)\n", "        v_h = jnp.zeros(n)\n"))}),
+    "long-window": Arm(
+        "Does a longer differentiable window at equal transitions per update help?",
+        overrides=("learner.window.horizon=32", "learner.num_envs=128")),
+    "half-step": Arm(
+        "Does halving the action-target step prevent destructive updates?",
+        overrides=("learner.targets.step_rms=0.05",)),
+}
+
+PROBES = (
+    ('        logf = open(out / "log.jsonl", "a")\n',
+     '        self.observer.setup(locals())\n        logf = open(out / "log.jsonl", "a")\n'),
+    ("            key, k1, k2 = jax.random.split(key, 3)\n",
+     "            self.observer.before(it, locals())\n            key, k1, k2 = jax.random.split(key, 3)\n"),
+    ("            jax.block_until_ready(critic)\n",
+     "            jax.block_until_ready(critic)\n            self.observer.after(it, locals())\n"),
+)
+
+
+def rewrite(text, pairs):
+    for old, new in pairs:
+        if text.count(old) != 1:
+            raise RuntimeError(f"Upstream source drift: {text.count(old)} matches for {old!r}")
+        text = text.replace(old, new)
+    return text
+
+
+def sources(name, probes=True):
+    """{module: patched source} for one arm."""
+    patches = {m: list(p) for m, p in ARMS[name].patches.items()}
+    if probes:
+        patches.setdefault(TRAINER, []).extend(PROBES)
+    out = {}
+    for module, pairs in patches.items():
+        origin = importlib.util.find_spec(module).origin
+        with open(origin, encoding="utf-8") as f:
+            out[module] = rewrite(f.read(), pairs)
+    return out
+
+
+def install(name, probes=True):
+    """Import the patched modules under their upstream names. Call once, before importing the trainer."""
+    patched = sources(name, probes)
+    if any(m in sys.modules for m in (TRAINER, WINDOWS, TARGETS)):
+        raise RuntimeError("Learner modules were imported before the ablation")
+    for module in sorted(patched, reverse=True):  # windows, trainer, targets: resolve dependencies below
+        spec = importlib.util.find_spec(module)
+        mod = importlib.util.module_from_spec(spec)
+        mod.__dict__["__patched__"] = name
+        sys.modules[module] = mod
+        setattr(importlib.import_module(module.rpartition(".")[0]), module.rpartition(".")[2], mod)
+    for module in (WINDOWS, TARGETS, TRAINER):
+        if module in patched:
+            mod = sys.modules[module]
+            exec(compile(patched[module], mod.__spec__.origin + f"[{name}]", "exec"), mod.__dict__)
+    return patched

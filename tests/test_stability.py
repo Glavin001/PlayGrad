@@ -1,0 +1,74 @@
+"""CPU plumbing of the ablation arms. The closed-form free step replaces NablaEngine. No learning claim."""
+import json
+import os
+from pathlib import Path
+import subprocess
+import sys
+
+import numpy as np
+import pytest
+
+from playgrad.stability import arms
+
+CHILD = """
+import sys, jax
+from playgrad import transfer
+from playgrad.planar import PlanarLevel
+from scripts.planar_probe import diagnostic
+def physics(self):
+    e = diagnostic(PlanarLevel(self.cfg.env)); e.info = dict(engine="cpu", key="", built=False); return e
+transfer.EngineTask.physics = property(physics)
+from playgrad.stability.arms import ARMS
+from playgrad.stability.run import main
+small = ["learner.num_envs=16", "learner.window.horizon=4", "learner.targets.batch=64", "eval.every=0"]
+own = [x.split("=")[0] for x in ARMS[sys.argv[1]].overrides]
+main(sys.argv[1:], extra=[x for x in small if x.split("=")[0] not in own])
+"""
+
+
+def train(arm, out, *flags, updates=6):
+    env = {**os.environ, "JAX_PLATFORMS": "cpu", "PYTHONPATH": ".", "NABLAPO_JAX_CACHE": str(Path("runs/jax-test").resolve())}
+    done = subprocess.run([sys.executable, "-c", CHILD, arm, "s/h4_thrust_aim", str(out), f"--updates={updates}", *flags],
+                          env=env, capture_output=True, text=True, timeout=600)
+    assert done.returncode == 0, done.stderr[-3000:]
+    return json.loads((out / "arm.json").read_text())
+
+
+def tensors(path):
+    with np.load(path) as z:
+        return {k: z[k] for k in z.files if k != "__meta__"}
+
+
+def test_replacements_are_exact_and_leave_the_install_alone():
+    for name in arms.ARMS:
+        patched = arms.sources(name, probes=False)
+        assert set(patched) == set(arms.ARMS[name].patches)
+        for module, text in arms.sources(name).items():
+            compile(text, module, "exec")
+    assert not arms.sources("upstream", probes=False)
+    with pytest.raises(RuntimeError, match="drift"):
+        arms.rewrite("a a", (("a", "b"),))
+
+
+def test_observer_does_not_change_training(tmp_path):
+    observed, plain = train("upstream", tmp_path/"a"), train("upstream", tmp_path/"b", "--plain")
+    a, b = (tensors(p/"ckpt/full_000006.npz") for p in (tmp_path/"a", tmp_path/"b"))
+    assert a.keys() == b.keys() and all(np.array_equal(a[k], b[k]) for k in a)
+    assert observed["final_actor"] and not observed["patched"].keys() - {arms.TRAINER} and not plain["patched"]
+    rows = [json.loads(x) for x in (tmp_path/"a/evidence.jsonl").read_text().splitlines()]
+    assert [r["update"] for r in rows] == list(range(6)) and rows[0]["gradient"]["action_grad"] > 0
+    assert rows[1]["regression_gap"] > 0  # bfloat16 storage
+
+
+@pytest.mark.parametrize("arm", [a for a in arms.ARMS if a not in ("upstream", "frozen-norm")])
+def test_arm_changes_only_its_variable(arm, tmp_path):
+    report = train(arm, tmp_path/arm)
+    assert report["completed"] and len([k for k in report["config_changes"] if k.startswith("learner.targets.step")]) == (
+        arm == "half-step")
+    rows = [json.loads(x) for x in (tmp_path/arm/"evidence.jsonl").read_text().splitlines()]
+    final = tensors(tmp_path/arm/"ckpt/full_000006.npz")
+    stale = not np.array_equal(final["actor_ema/['obs_norm'][0]"], final["cnorm/[0]"])
+    assert stale == (arm == "sync-ema")
+    assert (rows[-1]["regression_gap"] == 0) == (arm == "fp32-targets")
+    if arm == "no-critic":
+        assert rows[0]["gradient"]["critic_grad"] == 0
