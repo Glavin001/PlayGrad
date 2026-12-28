@@ -62,6 +62,8 @@ class Observer:
                 goals=jnp.sum(term & (r > .5)), hazards=jnp.sum(term & (r < -.5)), timeouts=jnp.sum(done & ~term),
                 reward=r.mean(), action_abs=jnp.abs(a).mean(), saturated=(jnp.abs(a) > 1).mean(),
                 regression_gap=jnp.sqrt(jnp.mean((seen - a) ** 2)),
+                # The averages above include channels the scene ignores: five of six on Cartpole. Compare scenes with these.
+                saturated_channels=(jnp.abs(a) > 1).mean(0), gap_channels=jnp.sqrt(jnp.mean((seen - a) ** 2, 0)),
                 action_change=jnp.sqrt(jnp.mean((after - a) ** 2)),
                 actor_step=diff(new["net"], old["net"]), actor_norm=norm(new["net"]),
                 ema_gap=diff(new["net"], ema["net"]) if ema is not None else 0.,

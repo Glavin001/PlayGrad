@@ -5,6 +5,7 @@ python -m playgrad.stability.summary FOLDER [--curves]
 import argparse
 import json
 from pathlib import Path
+import sys
 
 
 def measures(rows):
@@ -24,6 +25,9 @@ def load(folder):
     """{(scene, arm, seed): (arm.json, kinetix.json)}"""
     out = {}
     for f in sorted(Path(folder).glob("*/kinetix.json")):
+        if not (f.parent / "arm.json").exists():  # cut by the time limit after its last save
+            print(f"Skipped, training did not finish: {f.parent.name}", file=sys.stderr)
+            continue
         run = json.loads((f.parent / "arm.json").read_text())
         out[run["scene"], run["arm"], run["seed"]] = run, json.loads(f.read_text())
     return out

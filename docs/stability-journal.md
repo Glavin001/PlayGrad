@@ -126,8 +126,9 @@ Kinetix. Two of the 30 runs (`long-window` seeds 1 and 2) were not scored when t
   raw action lies outside the action box grows from under 6% to between 69% and 92%. With `fp32-targets` the gap is zero
   by construction and that share stays below 2%.
 - `upstream` seed 4 kept its win and has the smallest gap of the six.
-- Proposed chain: the regression corrects the rounded inputs only, the output at real inputs drifts past the box, the
-  clip removes its gradient, and the policy cannot return. Not tested separately.
+- These shares average six action channels and Cartpole uses one. See the bug review below for that channel alone.
+- *Withdrawn.* We proposed that the clip removes the gradient beyond the box, so the policy cannot return. The recipe sets
+  `clamp_grad = "ste"`, which passes the gradient through, and targets are clipped into the box.
 
 **Negative results**
 - None of the other arms fixes the collapse. Three seeds cannot exclude small effects.
@@ -186,7 +187,7 @@ Walker, HalfCheetah and Hopper need their `feedback/` and `official/results/` fo
 |---|---|
 | 1. Explain losses with existing evidence | Cartpole done above. Three games wait for recordings |
 | 2. Capture the missing updates without changing training | Done. Observed and plain runs are bit-identical, with a save every 20 updates |
-| 2. Keep the released recipe fixed | Every arm changes one thing. `fp32-targets` changes storage precision only |
+| 2. Keep the released recipe fixed | Every arm but `long-window` changes one thing. That one also cuts worlds to 128 and lengthens the critic's span. `fp32-targets` changes storage precision only |
 | 3. Independent seeds on the four priority games | Cartpole done with six. The others are running with seeds 1 to 3 |
 | 3. A learned Hopper win on its training engine | Seen on seed 0 with `fp32-targets`. `upstream` never wins |
 | 3. Untouched starts | Not started. Every result here uses the one authored reset |
@@ -264,26 +265,40 @@ Last saved EMA policy of each run, handed control after 1 to 16 random commands,
 
 ## Conclusion so far
 
-NablaPO 0.1.1 acts on exact observations and fits the actor to bfloat16 copies. On these four Kinetix scenes that mismatch
-costs success and stability, and on Cartpole it is the cause of the lasting collapse. Storing the copies in float32, a
+NablaPO 0.1.1 acts on exact observations and fits the actor to bfloat16 copies. On these four Kinetix scenes that storage
+costs success and stability. On Cartpole, the only scene with the `rounded-policy` control, the mismatch is the cause. Storing the copies in float32, a
 change of two lines, removes it at no measured cost in time. Open: how the mismatch turns into a collapse, whether it
 matters on tasks with few constant observations such as DMC and Brax, and how the repaired learner compares with PPO
 and SHAC.
 
 ## 2026-12-28. Why Cartpole deteriorates and HalfCheetah does not
 
-Evidence recorded during the existing runs, plus one CPU experiment. No new training. Under independent review.
+Evidence recorded during the existing runs, plus one CPU experiment. No new training. Independently reviewed, and corrected below.
 
 **Order of events.** Gap: RMS difference between the action taken and the action the regression sees for the same state.
 
 | | Cartpole `upstream`, 6 seeds | HalfCheetah `upstream`, 3 seeds |
 |---|---|---|
 | Gap passes 0.1 | update 480 to 1,120 | never |
-| Half of all actions beyond the limit | update 860 to 1,580 | never |
 | Last winning checkpoint | update 620 to 4,740, one seed never wins | the last one saved |
 
-In five Cartpole seeds the gap passes 0.1 before half the actions are beyond the limit, and wins end after that in four of
-the five seeds that win. Seed 1 loses its win first.
+Medians over 20 updates. Single updates on HalfCheetah reach 0.12 to 0.20. The gap warns early: Cartpole seeds 2 to 5 keep
+winning for 1,800 updates or more after it passes 0.1.
+
+The first version of this table also compared saturation over all six action channels. That was unfair, because Cartpole ignores
+five of them and HalfCheetah two. On the channels each scene uses, live policy, training noise, four episodes per
+checkpoint in original Kinetix (`upstream`, Cartpole seeds 1 to 5, HalfCheetah seeds 1 to 3):
+
+| Used channels only | Update 1,000 | Update 2,000 | Update 4,000 |
+|---|---|---|---|
+| Cartpole, gap | 0.04 to 0.28 | 0.25 to 1.33 | 0.54 to 1.53 |
+| Cartpole, share beyond the limit | 0.01 to 0.35 | 0.16 to 0.69 | 0.58 to 0.94 |
+| Cartpole, episodes won | 0.00 to 1.00 | 0.00 to 1.00 | 0 on every seed |
+| HalfCheetah, gap | 0.03 to 0.04 | 0.03 | 0.03 |
+| HalfCheetah, share beyond the limit | 0.07 to 0.12 | 0.17 to 0.20 | 0.21 to 0.29 |
+| HalfCheetah, episodes won | 0.50 to 1.00 | 1.00 | 0.75 to 1.00 |
+
+With `fp32-targets` the share at update 4,000 is 0.03 to 0.22 on Cartpole and 0.07 to 0.08 on HalfCheetah.
 
 **The mismatch moves a policy that has nothing to learn.** `scripts/mismatch_drift.py` repeats the released regression on
 754 recorded Cartpole states, with the policy's own clipped action as the target. There is no reward, critic or physics.
@@ -293,6 +308,9 @@ the five seeds that win. Seed 1 loses its win first.
 | Exact for both | 0.10, 0.01, 0.00, 0.00 | 0, 0 |
 | Rounded copies for the regression, as released | 0.42, 0.53, 0.59, 0.65 | 0.58, 0.76 |
 | Rounded for both | 0.05, 0.01, 0.00, 0.00 | 0, 0 |
+
+On the one channel Cartpole uses, two seeds: 0.35 beyond the limit at the start, 0.64 and 0.65 after 100 updates with the
+mismatch, 0.00 with exact inputs. The table above covers all six channels.
 
 Adding random target steps of the released size gives the same picture. From update 4,880 saturation goes to 0.81 with the
 mismatch and to 0.02 or less without, on two seeds. The untrained policy does not saturate in any arm: its normalizer has unit
@@ -340,6 +358,24 @@ cancels for inputs that vary. Recomputed here on the recorded Cartpole states, e
 **What remains open.** The review finds nearly the same input error on HalfCheetah (43.6) as on Cartpole (46.7), from
 random-action rollouts. The action gap still differs, so input error alone does not predict which game collapses. The
 review also corrects one reading above: in real training the amplification starts after the first update, not later.
+
+## 2026-12-28. Independent bug review
+
+A reviewer without our conclusions checked the arms, observer, scorer, unseen-start test, training task and tables.
+
+- **Nothing invalidates the main result.** Compiled programs contain the intended change for `fp32-targets`,
+  `rounded-policy`, `fp32-critic`, `no-critic` and `frozen-norm`. The scorer equals NablaPO's actor. Unseen starts match 32
+  sequential replays. No bug was found by reading the task's rewards, resets, terminals and timeouts. Every recomputed table matched.
+- **Corrected above.** Saturation over unused channels, the withdrawn chain, `long-window`, and a conclusion that was too broad.
+- **Repaired Cartpole is stable, not robust.** With training noise 0.2, `fp32-targets` ends at 57% to 74% of training
+  episodes won. Before collapsing, `upstream` reached 20-save averages of 0.66 to 0.83 at that noise on seeds 2 to 5, against
+  peaks of 0.48 to 0.74 for `fp32-targets`. These are selected peaks. HalfCheetah has no such weakness: 99%.
+- **The other arms were tested with the fault present.** They show that nothing else rescued the faulty learner. They do not
+  show that normalizer drift, step size, window length or critic precision are harmless in the repaired one.
+- **Not covered.** The GPU runs themselves, and the unseen-start table, whose raw files stay on the Modal volume. We compared
+  that table with those files again and it matches.
+
+The observer now records saturation and gap per channel.
 
 ## Spend ledger
 

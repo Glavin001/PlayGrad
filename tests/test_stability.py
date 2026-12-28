@@ -58,6 +58,9 @@ def test_observer_does_not_change_training(tmp_path):
     rows = [json.loads(x) for x in (tmp_path/"a/evidence.jsonl").read_text().splitlines()]
     assert [r["update"] for r in rows] == list(range(6)) and rows[0]["gradient"]["action_grad"] > 0
     assert rows[1]["regression_gap"] > 0  # bfloat16 storage
+    gaps = np.array(rows[1]["gap_channels"])
+    assert np.isclose(np.sqrt(np.mean(gaps ** 2)), rows[1]["regression_gap"], rtol=1e-4)
+    assert np.isclose(np.mean(rows[1]["saturated_channels"]), rows[1]["saturated"], atol=1e-6)
 
 
 @pytest.mark.parametrize("arm", [a for a in arms.ARMS if a not in ("upstream", "frozen-norm")])
