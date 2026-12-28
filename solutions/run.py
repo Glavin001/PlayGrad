@@ -55,7 +55,9 @@ class Layout:
                                        power=j["motor_power"], low=j["min_rotation"] if j["motor_has_joint_limits"] else None,
                                        high=j["max_rotation"] if j["motor_has_joint_limits"] else None, rest=j["rotation"])
                        for j in s["joint"] if j["active"] and j["motor_on"] and not j["is_fixed_joint"]]
-        self.joints = [SimpleNamespace(a=j["a_index"], b=j["b_index"], at_a=j["a_relative_pos"], at_b=j["b_relative_pos"], fixed=j["is_fixed_joint"])
+        self.joints = [SimpleNamespace(a=j["a_index"], b=j["b_index"], at_a=j["a_relative_pos"], at_b=j["b_relative_pos"], fixed=j["is_fixed_joint"],
+                                       free_limits=None if j["motor_on"] or j["is_fixed_joint"] or not j["motor_has_joint_limits"] else
+                                       (j["rotation"] + j["min_rotation"], j["rotation"] + j["max_rotation"]))
                        for j in s["joint"] if j["active"]]
         self.thrusters = [SimpleNamespace(input=4 + t["thruster_binding"], body=t["object_index"], angle=t["rotation"], at=t["relative_position"],
                                           acceleration=t["power"] * p["base_thruster_power"] * (s["polygon"] + s["circle"])[t["object_index"]]["inverse_mass"])
@@ -74,7 +76,8 @@ class Layout:
         rows = [f"gravity {number(self.gravity)}   (arena: x 0..5, y 0..5, one decision = 2 steps of 1/60 s, a win = green touches goal, any green on a hazard = lost)"]
         rows += [f"body {b.id:2} {b.kind:6} {'moves' if b.moves else 'fixed'} start x,y,angle {number(b.start)} " +
                  (f"circle r {number(b.radius)}" if b.circle else f"corners {number(b.corners)}") + (f" mass {b.mass:.3f}" if b.moves else "") for b in self.bodies]
-        rows += [f"joint of {j.a} at {number(j.at_a)} and {j.b} at {number(j.at_b)}{' (rigid)' if j.fixed else ''}" for j in self.joints]
+        rows += [f"joint of {j.a} at {number(j.at_a)} and {j.b} at {number(j.at_b)}{' (rigid)' if j.fixed else ''}"
+                 + (f", no motor, angle({j.b}) - angle({j.a}) stays in {j.free_limits[0]:.2f}..{j.free_limits[1]:.2f}" if j.free_limits else "") for j in self.joints]
         rows += [f"motor input {m.input}: +1 drives spin of {m.b} minus spin of {m.a} toward +{m.top_speed:.1f} rad/s, power {m.power:.2f}"
                  + ("" if m.low is None else f", angle({m.b}) - angle({m.a}) - {m.rest:.2f} stays in {m.low:.2f}..{m.high:.2f}") for m in self.motors]
         rows += [f"thruster input {t.input}: pushes body {t.body} at {number(t.at)} along body angle + {t.angle:.2f} rad, {t.acceleration:.2f} units/s^2 at full power"

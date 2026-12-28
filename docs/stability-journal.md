@@ -736,6 +736,10 @@ Many levels start with bodies that slightly overlap. The two games push them apa
 
 `s/h9` starts with bodies deep inside each other on purpose ("explode"), so the games really differ there. PlayGrad was measured with its CPU stand-in, not with NablaEngine.
 
+**Joint stops cost slightly different amounts of energy.** `l/h15_swing_up`, the same controller in both games: angles and energy agree within 0.6% over the first swing. Then the loose elbow hits
+its 45-degree stop hard, and the original loses about 0.2 more of 6.4. It then creeps over the top instead of sweeping over it, so it needs 133 decisions instead of 107. A single push followed by
+free swinging agrees within 1.6% of the energy after 145 decisions. This is a difference in contact-like events, not a wrong mass, motor or gravity.
+
 ### Two levels are balancing tasks, not levels to win
 
 `l/hard_cartpole_wheels` and `l/hard_beam_balance` have a goal that hangs out of reach. The pole's tip would need its cart 3.3 units up, and nothing pushes the cart upward.
