@@ -617,6 +617,9 @@ Walker seed 3 narrowly misses without noise and wins 85% at 0.2, but the rule le
 - Hypothesis, not tested: PPO's learned noise is much larger than 0.2. On the channels each game uses, its standard deviation is 0.74 to 0.95 on Cartpole and 0.73 to 1.3 on
   HalfCheetah and Walker in NablaEngine, before the game limits the action. Its policies were trained under far rougher conditions, which would make them sturdier.
 
+**Decision (owner, 2026-12-28): keep the fixed 0.2 action noise and skip step 2.** No noise schedule or learned noise will be tested. The Cartpole weakness at 0.2 and above
+stays a known limit of the NablaPO policies. Reopen this if a game that matters needs policies that tolerate more noise.
+
 ## Spend ledger
 
 | Date | Item | USD |
