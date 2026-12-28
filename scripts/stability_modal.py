@@ -20,7 +20,7 @@ app = modal.App("playgrad-stability")
 volume = modal.Volume.from_name("playgrad-stability")
 
 
-@app.function(image=modal.Image.from_id(IMAGE), gpu="L4", cpu=4, memory=16384, timeout=3600, retries=0,
+@app.function(image=modal.Image.from_id(IMAGE), gpu="L4", cpu=4, memory=16384, timeout=600, retries=0,
               volumes={"/vol": volume}, restrict_modal_access=True)
 def worker(commit, scene, jobs, updates, deadline):
     start, rows = time.monotonic(), []
@@ -51,7 +51,7 @@ def worker(commit, scene, jobs, updates, deadline):
         t = time.monotonic()
         try:
             r = call("playgrad", "-m", "playgrad.stability.run", arm, scene, out, "--seed", str(seed),
-                     "--updates", str(updates), *flags, reserve=240)
+                     "--updates", str(updates), *flags, reserve=160)
             row.update(train=r.returncode, train_s=time.monotonic() - t)
             if r.returncode:
                 row["error"] = r.stderr[-3000:]
@@ -76,10 +76,12 @@ if __name__ == "__main__":
     p.add_argument("--scene", default="l/h4_cartpole")
     p.add_argument("--jobs", required=True, help='JSON, e.g. [["upstream",0]]. One inner list per container with [[[...]]]')
     p.add_argument("--updates", type=int, default=4880)
-    p.add_argument("--deadline", type=int, default=600, help="seconds per container")
+    p.add_argument("--deadline", type=int, default=540, help="seconds per container. The owner limits a job to ten minutes")
     p.add_argument("--spent", type=float, required=True, help="spend since the $20 authorization, from the journal ledger")
     p.add_argument("--execute", action="store_true")
     a = p.parse_args()
+    if a.deadline > 540:
+        raise SystemExit("Refused: the owner limits each job to ten minutes")
     groups = json.loads(a.jobs)
     groups = groups if isinstance(groups[0][0], list) else [groups]
     worst = len(groups) * (a.deadline + 120) * RATE

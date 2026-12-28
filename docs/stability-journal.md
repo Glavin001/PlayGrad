@@ -146,6 +146,19 @@ checkpoints: `fp32-targets` wins at 155 to 208 in NablaEngine and 205 to 221 in 
   One seed per cell supports no comparison. A scene goes on to three new seeds if either arm wins the canonical
   episode at 5% or more of its checkpoints. Otherwise it is recorded as unsolved at this length.
 
+## 2026-12-28. Rounded inputs do not rescue collapsed policies
+
+Prediction from the proposed chain: if a collapsed policy is right at the rounded observations, it should play better
+when given them. It does not. Over the 22 saved policies of an earlier full-length `upstream` run, original Kinetix
+gives one win with exact observations and none with rounded ones. The exact scores reproduce the earlier archive. So the claim
+that the regression keeps the policy correct at the rounded inputs is wrong, or at least not sufficient. What stands is
+the intervention itself: removing the rounding during training removes the collapse on Cartpole.
+
+**Next test, fixed before launch.** `rounded-policy` keeps the bfloat16 storage and makes the policy round its own
+observations, in training and in scoring, so acting and fitting see the same input. Cartpole, seeds 0 to 2, 4,880
+updates. If the mismatch causes the collapse, it should win at 75% or more of checkpoints, near `fp32-targets`. If lost
+precision causes it, it should collapse like `upstream`. This arm was added after the first study was seen.
+
 ## Spend ledger
 
 | Date | Item | USD |

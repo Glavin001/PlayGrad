@@ -17,6 +17,7 @@ from dataclasses import dataclass, field
 FREEZE = 244  # updates, about 1M transitions. Chosen before any run.
 
 TRAINER, WINDOWS, TARGETS = (f"nablapo.core.{m}" for m in ("trainer", "windows", "targets"))
+ACTOR = "nablapo.nets.actor"
 
 
 @dataclass(frozen=True)
@@ -49,6 +50,13 @@ ARMS = {
                     "jax.lax.stop_gradient(hist).astype(jnp.float32)"),),
          TARGETS: (("hist=jnp.zeros((k, horizon, n, hist_dim), jnp.bfloat16)",
                     "hist=jnp.zeros((k, horizon, n, hist_dim), jnp.float32)"),)}),
+    "rounded-policy": Arm(
+        "Is it the mismatch between acting and fitting, or the lost precision?",
+        # The policy rounds its own observations, so it acts on exactly what the regression stores.
+        # The value is rounded and the gradient passes straight through. Added after the first Cartpole study.
+        {ACTOR: (("            x = jnp.concatenate([hist, goal], -1)\n",
+                  "            x = jnp.concatenate([hist, goal], -1)\n"
+                  "            x = x + jax.lax.stop_gradient(jax.lax.reduce_precision(x, 8, 7) - x)\n"),)}),
     "no-critic": Arm(
         "Does removing every bootstrapped value from the actor objective help?",
         {WINDOWS: (("            acc = acc + gam * surv * r_a\n",
@@ -97,7 +105,7 @@ def sources(name, probes=True):
 def install(name, probes=True):
     """Import the patched modules under their upstream names. Call once, before importing the trainer."""
     patched = sources(name, probes)
-    if any(m in sys.modules for m in (TRAINER, WINDOWS, TARGETS)):
+    if any(m in sys.modules for m in (TRAINER, WINDOWS, TARGETS, ACTOR)):
         raise RuntimeError("Learner modules were imported before the ablation")
     for module in sorted(patched, reverse=True):  # windows, trainer, targets: resolve dependencies below
         spec = importlib.util.find_spec(module)
@@ -105,7 +113,7 @@ def install(name, probes=True):
         mod.__dict__["__patched__"] = name
         sys.modules[module] = mod
         setattr(importlib.import_module(module.rpartition(".")[0]), module.rpartition(".")[2], mod)
-    for module in (WINDOWS, TARGETS, TRAINER):
+    for module in (ACTOR, WINDOWS, TARGETS, TRAINER):
         if module in patched:
             mod = sys.modules[module]
             exec(compile(patched[module], mod.__spec__.origin + f"[{name}]", "exec"), mod.__dict__)

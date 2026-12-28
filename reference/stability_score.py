@@ -23,8 +23,10 @@ def load(path, name):
                     norm=tuple(np.float32(z[f"{name}/['obs_norm'][{i}]"]) for i in range(2)))
 
 
-def act(p, obs):
-    """The released NumPy inference in fp32: normalize, SiLU MLP, clip."""
+def act(p, obs, rounded=False):
+    """The released NumPy inference in fp32: normalize, SiLU MLP, clip. rounded: bfloat16 observations."""
+    if rounded:
+        obs = jax.lax.reduce_precision(obs, 8, 7)
     x = jnp.clip((obs - p["norm"][0]) / jnp.sqrt(p["norm"][1] + 1e-8), -10., 10.)
     for w, b in p["net"][:-1]:
         x = jax.nn.silu(x @ w + b)
@@ -32,7 +34,7 @@ def act(p, obs):
     return jnp.clip(x @ w + b, -1., 1.)
 
 
-def make(scene, noise, copies):
+def make(scene, noise, copies, rounded=False):
     level, fixed, params = load_from_json_file(scene)
     env = make_kinetix_env(ActionType.CONTINUOUS, ObservationType.SYMBOLIC_FLAT, None, params, fixed, auto_reset=False)
     key = jax.random.PRNGKey(1)
@@ -41,7 +43,7 @@ def make(scene, noise, copies):
     def episode(p, sigma, k):
         def body(c, kk):
             obs, state, live = c
-            a = act(p, obs) + sigma * jax.random.normal(kk, (6,))
+            a = act(p, obs, rounded) + sigma * jax.random.normal(kk, (6,))
             o, s, r, done, info = env.step(key, state, a, params)
             keep = lambda x, y: jnp.where(live, x, y)  # noqa: E731
             goal = info["GoalR"] if "GoalR" in info else r > .5
@@ -78,9 +80,15 @@ if __name__ == "__main__":
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("runs", nargs="+", type=Path)
     p.add_argument("--scene", required=True)
+    p.add_argument("--rounded", action="store_true",
+                   help="feed every policy bfloat16 observations and write kinetix-rounded.json")
     a = p.parse_args()
-    fn = make(a.scene, .05, 17)  # one compilation for every run
+    fns = {}  # one compilation for every run
     for run in a.runs:
-        result = score(run, a.scene, fn)
-        (run / "kinetix.json").write_text(json.dumps(result))
+        # The rounded-policy arm rounds as part of its policy, so its normal score does too.
+        rounded = a.rounded or json.loads((run / "arm.json").read_text())["arm"] == "rounded-policy"
+        if rounded not in fns:
+            fns[rounded] = make(a.scene, .05, 17, rounded)
+        result = dict(score(run, a.scene, fns[rounded]), rounded=rounded)
+        (run / ("kinetix-rounded.json" if a.rounded else "kinetix.json")).write_text(json.dumps(result))
         print(run.name, "ema goals", sum(r["event"] == 1 for r in result["ema"]), "of", len(result["ema"]), flush=True)
