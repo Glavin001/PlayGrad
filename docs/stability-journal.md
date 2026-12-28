@@ -743,6 +743,10 @@ shelf after about 140 decisions and is 4 units away at the end. NablaEngine does
 its 45-degree stop hard, and the original loses about 0.2 more of 6.4. It then creeps over the top instead of sweeping over it, so it needs 133 decisions instead of 107. A single push followed by
 free swinging agrees within 1.6% of the energy after 145 decisions. This is a difference in contact-like events, not a wrong mass, motor or gravity.
 
+**A held pose can move the swimmer, in both games.** `l/mjc_swimmer`: a stiff motor that holds one bent pose makes the light chain vibrate, and for some poses it travels up to 3 units. Which pose does so differs
+(tail and head bend 0 and .7 in PlayGrad, -1.2 and -.7 in the original). The joints overshoot their .79 stop up to 1.3 in both. So this comes with the level, not from the port, but a policy that learned to
+vibrate in one game cannot be expected to transfer.
+
 ### Two levels are balancing tasks, not levels to win
 
 `l/hard_cartpole_wheels` and `l/hard_beam_balance` have a goal that hangs out of reach. The pole's tip would need its cart 3.3 units up, and nothing pushes the cart upward.
