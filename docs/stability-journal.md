@@ -413,6 +413,21 @@ Cartpole seeds 1 to 5, HalfCheetah seeds 1 to 3. Code in `scripts/gap`.
   precision is the whole cause there.
 - [Moalla et al. 2024](https://arxiv.org/abs/2405.00662) describe irrecoverable PPO collapse linked to growing pre-activations. Related in outcome, not the same mechanism.
 
+## When does the rounding matter?
+
+It needs all three: rounded copies (hard-coded for every task), a running normalizer on the actor's input
+(`learner.actor.input_norm`, or `input_ema`), and inputs that never change but do not survive rounding. Released configurations:
+
+| | Actor input scaling | Exposed? |
+|---|---|---|
+| `configs/bench` (DMC, Brax, and our Kinetix runs) | Divides by measured spread, at least 0.0001 with `norm_eps = 1e-8` | If inputs never change |
+| Humanoid tasks | Fixed hand-set factors such as 0.2. `input_norm` and `input_ema` are off | No, from reading the code |
+
+`python -m scripts.input_check FILE.npz` measures it from recorded observations. Random-action states, error relative to signal:
+DMC Cartpole, Cheetah, Hopper and Walker 0.002 to 0.003. Kinetix Cartpole, Hopper, Walker and HalfCheetah 4.8 to 8.4, and still 1.4 to 3.0 with
+`norm_eps = 1e-5`. Training was unharmed at the first level and harmed at the second. Nothing between them was tested, so there is
+no measured threshold. The ratio warns of exposure and does not rank damage: HalfCheetah has a higher ratio than Hopper and suffers less.
+
 ## Spend ledger
 
 | Date | Item | USD |
