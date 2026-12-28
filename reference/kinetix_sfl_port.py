@@ -17,11 +17,12 @@ from hydra import compose, initialize_config_dir
 from omegaconf import OmegaConf
 from jax2d.engine import get_pairwise_interaction_indices
 from kinetix.models import GeneralActorCriticRNN, make_network_from_config
-from kinetix.util import (generate_params_from_config, load_evaluation_levels,
+from kinetix.util import (generate_params_from_config,
                           load_pretrained_checkpoint, normalise_config)
 from kinetix.util.train_utils import make_env
 
 from playgrad.files import write
+from reference.original import load_evaluation_levels
 from scripts.kinetix_sfl_cpu import Attempts, decode
 from scripts.kinetix_sfl_fetch import HASHES, checkpoint
 

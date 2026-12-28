@@ -207,7 +207,9 @@ def local_check(directory):
         if exported != read(source):
             raise ValueError(f"Raw export mismatch: {name}")
         reset = io.restore(root)
-        if outcomes(name, reset) != outcomes(name, load(name)):
+        expected = load(name)
+        expected["env_state"]["gravity"] = reset["env_state"]["gravity"]  # load restores what the files have lost
+        if outcomes(name, reset) != outcomes(name, expected):
             raise ValueError(f"Native model mismatch: {name}")
         graph = io.graph(reset)
         p, f = reset["env_params"], reset["static_env_params"]

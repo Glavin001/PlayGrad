@@ -215,7 +215,7 @@ def checked_scene(root, name, spec):
 
 def reference(root):
     """In the upstream interpreter, redirect only the reset file and overlap helper."""
-    from kinetix.util.saving import load_from_json_file
+    from reference.original import load_from_json_file
 
     from reference import kinetix_matrix as native
 

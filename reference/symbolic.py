@@ -6,7 +6,7 @@ import jax
 import numpy as np
 from kinetix.environment.spaces import ActionType, ObservationType
 from kinetix.environment.env import make_kinetix_env
-from kinetix.util.saving import load_from_json_file
+from reference.original import load_from_json_file
 from playgrad.files import read
 
 def render(state, fixed, params):

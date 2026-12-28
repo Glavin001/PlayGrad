@@ -14,14 +14,11 @@ import numpy as np
 import pytest
 
 from playgrad.files import read
+from playgrad.gravity import SAVED
 from playgrad.levels import Level
 
 ROOT = Path(__file__).parents[1]
 LEVELS = sorted(read(ROOT / "locks/inventory.json")["kinetix"])
-# Kinetix's loader never reads the saved gravity and always uses 9.81. Its commit "Kinetix v1.0.0" (March 2025) then wrote 9.81 into all files.
-# This is what the authors had saved before. PlayGrad plays the shipped files, so its gravity is 9.81 too.
-LOST_GRAVITY = {"l/h4_cartpole": -2.2, "l/h5_flappy_bird": -4.4, "l/h7_maze_1": 0, "l/h8_maze_2": 0, "l/h11_obstacle_avoidance": -1.6, "l/h12_platformer_1": -1.8,
-                "l/h13_platformer_2": -1.8, "l/h14_simple_thruster": 0, "l/h16_thruster_goal": -4.4, "l/h17_unicycle": -1.2}
 
 
 @pytest.fixture(scope="session")
@@ -104,25 +101,32 @@ def test_kinetix_loads_what_its_files_say(original):
 
 
 def test_kinetix_reads_every_saved_field(original):
-    """Each saved value is changed in turn. Kinetix must notice."""
+    """Each saved value is changed in turn. Kinetix must notice. It does not read the gravity, so playgrad/gravity.py puts it back."""
     assert original[1]["ignored"] == ["gravity"]
 
 
 def test_shipped_files_against_the_papers_version():
     """Everything the authors designed is still in the files, except the gravity of ten levels and a 5 cm move of the left wall."""
     paper = ROOT / "upstream/Kinetix-paper/worlds"
-    lost = {}
+    lost = {}  # must be the table that both simulators use
     for name in LEVELS:
         a, b = (json.loads((p / f"{name}.json").read_text()) for p in (paper, ROOT / "upstream/Kinetix/kinetix/levels"))
         old, new = (x["env_state"].pop("gravity") for x in (a, b))
         if old != new:
-            lost[name] = round(old["1"], 4)
+            lost[name] = old["1"]
             assert old["0"] == 0 and round(new["1"], 4) == -9.81
         for x in (a, b):
             for i in "12":
                 x["env_state"]["polygon"][1]["vertices"][i]["0"] = 0
         assert a == b, name
-    assert lost == LOST_GRAVITY
+    assert lost == SAVED
+
+
+def test_both_games_play_at_the_authors_gravity(original):
+    for name in LEVELS:
+        want = json.loads((ROOT / f"upstream/Kinetix-paper/worlds/{name}.json").read_text())["env_state"]["gravity"]
+        assert np.allclose(original[0][name]["gravity"], [want["0"], want["1"]], atol=1e-7), name
+        assert np.allclose(Level(name).model.opt.gravity, [want["0"], want["1"], 0], atol=1e-7), name
 
 
 @pytest.mark.parametrize("name", LEVELS)
@@ -141,7 +145,7 @@ def test_these_checks_notice_mistakes(original):
         change(scene["env_state"], next(b for b in scene["env_state"]["circle"] if b["inverse_mass"]))
         return " ".join(differences(Level(name, scene=scene), facts))
     assert broken(lambda s, me: None) == ""
-    assert "gravity" in broken(lambda s, me: s.update(gravity=[0, -4.4]))
+    assert "gravity" in broken(lambda s, me: s.update(gravity=[0, -9.81]))
     assert "mass" in broken(lambda s, me: me.update(inverse_mass=me["inverse_mass"] * 1.01))
     assert "thruster motion" in broken(lambda s, me: s["thruster"][0].update(power=s["thruster"][0]["power"] * 1.01))
     assert "thruster motion" in broken(lambda s, me: s["thruster"][0].update(thruster_binding=1 - s["thruster"][0]["thruster_binding"]))

@@ -59,7 +59,7 @@ def simulator():
     import jax.numpy as jnp
     from kinetix.environment.env import make_kinetix_env
     from kinetix.environment.spaces import ActionType, ObservationType
-    from kinetix.util.saving import load_from_json_file
+    from reference.original import load_from_json_file
 
     initial, fixed, params = load_from_json_file(LEVEL)
     if params.max_timesteps != HORIZON or fixed.frame_skip != 2 or jax.default_backend() != "cpu":

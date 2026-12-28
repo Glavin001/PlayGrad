@@ -80,6 +80,10 @@ ARMS = {
         "Does halving the action-target step prevent destructive updates?",
         overrides=("learner.targets.step_rms=0.05",)),
 }
+# Compared with fp32-targets, the recipe of all current runs. A change to where training starts, not to the learner or the level.
+ARMS["demo-starts"] = Arm(
+    "Does the learner win a level if half of its training episodes start along a hand-written controller's winning run?",
+    patches=ARMS["fp32-targets"].patches, overrides=("task.family=playgrad_kinetix_demo_starts",))
 
 PROBES = (
     ('        logf = open(out / "log.jsonl", "a")\n',

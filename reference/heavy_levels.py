@@ -1,6 +1,6 @@
 """Levels whose player falls whatever it does: can it touch anything that is not deadly before it lands on the deadly floor?
 
-python -m reference.heavy_levels   (reads the authored JSON only)
+python -m reference.heavy_levels   (reads the shipped JSON only, so gravity is 9.81 and not the authors')
 The player is one body, and its thrusters point through its center, so it does not turn before a contact. Each thruster gives an
 acceleration between 0 and its maximum, along x or y. After t seconds the center is therefore inside a rectangle that grows with t^2.
 """

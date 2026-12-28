@@ -11,6 +11,8 @@ def make_config(level, profile="matched"):
     from hydra import compose, initialize_config_dir
     from omegaconf import OmegaConf
 
+    import reference.original  # noqa: F401  the authors' gravity, for training and scoring
+
     with initialize_config_dir(config_dir=str(SOURCE / "configs"), version_base=None):
         raw = compose(config_name="ppo", overrides=overrides(level, profile))
     cfg = ppo.normalise_config(OmegaConf.to_container(raw), "PPO", save_config=False)

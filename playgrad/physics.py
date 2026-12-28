@@ -2,6 +2,7 @@
 from pathlib import Path
 
 from playgrad.files import read
+from playgrad.gravity import SAVED
 
 LEVEL = "s/h4_thrust_aim"
 COLORS = ["#47556b", "#32cb94", "#4e9aff", "#ff655e"]
@@ -22,6 +23,8 @@ def load(level=LEVEL):
         raise ValueError(level)
     scene = normalize(read(Path("upstream/Kinetix/kinetix/levels") / (level+".json")))
     s = scene["env_state"]
+    if level in SAVED:
+        s["gravity"] = [0., SAVED[level]]  # the files say 9.81
     for idx, body in enumerate(s["polygon"] + s["circle"]):
         body["id"] = idx
     return scene

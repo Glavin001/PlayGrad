@@ -2,11 +2,11 @@
 
 python -m reference.level_facts OUT.npz [LEVEL ...]     (CPU, environment .venv-kinetix)
 tests/test_level_fidelity.py compares these with the level files and with PlayGrad's version of each level. Per level:
-  loaded   the state after Kinetix's loader: gravity, masses, positions, thrusters, joints, limits
+  loaded   the state after our loader (Kinetix's, with the authors' gravity put back in ten levels): gravity, masses, positions, thrusters, joints, limits
   dv       velocity change in one physics step from gravity, motors and thrusters alone, measured in the real Jax2D engine with its contact
            and joint solver switched off, for several poses, speeds and controls
   events   what the game reports when a green body is put on a goal, or on a hazard
-Also: which saved fields the loader does not take over, for the shipped files and for the files of the paper's version.
+Also: which saved fields Kinetix's own loader does not take over, for the shipped files and for the files of the paper's version.
 """
 import argparse
 import copy
@@ -20,6 +20,8 @@ from jax2d.engine import PhysicsEngine
 from kinetix.environment.env import make_kinetix_env
 from kinetix.environment.spaces import ActionType, ContinuousActions, ObservationType
 from kinetix.util.saving import import_env_state_from_json
+
+from reference.original import load_from_json_file
 
 ROOT = Path(__file__).parents[1] / "upstream"
 SHIPPED, PAPER = ROOT / "Kinetix/kinetix/levels", ROOT / "Kinetix-paper/worlds"
@@ -129,6 +131,7 @@ def main():
     for i, name in enumerate(names):
         scene, state, fixed, params = load(SHIPPED / f"{name}.json")
         summary["shipped"][name] = differs(scene, state)
+        state, fixed, params = load_from_json_file(name)  # from here on the level as we play it
         if PAPER.exists():
             summary["paper"][name] = differs(*load(PAPER / f"{name}.json")[:2])
         if name[0] not in made:

@@ -4,7 +4,9 @@ from functools import cached_property
 from pathlib import Path
 
 import jax
+import jax.numpy as jnp
 import nablaengine
+import numpy as np
 from nablapo.config import resolve
 from nablapo.config.schema import opt
 from nablapo.tasks import registry
@@ -20,11 +22,12 @@ from scripts.official_nabla import CONFIG, ROOT, recipe, require
 FAMILY = "playgrad_kinetix_engine"
 DISK_FAMILY = "playgrad_kinetix_free_disk"
 CENTERED_FAMILY = "playgrad_kinetix_centered"
+DEMO_FAMILY = "playgrad_kinetix_demo_starts"
 INITIAL_SCENES = ("s/h4_thrust_aim", "s/h2_one_wheel_car", "m/arm_left", "l/h16_thruster_goal")
 FAMILY_SCENES = ("l/h4_cartpole", "l/mjc_hopper", "l/mjc_walker", "l/mjc_half_cheetah",
                  "l/hard_cartpole_thrust", "l/hard_cartpole_wheels", "l/mjc_hopper_easy",
                  "l/mjc_walker_easy", "l/mjc_half_cheetah_easy")
-# The levels where the paper's PPO does worst (docs/paper-ppo.json), without those that a loader bug plays at the wrong gravity
+# The levels where the paper's PPO does worst (docs/paper-ppo.json), without those that a loader bug played at the wrong gravity then
 STRUGGLE_SCENES = ("l/h2_car_ramp", "l/h6_lorry", "l/lever_puzzle", "l/rail", "l/grasp_hard", "s/h9_explode_then_thrust_over",
                    "l/car_swing_around", "l/h15_swing_up", "l/car_launch")
 SCENES = INITIAL_SCENES + FAMILY_SCENES + STRUGGLE_SCENES
@@ -32,7 +35,7 @@ SCENES = INITIAL_SCENES + FAMILY_SCENES + STRUGGLE_SCENES
 
 @dataclass(frozen=True)
 class TransferConfig(BenchConfig):
-    family: str = opt(FAMILY, "Kinetix continuous controls with NablaEngine", choices=("bench", FAMILY, DISK_FAMILY, CENTERED_FAMILY))
+    family: str = opt(FAMILY, "Kinetix continuous controls with NablaEngine", choices=("bench", FAMILY, DISK_FAMILY, CENTERED_FAMILY, DEMO_FAMILY))
 
 
 class EngineTask(BenchTask):
@@ -103,6 +106,52 @@ class CenteredTask(EngineTask):
         return CenteredEnv(self.make_task(), self.cfg)
 
 
+def demo(scene):
+    """Every state before the win of the hand-written controller in solutions/, from the normal start, in PlayGrad's MuJoCo version."""
+    from types import SimpleNamespace
+
+    from solutions.run import Layout, controller
+    level, layout, code = Level(scene), Layout(scene), controller(scene)
+    p, memory, state, states = SimpleNamespace(**code.PARAMS), {}, level.reset(), []
+    q = np.array([[*b["position"], b["rotation"]] for b in level.bodies], float)
+    v, slots = np.zeros_like(q), list(level.slots)
+    while not (state["terminated"] or state["truncated"]):
+        states.append(state)
+        q[slots], v[slots] = np.reshape(state["q"], (-1, 3)), np.reshape(state["v"], (-1, 3))
+        u = np.asarray(code.act(len(states) - 1, q.copy(), v.copy(), layout, memory, p), float)
+        state = level.step(state, np.clip(u, [-1] * 4 + [0] * 2, 1) * layout.used)
+    require(state["event"] == 1, "the controller must win from the normal start")
+    return {k: np.array([s[k] for s in states], np.int32 if k == "step" else np.float32) for k in ("q", "v", "warm", "step", "distance", "score")}
+
+
+class DemoStartEnv(CanonicalEnv):
+    """Half of the training episodes start at a random moment of the controller's winning run, with that moment's clock. The rest start normally."""
+
+    def __init__(self, task, cfg):
+        super().__init__(task, cfg)
+        self.demo = {k: jnp.asarray(v) for k, v in demo(cfg.env).items()}
+
+    def batch_reset(self, key, n):
+        state = super().batch_reset(key, n)
+        k1, k2 = jax.random.split(jax.random.fold_in(key, 1))
+        row = jax.random.randint(k1, (n,), 0, len(self.demo["step"]))
+        use = jax.random.bernoulli(k2, .5, (n,))
+        pick = lambda k, x: jnp.where(use.reshape(-1, *[1] * (x.ndim - 1)), self.demo[k][row], x)  # noqa: E731
+        ts = state.ts
+        scene = {**ts.aux["scene"], **{k: pick(k, ts.aux["scene"][k]) for k in ("distance", "score")}}
+        return state._replace(ts=ts._replace(qpos=pick("q", ts.qpos), qvel=pick("v", ts.qvel), warm=pick("warm", ts.warm), t=pick("step", ts.t),
+                                             aux={**ts.aux, "scene": scene}))
+
+
+class DemoStartTask(EngineTask):
+    """EXPERIMENTAL. One change from EngineTask: where training episodes start. Level, physics, reward and learner are untouched.
+    It gives the learner a hint that plain PPO does not get, so its results never count as a win over PPO."""
+    name = DEMO_FAMILY
+
+    def make_env(self, lib=None, eval_mode=False):
+        return (CanonicalEnv if eval_mode else DemoStartEnv)(self.make_task(), self.cfg)
+
+
 def raw_mean(mean, reference):
     """Normalizer mean for original observations: (x - reference) - mean = x - (reference + mean)."""
     return mean + reference
@@ -119,8 +168,9 @@ def resolved_transfer(task, root=ROOT, *, free_disk=False):
     if cls.name not in registry.names():
         registry.register(cls.name, cls)
     require(registry.get(cls.name) is cls, "task registration collision")
-    if CenteredTask.name not in registry.names():
-        registry.register(CenteredTask.name, CenteredTask)
+    for experiment in (CenteredTask, DemoStartTask):
+        if experiment.name not in registry.names():
+            registry.register(experiment.name, experiment)
     result = resolve(Path(root)/CONFIG, overrides(task, free_disk=free_disk))
     require(base.values.keys() == result.values.keys() and
             {k for k in base.values if base.values[k] != result.values[k]} == {"task.family", "task.env"}

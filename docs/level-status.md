@@ -5,12 +5,12 @@ Made by `scripts/level_status.py`.
 - **Paper's PPO:** the Kinetix authors trained PPO from scratch on each level: 100M decisions, five seeds. The numbers come from the vector plots in the paper's source
   (`scripts/paper_curves.py`, `docs/paper-ppo.json`) and are means over the seeds, every 5.2M decisions. Their set-up differs from ours: transformer network,
   a list of objects as observation, discrete buttons. It is a published reference, not a matched comparison.
-- **Won here:** a stored list of commands reaches the goal in original Kinetix at the version this study uses. "Not found" means that a search did not find one. It does not mean impossible.
+- **Won here:** a stored list of commands reaches the goal in original Kinetix at the version this study uses. "Not found" means that a search did not find one, "not tested since" that we only searched before restoring the gravity. Neither means impossible.
 - **Hand-written controller:** `solutions/` has one that reacts to the state and wins the start and most of 16 varied games, in both simulators. "Balances only": the goal is, or may be,
   out of reach, and the controller lasts to the end without losing. "Not yet" says nothing about the level.
 - **Ours:** decisions until the policy wins reliably in original Kinetix, median of three seeds unless noted.
-- **(g):** this level was designed with weaker gravity: `l/h4_cartpole` 2.2, `l/h5_flappy_bird` 4.4, `l/h7_maze_1` 0, `l/h8_maze_2` 0, `l/h11_obstacle_avoidance` 1.6, `l/h12_platformer_1` 1.8, `l/h13_platformer_2` 1.8, `l/h14_simple_thruster` 0, `l/h16_thruster_goal` 4.4, `l/h17_unicycle` 1.2. A bug in Kinetix's loader makes every
-  level run at 9.81. The paper's result almost certainly belongs to the designed gravity, so it cannot be compared with ours.
+- **(g):** the authors designed this level with weaker gravity: `l/h4_cartpole` 2.2, `l/h5_flappy_bird` 4.4, `l/h7_maze_1` 0, `l/h8_maze_2` 0, `l/h11_obstacle_avoidance` 1.6, `l/h12_platformer_1` 1.8, `l/h13_platformer_2` 1.8, `l/h14_simple_thruster` 0, `l/h16_thruster_goal` 4.4, `l/h17_unicycle` 1.2. A bug in Kinetix lost it and plays every
+  level at 9.81. We restored it in both simulators (`playgrad/gravity.py`), so these levels differ from the public Kinetix. The columns "won here" and "controller" are at the restored gravity.
 
 66 of 74 levels were won here. 51 have a hand-written controller that wins. 4 have both of our training results. The paper's PPO never won 8: `s/h9_explode_then_thrust_over`, `l/grasp_hard`, `l/h2_car_ramp`, `l/h5_flappy_bird`, `l/h6_lorry`, `l/lever_puzzle`, `l/mjc_walker`, `l/rail`.
 
@@ -59,21 +59,21 @@ Made by `scripts/level_status.py`.
 | `l/grasp_hard` | L-Grasper-Hard | 0% | yes | yes | not run | not run |
 | `l/h0_angrybirds` | L-Catapult | 61% | yes | not yet | not run | not run |
 | `l/h10_morph_direction_2` | L-Car-One-Wheel-Left | 100%, 5M | yes | yes | not run | not run |
-| `l/h11_obstacle_avoidance` (g) | L-Thruster-Small-Obstacles-Left | 40% | not found | not yet | not run | not run |
-| `l/h12_platformer_1` (g) | L-Platformer-1 | 80% | not found | not yet | not run | not run |
-| `l/h13_platformer_2` (g) | L-Platformer-2 | 100%, 5M | not found | not yet | not run | not run |
-| `l/h14_simple_thruster` (g) | L-Thruster-Simple | 100%, 5M | yes | not yet | not run | not run |
+| `l/h11_obstacle_avoidance` (g) | L-Thruster-Small-Obstacles-Left | 40% | yes | not yet | not run | not run |
+| `l/h12_platformer_1` (g) | L-Platformer-1 | 80% | yes | not yet | not run | not run |
+| `l/h13_platformer_2` (g) | L-Platformer-2 | 100%, 5M | yes | not yet | not run | not run |
+| `l/h14_simple_thruster` (g) | L-Thruster-Simple | 100%, 5M | not tested since | not yet | not run | not run |
 | `l/h15_swing_up` | L-Swing-Up | 18% | yes | yes | not run | never won in 20M (one seed) |
-| `l/h16_thruster_goal` (g) | L-Thruster-Goal | 100%, 5M | not found | not yet | not run | not run |
-| `l/h17_unicycle` (g) | L-Unicycle-Goal | 100%, 10M | yes | not yet | not run | not run |
+| `l/h16_thruster_goal` (g) | L-Thruster-Goal | 100%, 5M | yes | not yet | not run | not run |
+| `l/h17_unicycle` (g) | L-Unicycle-Goal | 100%, 10M | not tested since | not yet | not run | not run |
 | `l/h1_car_left` | L-Car-Left-Easy | 100%, 5M | yes | yes | not run | not run |
 | `l/h2_car_ramp` | L-Car-Ramp | 0% | yes | yes | not run | never won in 20M (one seed) |
 | `l/h3_car_right` | L-Car-Right-Easy | 100%, 5M | yes | yes | not run | not run |
-| `l/h4_cartpole` (g) | L-Cartpole-Target | 99%, 10M | yes | not yet | won, 6.3M | won, 2.6M |
-| `l/h5_flappy_bird` (g) | L-Simple-Path | 0% | yes | not yet | not run | not run |
+| `l/h4_cartpole` (g) | L-Cartpole-Target | 99%, 10M | not tested since | not yet | won, 6.3M, at gravity 9.81 | won, 2.6M, at gravity 9.81 |
+| `l/h5_flappy_bird` (g) | L-Simple-Path | 0% | not tested since | not yet | not run | not run |
 | `l/h6_lorry` | L-Lorry | 0% | yes | none found: a win is about 1.5% luck | not run | never won in 20M (one seed) |
-| `l/h7_maze_1` (g) | L-Thruster-Small-Obstacles-Right | 100%, 10M | yes | not yet | not run | not run |
-| `l/h8_maze_2` (g) | L-Thruster-Large-Obstacles | 100%, 5M | not found | not yet | not run | not run |
+| `l/h7_maze_1` (g) | L-Thruster-Small-Obstacles-Right | 100%, 10M | not tested since | not yet | not run | not run |
+| `l/h8_maze_2` (g) | L-Thruster-Large-Obstacles | 100%, 5M | yes | not yet | not run | not run |
 | `l/h9_morph_direction` | L-Pedestal-Fall-Left | 100%, 5M | yes | yes | not run | not run |
 | `l/hard_beam_balance` | L-Beam-Balance | 78% | not found | balances only | not run | not run |
 | `l/hard_cartpole_thrust` | L-Cartpole-Thrust-Hard | 100%, 10M | not found | balances only | not run | not run |
@@ -91,4 +91,4 @@ Made by `scripts/level_status.py`.
 | `l/pr` | L-PR | 97%, 10M | yes | yes | not run | not run |
 | `l/rail` | L-Rail | 0% | yes | not yet | not run | not run |
 
-Not found here: `l/h11_obstacle_avoidance`, `l/h12_platformer_1`, `l/h13_platformer_2`, `l/h16_thruster_goal`, `l/h8_maze_2`, `l/hard_beam_balance`, `l/hard_cartpole_thrust`, `l/hard_cartpole_wheels`. See `stability-journal.md`.
+Not won here: `l/h14_simple_thruster`, `l/h17_unicycle`, `l/h4_cartpole`, `l/h5_flappy_bird`, `l/h7_maze_1`, `l/hard_beam_balance`, `l/hard_cartpole_thrust`, `l/hard_cartpole_wheels`. See `stability-journal.md`.

@@ -818,6 +818,30 @@ Original Kinetix, 20M decisions. Each run has 244 saved policies, Walker 237 bec
   and says nothing about either learner, so the level should not count in comparisons. No other fixed goal is this flush: the next is `l/hard_lunar_lander`, 0.025 above its floor. The level is not edited.
 - Round two is not run. Three of its four levels have detours as large or larger, so it would mostly spend money on the same answer.
 
+## The authors' gravity is back in ten levels, 2026-12-28
+
+Approved by the owner. `playgrad/gravity.py` holds the ten saved values, read from the files of the paper's version. PlayGrad's scene loader applies them, and `reference/original.py` applies the same
+table to original Kinetix, including the loader inside its own PPO. Kinetix's files are not edited. `tests/test_level_fidelity.py` compares both games with the paper's files.
+
+- **What this changes:** these ten levels are now the authors' levels and no longer those of the public Kinetix. A policy for them must be compared under the same table.
+- **What becomes historical:** every result in this journal on `l/h4_cartpole`, by NablaPO and by our PPO, was made at 9.81 and stays valid only for that game. Cartpole has not been trained at 2.2.
+  The searches and stored wins on the ten levels were made at 9.81 too, except the five searches at the saved gravity in the correction above.
+- `reference/large_reach.py` and `reference/heavy_levels.py` describe the shipped files, 9.81 included, and are kept as they were.
+
+## Protocol: does Car-Ramp fail because the win is never found? Fixed before launch. EXPERIMENTAL
+
+- **Question:** round one never won `l/h2_car_ramp`, and the learner probably never saw the goal reward. If training shows it the way, can it learn the level?
+- **One change:** arm `demo-starts`. At each reset, half of the training episodes start at a random moment of the winning run of `solutions/l_h2_car_ramp.py`, with that moment's clock, and half at the normal start.
+  Level, physics, reward, learner, precision, window, noise and number of decisions are those of round one. The learner sees states, never the controller's inputs.
+- **Known method, not ours:** starting along a demonstration was used for Montezuma's Revenge (Salimans and Chen 2018) and is close to reverse curricula (Florensa 2017). Those move the start backwards in steps. Here it is
+  uniform over the run, which needs no schedule and no tuning.
+- **Run:** one, seed 1, 4,880 updates = 20 million decisions, at most 0.20 USD.
+- **Measure:** first and sustained win in original Kinetix **from the normal start**, as in every other run.
+- **Reading the result:** a sustained win supports "not found" over "cannot be learned". Single wins that do not last are only partial support. No win leaves both open: then the saved policies are
+  played from later points of the run, on CPU, to see from how far back they win. One seed is a screen in every case.
+- **It never counts as a win over PPO,** because the learner gets a hint from a controller that PPO did not get.
+- Before launch, on CPU: only the start states differ from the normal task, evaluation starts normally, and every tenth stored start is still winnable (`tests/test_demo_starts.py`).
+
 ## Spend ledger
 
 | Date | Item | USD |
