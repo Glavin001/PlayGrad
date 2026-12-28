@@ -270,6 +270,48 @@ change of two lines, removes it at no measured cost in time. Open: how the misma
 matters on tasks with few constant observations such as DMC and Brax, and how the repaired learner compares with PPO
 and SHAC.
 
+## 2026-12-28. Why Cartpole deteriorates and HalfCheetah does not
+
+Evidence recorded during the existing runs, plus one CPU experiment. No new training. Under independent review.
+
+**Order of events.** Gap: RMS difference between the action taken and the action the regression sees for the same state.
+
+| | Cartpole `upstream`, 6 seeds | HalfCheetah `upstream`, 3 seeds |
+|---|---|---|
+| Gap passes 0.1 | update 480 to 1,120 | never |
+| Half of all actions beyond the limit | update 860 to 1,580 | never |
+| Last winning checkpoint | update 620 to 4,740, one seed never wins | the last one saved |
+
+In five Cartpole seeds the gap passes 0.1 before half the actions are beyond the limit, and wins end after that in four of
+the five seeds that win. Seed 1 loses its win first.
+
+**The mismatch moves a policy that has nothing to learn.** `scripts/mismatch_drift.py` repeats the released regression on
+754 recorded Cartpole states, with the policy's own clipped action as the target. There is no reward, critic or physics.
+
+| Start: `transfer-cartpole-001`, update 1,220 | Beyond the limit after 1, 10, 30, 100 updates | Gap after 1 and 100 |
+|---|---|---|
+| Exact for both | 0.10, 0.01, 0.00, 0.00 | 0, 0 |
+| Rounded copies for the regression, as released | 0.42, 0.53, 0.59, 0.65 | 0.58, 0.76 |
+| Rounded for both | 0.05, 0.01, 0.00, 0.00 | 0, 0 |
+
+Adding random target steps of the released size gives the same picture. From update 4,880 saturation goes to 0.81 with the
+mismatch and to 0.02 or less without, on two seeds. The untrained policy does not saturate in any arm: its normalizer has unit
+scale and amplifies nothing. The control is not motionless. Actions beyond the limit are pulled back to it, and Adam takes full steps
+on small gradients, so only saturation and gap separate the arms, not total movement.
+
+**The critic is not misled at the collapse.** Its bias over noisy live episodes has a median within 0.01 of zero on every
+`upstream` run, and its mean prediction follows returns down to about -0.87. On all runs the action gradient is almost
+entirely the critic's: 32 to 600 times the reward part on Cartpole, 12 to 15 times on HalfCheetah. No gradient row was
+ever non-finite.
+
+**Which failures are training failures.** All collapsed Cartpole runs fail in both simulators. In the last quarter,
+`fp32-targets` wins 58 to 61 of 61 checkpoints in NablaEngine and 61 of 61 in Kinetix. HalfCheetah `upstream` seed 2 is
+a transfer gap: 61 of 61 in NablaEngine and 50 of 61 in Kinetix.
+
+**Noise levels differ between the two scorers.** The Kinetix column "Noisy goal" uses action noise 0.05. The NablaEngine
+record uses the training noise, 0.2. Do not compare them. At 0.2 the repaired Cartpole policies win only 36% to 70% of
+NablaEngine episodes, so they are stable without noise and not robust to large noise.
+
 ## Spend ledger
 
 | Date | Item | USD |
