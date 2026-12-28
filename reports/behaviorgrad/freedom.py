@@ -3,7 +3,7 @@ Two students. One learns to join two stretches of a row into one, and nothing te
 The other is an ordinary attention network that sees the whole row at once and has to find its own way. Run from the repository root:
 
     JAX_PLATFORMS=cpu PYTHONPATH=. python reports/behaviorgrad/freedom.py ARM SEED [RATE]
-    JAX_PLATFORMS=cpu PYTHONPATH=. python reports/behaviorgrad/freedom.py --study OUT.jsonl
+    JAX_PLATFORMS=cpu PYTHONPATH=. python reports/behaviorgrad/freedom.py --study OUT.jsonl [ARMS]
     python reports/behaviorgrad/freedom.py --table OUT.jsonl
 """
 from concurrent.futures import ThreadPoolExecutor
@@ -206,9 +206,9 @@ def attend(arm, seed, rate, told, width=64, heads=4):
 def one(job): return subprocess.run([sys.executable, __file__, job[0], str(job[1])], stdout=subprocess.PIPE, text=True, check=True).stdout
 
 
-def study(path, seeds=range(10)):
+def study(path, arms=()):
     with open(path, "a") as out, ThreadPoolExecutor(4) as pool:
-        for line in pool.map(one, [(a, s) for s in seeds for a in ARMS]):
+        for line in pool.map(one, [(a, s) for s in range(10) for a in arms or ARMS]):
             out.write(line)
             out.flush()
 
@@ -245,7 +245,7 @@ def table(path):
 
 if __name__ == "__main__":
     if sys.argv[1] == "--study":
-        study(sys.argv[2])
+        study(sys.argv[2], sys.argv[3:])
     elif sys.argv[1] == "--table":
         table(sys.argv[2])
     else:

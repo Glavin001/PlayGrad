@@ -57,6 +57,18 @@ taught = bg.teach(MakeTool)       # wins 100% of games, taught by an exact solut
 bg.play(MakeTool, taught.choose)
 ```
 
+Look at it. This writes a page for the browser, from the program alone:
+
+```python
+bg.draw(MakeTool, "tool.html")    # or: python -m behaviorgrad draw workshop
+```
+
+| Program | The page shows |
+|---|---|
+| A game | Every option at every moment: best, what it costs, or that it loses. How strong the signal is far from the win |
+| Continuous control | Steps to win as a map, which way to push when looking ahead, and which way the plain slope would push |
+| A rule | The result and its slope along every input, with kinks and jumps at their exact place |
+
 A plain `goal(s)` in the game is enough when there are no stages. `lost(s)`, `see(s)` (what the student sees), `coach(s)` (a controller you already have), `setup(s)` (first values that depend on each other) and `limit` are optional.
 
 ## The language
@@ -85,8 +97,11 @@ One definition runs in four ways: as plain Python, on numbers that remember wher
 | `bg.relabel(program, state, move)` | One experience as it would have looked in every other stage |
 | `bg.lessons(program, starts)` | The fewest starts whose best play contains every different decision |
 | `bg.report(program)` | Will this teach, and what is broken |
+| `bg.draw(program, file)` | A page with the signals and slopes. `moves=` shows a given game, for a rule `saw=24` fixes an input |
 | `bg.teach(program)` | A trained student, with its cost |
 | `bg.trace`, `bg.slope` | Steps, the limiting input, and the slope to each side: smooth, kink or jump |
+| `bg.laws`, `bg.same`, `bg.meaning` | What holds however the answer is computed, see below |
+| `bg.accepts(program, solutions)` | Which signals would reject another correct method |
 | `bg.rivals`, `bg.question` | Which wrong rules still fit the examples, and the question that separates them best |
 
 ## Where the judgement comes from
@@ -114,6 +129,53 @@ These choices were measured. They are why the defaults are what they are.
 - **Stages matter when nothing can look ahead.** A cart has to back away from a door before it can break through. Through time, it learnt this from two stages 12 times out of 12. From the distance to the goal alone, at most 1 run in 12 learnt it and kept it, under any scoring rule tried.
 - **Through time, average over the whole run and stop gradients at a change of stage.** This was the only one of six scoring rules that solved the task and kept it solved in 12 of 12 runs under all 8 variations of scaling, combination and starting states.
 - **With a few quantities, looking ahead beats writing stages.** The grid finds the detour by itself, in 27 steps. The hand-written stage takes 30.
+
+## Leaving the method open
+
+Your program shows one way to get the answer. The student may find a better one: in parallel, in another order, with other numbers in between. So the signals should say what has to be right, not how to get there.
+
+```python
+@bg.rule
+def reserve(change: bg.Many(bg.Count(-5, 5), 4)):    # how much stock is needed at the start?
+    stock = low = count = 0
+    for c in change:
+        stock = stock + c
+        count += 1
+        if stock < low: low = stock
+        bg.step(stock=stock, low=low, count=count)
+    return -low
+```
+
+```python
+>>> print(bg.meaning(reserve))
+166 stretches, 55 meanings
+facts: stock, low (enough to continue from any point)
+only the author's method: count. [1] and [2, 3, -4] mean the same, but count differs
+```
+
+Two stretches of a row mean the same if no surrounding can tell them apart. Every correct method has to tell different meanings apart, and none has to tell more. That sorts the named steps:
+
+- **Facts** follow from the meaning. Any correct method can answer them, so they are safe to teach.
+- **Habits** of the author do not. Teaching them would prescribe the method.
+
+The meaning of two joined stretches depends only on their two meanings, in any grouping. That is what makes parallel methods possible, and the student can be taught it by asking about stretches in random groupings.
+
+Check it with real alternatives:
+
+```python
+>>> print(bg.accepts(reserve, dict(tree=…, backwards=…, prefixes=…)))
+answers: accepts 3 of 3 correct solutions
+slopes: accepts 3 of 3 correct solutions
+laws: accepts 3 of 3 correct solutions
+meaning: accepts 3 of 3 correct solutions
+steps: accepts 0 of 3 correct solutions. Rejects tree, backwards, prefixes
+```
+
+For a game, `accepts` takes functions from a state to a move. `the best options` accepts every fastest way to win, `one perfect game` only the demonstrated one. `bg.lines(solution)` counts how many best games there are: 10 in the workshop. `bg.either_order` lists moves that do not depend on each other.
+
+`bg.laws(rule)` tries out relations such as "the order of x does not matter" or "doubling all times doubles the result". A law that breaks comes with the pair that breaks it. `law.kept_by(network)` measures how often a trained network respects it.
+
+Laws and meanings are found by trying to break them. That is evidence, not a proof.
 
 ## Limits
 

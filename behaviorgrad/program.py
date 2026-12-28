@@ -112,6 +112,7 @@ class Many(Kind):
             return [list(self.given)]
         one = self.kind.starts()
         return None if one is None or len(one) ** self.n > 1e6 else [list(p) for p in itertools.product(one, repeat=self.n)]
+    def draw(self, rng): return [self.kind.draw(rng) for _ in range(self.n)]
     def values(self): return None
     def wrap(self, value, name): return [self.kind.wrap(value[i], f"{name}[{i}]") for i in range(self.n)]
     def bare(self, value):

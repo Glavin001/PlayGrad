@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>NAME</title>
+<style>
+:root { color-scheme: light; --page: #f7f7f5; --card: #fff; --ink: #191919; --soft: #666; --line: #e4e4e2; --tile: #efefef; --one: #257de0; --two: #f47230; --bad: #dc3c3d; --near: 204,227,253; --far: 14,61,126; --back: 37,125,224; --mid: 239,239,239; --on: 236,70,71 }
+@media (prefers-color-scheme: dark) { :root:where(:not([data-theme="light"])) { color-scheme: dark; --page: #111; --card: #191919; --ink: #efefef; --soft: #9c9c9c; --line: #333; --tile: #303030; --one: #338ced; --two: #e76624; --bad: #dc3c3d; --near: 14,61,126; --far: 204,227,253; --back: 51,140,237; --mid: 56,56,56; --on: 235,98,99 } }
+:root[data-theme="dark"] { color-scheme: dark; --page: #111; --card: #191919; --ink: #efefef; --soft: #9c9c9c; --line: #333; --tile: #303030; --one: #338ced; --two: #e76624; --bad: #dc3c3d; --near: 14,61,126; --far: 204,227,253; --back: 51,140,237; --mid: 56,56,56; --on: 235,98,99 }
+* { box-sizing: border-box }
+body { margin: 0; padding: 24px 16px 48px; background: var(--page); color: var(--ink); font: 14px/1.45 system-ui, sans-serif }
+main { max-width: 1120px; margin: auto; display: grid; gap: 16px; grid-template-columns: repeat(auto-fit, minmax(min(320px, 100%), 1fr)) }
+h1 { font-size: 22px; margin: 0; grid-column: 1 / -1 } h2 { font-size: 15px; margin: 0 0 2px } p { margin: 0 0 10px; color: var(--soft) }
+section { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 16px; min-width: 0 } .wide { grid-column: 1 / -1 } .scroll { overflow-x: auto }
+svg { display: block; width: 100%; height: auto } svg text { fill: var(--soft); font-size: 11px } svg .strong { fill: var(--ink); font-weight: 600 } canvas { display: block }
+.key { display: flex; flex-wrap: wrap; gap: 4px 16px; margin: 8px 0; color: var(--soft); font-size: 12px } .key span { display: inline-flex; align-items: center; gap: 6px }
+table { border-collapse: collapse; font-size: 12px; margin-top: 8px } td, th { text-align: right; padding: 2px 10px 2px 0; border-bottom: 1px solid var(--line); font-variant-numeric: tabular-nums; font-weight: 400 } summary { color: var(--soft); font-size: 12px; margin-top: 10px; cursor: pointer }
+.grid { display: grid; gap: 2px; align-items: center; width: max-content; font-size: 12px } .cell { width: 30px; height: 26px; border-radius: 4px; background: var(--tile); display: grid; place-items: center; color: var(--ink); border: 0; padding: 0; font: 600 12px system-ui, sans-serif }
+.cell.best { background: var(--one); color: #fff } .cell.lost { background: var(--bad); color: #fff } .cell.no { background: none; color: var(--soft); font-weight: 400 } .cell.played { box-shadow: 0 0 0 2px var(--card), 0 0 0 4px var(--ink) } .cell:focus-visible, .cell:hover { filter: brightness(1.12); outline: none }
+.name { padding-right: 10px; white-space: nowrap } .top { text-align: center; color: var(--soft); font-size: 11px }
+#tip { position: fixed; pointer-events: none; background: var(--card); border: 1px solid var(--line); border-radius: 8px; box-shadow: 0 4px 16px #0003; padding: 8px 10px; font-size: 12px; max-width: 280px; display: none; z-index: 2 } #tip b { display: block; font-size: 13px }
+</style>
+<main><h1></h1></main><div id="tip" role="status"></div>
+<script id="data" type="application/json">DATA</script>
+<script>
+const { name, parts } = JSON.parse(document.getElementById("data").textContent), main = document.querySelector("main"), tip = document.getElementById("tip")
+document.querySelector("h1").textContent = name
+const el = (tag, set = {}, ...kids) => { const e = document.createElement(tag); for (const k in set) k in e ? e[k] = set[k] : e.setAttribute(k, set[k]); e.append(...kids); return e }
+const sv = (tag, set = {}, text) => { const e = document.createElementNS("http://www.w3.org/2000/svg", tag); for (const k in set) e.setAttribute(k, set[k]); if (text != null) e.textContent = text; return e }
+const n = x => x == null ? "none" : Math.abs(x) >= 1e4 || (x && Math.abs(x) < .001) ? x.toExponential(1) : String(+x.toFixed(Math.abs(x) < 1 ? 3 : 2))
+const say = (at, strong, ...rest) => { tip.replaceChildren(el("b", {}, strong), ...rest.filter(Boolean).map(t => el("div", {}, t))); tip.style.display = "block"
+  const b = tip.getBoundingClientRect(); tip.style.left = Math.max(8, Math.min(at.x + 14, innerWidth - b.width - 8)) + "px"; tip.style.top = Math.max(8, at.y + b.height + 22 > innerHeight ? at.y - b.height - 10 : at.y + 14) + "px" }
+const hush = () => tip.style.display = "none"
+const card = (title, sub, wide) => { const s = el("section", { className: wide ? "wide" : "" }, el("h2", {}, title), el("p", {}, sub)); main.append(s); return s }
+const table = (heads, rows) => el("details", {}, el("summary", {}, "As a table"), el("div", { className: "scroll" }, el("table", {}, el("tr", {}, ...heads.map(h => el("th", {}, h))), ...rows.map(r => el("tr", {}, ...r.map(c => el("td", {}, typeof c == "number" || c == null ? n(c) : c)))))))
+const swatch = (css, text) => el("span", {}, el("i", { style: `width:12px;height:12px;border-radius:3px;${css}` }), text)
+const ticks = (a, b, most = 4) => { const raw = (b - a) / most, ten = 10 ** Math.floor(Math.log10(raw)), step = [1, 2, 5, 10].map(k => k * ten).find(k => k >= raw), out = []; for (let x = Math.ceil(a / step - 1e-9) * step; x <= b + step * 1e-9; x += step) out.push(Math.abs(x) < step * 1e-9 ? 0 : x); return out }
+
+function plot(svg, box, xs, ys, yname) {  // axes, and the two scales
+  let [a, b] = ys; if (b - a < 1e-9) { a -= 1; b += 1 } const pad = (b - a) * .08; a -= pad; b += pad
+  const X = x => box.x + (x - xs[0]) / (xs[1] - xs[0]) * box.w, Y = y => box.y + box.h - (y - a) / (b - a) * box.h
+  for (const t of ticks(a, b, box.h > 80 ? 4 : 2)) svg.append(sv("line", { x1: box.x, x2: box.x + box.w, y1: Y(t), y2: Y(t), stroke: "var(--line)" }), sv("text", { x: box.x - 6, y: Y(t) + 4, "text-anchor": "end" }, n(t)))
+  svg.append(sv("text", { x: box.x, y: box.y - 6, class: "strong" }, yname)); return [X, Y]
+}
+const draw = {
+  line(p) {
+    const s = card(`Along ${p.along}`, p.fixed ? `With ${p.fixed}` : ""), W = 340, svg = sv("svg", { viewBox: `0 0 ${W} 262`, role: "img", "aria-label": `Result and slope along ${p.along}` }); s.append(svg)
+    const xs = [p.line[0].x, p.line.at(-1).x], span = k => { const v = p.line.map(q => q[k]).filter(v => v != null); return [Math.min(...v), Math.max(...v)] }, slopes = span("slope")
+    const [X, Y] = plot(svg, { x: 44, y: 20, w: W - 56, h: 120 }, xs, span("y"), "Result"), [, Z] = plot(svg, { x: 44, y: 172, w: W - 56, h: 56 }, xs, [Math.min(0, slopes[0]), Math.max(0, slopes[1])], "Slope")
+    for (const t of ticks(...xs)) svg.append(sv("text", { x: X(t), y: 244, "text-anchor": "middle" }, n(t)))
+    svg.append(sv("text", { x: 44 + (W - 56) / 2, y: 259, "text-anchor": "middle" }, p.along + (p.unit ? `, ${p.unit}` : "")))
+    const path = (k, F, cut) => { let d = "", gap = true, last; for (const q of p.line) { if (q[k] == null) { gap = true; continue } if (last && last.x == q.x && cut(last, q)) gap = true; d += `${gap ? "M" : "L"}${X(q.x)},${F(q[k])}`; gap = false; last = q } return d }
+    svg.append(sv("path", { d: path("y", Y, (a, b) => Math.abs(a.y - b.y) > 1e-5), fill: "none", stroke: "var(--one)", "stroke-width": 2, "stroke-linejoin": "round" }), sv("path", { d: path("slope", Z, () => true), fill: "none", stroke: "var(--two)", "stroke-width": 2 }))
+    for (const b of p.breaks) for (const y of b.kind == "jump" ? b.y : [b.y[0]]) svg.append(sv("circle", { cx: X(b.x), cy: Y(y), r: 4.5, fill: b.kind == "jump" ? "var(--card)" : "var(--one)", stroke: b.kind == "jump" ? "var(--one)" : "var(--card)", "stroke-width": 2 }))
+    s.append(el("div", { className: "key" }, ...p.breaks.map(b => el("span", {}, b.kind == "jump" ? `Jump at ${n(b.x)}: ${n(b.y[0])} to ${n(b.y[1])}` : `Kink at ${n(b.x)}: slope ${n(b.slopes[0])} to ${n(b.slopes[1])}`))))
+    const hair = sv("line", { y1: 20, y2: 228, stroke: "var(--soft)", visibility: "hidden" }), hit = sv("rect", { x: 44, y: 14, width: W - 56, height: 220, fill: "transparent" }); svg.append(hair, hit)
+    hit.onpointermove = e => { const r = svg.getBoundingClientRect(), x = xs[0] + ((e.clientX - r.left) / r.width * W - 44) / (W - 56) * (xs[1] - xs[0]), q = p.line.reduce((a, b) => Math.abs(b.x - x) < Math.abs(a.x - x) ? b : a)
+      hair.setAttribute("x1", X(q.x)); hair.setAttribute("x2", X(q.x)); hair.setAttribute("visibility", "visible"); say({ x: e.clientX, y: e.clientY }, `Result ${n(q.y)}`, `Slope ${n(q.slope)}`, `${p.along} = ${n(q.x)}`, q.limits?.length && `Decided by ${q.limits.join("; ")}`) }
+    hit.onpointerleave = () => { hush(); hair.setAttribute("visibility", "hidden") }
+    s.append(table([p.along, "Result", "Slope"], p.line.filter((q, i) => i % 6 == 0).map(q => [q.x, q.y, q.slope])))
+  },
+  cells(p) {
+    const s = card("Every option, at every moment", `Each column is one move of the game shown. Teacher: ${p.kind}. The game is ${p.won ? "won" : "not won"}.`, true)
+    s.append(el("div", { className: "key" }, swatch("background:var(--one)", "Best, all equally good ones"), swatch("background:var(--tile)", "Steps it costs"), swatch("background:var(--bad)", "× loses the game"), el("span", {}, "Grey number: not allowed, a wasted move"), swatch("box-shadow:0 0 0 2px var(--ink)", "Played")))
+    const g = el("div", { className: "grid", style: `grid-template-columns: max-content repeat(${p.cells.length}, 30px); padding: 4px 4px 6px 0; gap: 6px 6px` })
+    g.append(el("div", { className: "name" }, "Steps to win"), ...p.steps.map(x => el("div", { className: "top" }, x == null ? "lost" : n(+x.toFixed(1)))))
+    p.rows.forEach((row, r) => { g.append(el("div", { className: "name" }, row)); p.cells.forEach((c, i) => { const o = c[r], lost = o.steps == null && p.steps[i] != null
+      const b = el("button", { className: `cell ${o.best ? "best" : lost ? "lost" : o.allowed ? "" : "no"} ${p.played[i] == r ? "played" : ""}`, "aria-label": `${row}, move ${i + 1}: ${o.best ? "best" : lost ? "loses the game" : `costs ${n(o.costs)}`}` }, o.best ? "" : lost ? "×" : o.costs == null ? "" : n(+o.costs.toFixed(1)))
+      const show = at => say(at, `${row}: ${o.best ? "best" : lost ? "loses the game" : o.costs == null ? "already lost" : `costs ${n(o.costs)}`}`, o.steps != null && `${n(o.steps)} steps to win after choosing it`, o.missing && `Not allowed: ${o.missing}`, `Move ${i + 1}, stage ${p.stages[i]}`, p.states[i])
+      b.onpointermove = e => show({ x: e.clientX, y: e.clientY }); b.onfocus = () => { const q = b.getBoundingClientRect(); show({ x: q.right, y: q.bottom }) }; b.onpointerleave = b.onblur = hush; g.append(b) }) })
+    g.append(el("div", { className: "name top", style: "text-align:left" }, "Stage"), ...p.stages.map((x, i) => el("div", { className: "top", title: x, style: "white-space:nowrap;width:30px;text-align:left" }, i && p.stages[i - 1] == x ? "" : x)))
+    s.append(el("div", { className: "scroll" }, g))
+  },
+  strength(p) {
+    const s = card("How strong is the signal, far from the win?", "Median size of the signal per decision, for a student that still plays at random. Logarithmic scale.", true), W = 720, H = 240, box = { x: 60, y: 24, w: W - 210, h: 170 }, svg = sv("svg", { viewBox: `0 0 ${W} ${H}`, role: "img", "aria-label": "Signal strength by steps to win", style: "max-width:720px;min-width:520px" }); s.append(el("div", { className: "scroll" }, svg))
+    const all = p.rows.flatMap(r => [r[1], r[2]]).filter(v => v > 0), lo = Math.floor(Math.log10(Math.min(...all))), hi = Math.max(0, Math.ceil(Math.log10(Math.max(...all)))), xs = [p.rows[0][0], Math.max(p.rows.at(-1)[0], p.rows[0][0] + 1)]
+    const X = x => box.x + (x - xs[0]) / (xs[1] - xs[0]) * box.w, Y = v => box.y + box.h * (1 - (Math.log10(v) - lo) / (hi - lo))
+    for (let e = lo; e <= hi; e++) svg.append(sv("line", { x1: box.x, x2: box.x + box.w, y1: Y(10 ** e), y2: Y(10 ** e), stroke: "var(--line)" }), sv("text", { x: box.x - 8, y: Y(10 ** e) + 4, "text-anchor": "end" }, e >= -3 ? String(+(10 ** e).toFixed(3)) : `1e${e}`))
+    for (const t of ticks(...xs, 8).filter(Number.isInteger)) svg.append(sv("text", { x: X(t), y: H - 26, "text-anchor": "middle" }, t)); svg.append(sv("text", { x: box.x + box.w / 2, y: H - 8, "text-anchor": "middle" }, "Steps to win"))
+    for (const [k, color, word] of [[2, "var(--one)", "Every option judged"], [1, "var(--two)", "Gradient of winning"]]) { const q = p.rows.filter(r => r[k] > 0)
+      svg.append(sv("path", { d: q.map((r, i) => `${i ? "L" : "M"}${X(r[0])},${Y(r[k])}`).join(""), fill: "none", stroke: color, "stroke-width": 2, "stroke-linejoin": "round" }), sv("circle", { cx: X(q.at(-1)[0]), cy: Y(q.at(-1)[k]), r: 4.5, fill: color, stroke: "var(--card)", "stroke-width": 2 }), sv("text", { x: X(q.at(-1)[0]) + 10, y: Y(q.at(-1)[k]) + 4, class: "strong" }, word)) }
+    const hit = sv("rect", { x: box.x, y: box.y, width: box.w, height: box.h, fill: "transparent" }); svg.append(hit)
+    hit.onpointermove = e => { const r = svg.getBoundingClientRect(), x = xs[0] + ((e.clientX - r.left) / r.width * W - box.x) / box.w * (xs[1] - xs[0]), q = p.rows.reduce((a, b) => Math.abs(b[0] - x) < Math.abs(a[0] - x) ? b : a); say({ x: e.clientX, y: e.clientY }, `${q[0]} steps to win`, `Every option judged: ${n(q[2])}`, `Gradient of winning: ${n(q[1])}`) }
+    hit.onpointerleave = hush; s.append(table(["Steps to win", "Every option judged", "Gradient of winning"], p.rows.map(r => [r[0], r[2], r[1]])))
+  },
+  map(p) {
+    const [title, sub] = { steps: ["Steps to win", "Line: the best game from the start."], ahead: [`Which way to push, looking ahead`, "What a student is taught here."], slope: ["Which way the plain slope pushes", "The slope of the distance to the next stage."] }[p.show]
+    const s = card(`${p.stage}: ${title}`, sub), c = el("canvas", { width: p.across, height: p.across, style: "position:absolute;left:12.5%;top:2%;width:85%;height:84%;image-rendering:pixelated" }), svg = sv("svg", { viewBox: "0 0 400 340", style: "position:relative", role: "img", "aria-label": `${p.stage}: ${title}` }), B = { x: 50, y: 6.8, w: 340, h: 285.6 }
+    s.append(el("div", { style: "position:relative" }, c, svg)); const pen = c.getContext("2d"), top = Math.max(1, ...p.values.filter(v => v != null))
+    const paint = () => { const read = k => getComputedStyle(document.documentElement).getPropertyValue(k).split(",").map(Number), mix = (a, b, t) => a.map((v, i) => v + (b[i] - v) * t), near = read("--near"), far = read("--far"), back = read("--back"), mid = read("--mid"), on = read("--on"), img = pen.createImageData(p.across, p.across)
+      p.values.forEach((v, i) => { const x = i % p.across, y = p.across - 1 - Math.floor(i / p.across), rgb = v == null ? null : p.show == "steps" ? mix(near, far, v / top) : v < 0 ? mix(mid, back, -v) : mix(mid, on, v); if (rgb) img.data.set([...rgb, 255], 4 * (y * p.across + x)) }); pen.putImageData(img, 0, 0) }
+    paint(); matchMedia("(prefers-color-scheme: dark)").addEventListener("change", paint); new MutationObserver(paint).observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] })
+    const X = x => B.x + (x - p.x[1]) / (p.x[2] - p.x[1]) * B.w, Y = y => B.y + B.h - (y - p.y[1]) / (p.y[2] - p.y[1]) * B.h
+    for (const t of ticks(p.x[1], p.x[2])) svg.append(sv("text", { x: X(t), y: 308, "text-anchor": "middle" }, n(t))); for (const t of ticks(p.y[1], p.y[2])) svg.append(sv("text", { x: 44, y: Y(t) + 4, "text-anchor": "end" }, n(t)))
+    svg.append(sv("text", { x: B.x + B.w / 2, y: 328, "text-anchor": "middle", class: "strong" }, p.x[0]), sv("text", { x: 10, y: B.y + B.h / 2, class: "strong" }, p.y[0]))
+    if (p.show == "steps") { let d = ""; p.path.forEach((q, i) => { if (!q[2] && !(i && p.path[i - 1][2])) return; d += `${d && i && p.path[i - 1][2] ? "L" : "M"}${X(Math.min(q[0], p.x[2]))},${Y(q[1])}` }); svg.append(sv("path", { d, fill: "none", stroke: "var(--card)", "stroke-width": 5, "stroke-linejoin": "round" }), sv("path", { d, fill: "none", stroke: "var(--two)", "stroke-width": 2.5, "stroke-linejoin": "round" })) }
+    if (p.path[0][2]) svg.append(sv("circle", { cx: X(p.path[0][0]), cy: Y(p.path[0][1]), r: 5, fill: "var(--two)", stroke: "var(--card)", "stroke-width": 2 }))
+    s.append(el("div", { className: "key" }, ...(p.show == "steps" ? [swatch("background:rgb(var(--near))", "0"), swatch("background:rgb(var(--far))", `${n(+top.toFixed(0))} steps`)] : [swatch("background:rgb(var(--back))", `${p.control} down`), swatch("background:rgb(var(--mid))", "no push, or either will do"), swatch("background:rgb(var(--on))", `${p.control} up`)]), p.path[0][2] ? swatch("background:var(--two);border-radius:50%", "Start") : ""))
+    svg.onpointermove = e => { const r = svg.getBoundingClientRect(), i = Math.floor(((e.clientX - r.left) / r.width * 400 - B.x) / B.w * p.across), j = p.across - 1 - Math.floor(((e.clientY - r.top) / r.height * 340 - B.y) / B.h * p.across); if (i < 0 || j < 0 || i >= p.across || j >= p.across) return hush(); const v = p.values[j * p.across + i], at = (a, k) => n(a[1] + (a[2] - a[1]) * k / (p.across - 1))
+      say({ x: e.clientX, y: e.clientY }, v == null ? "Cannot be won from here" : p.show == "steps" ? `${n(+v.toFixed(1))} steps to win` : v == 0 ? "No push, or either will do" : `Push ${p.control} ${v < 0 ? "down" : "up"}`, `${p.x[0]} = ${at(p.x, i)}, ${p.y[0]} = ${at(p.y, j)}`) }
+    svg.onpointerleave = hush
+    const few = [...Array(7)].map((_, i) => Math.round(i * (p.across - 1) / 6)); s.append(table([`${p.y[0]} \\ ${p.x[0]}`, ...few.map(i => n(p.x[1] + (p.x[2] - p.x[1]) * i / (p.across - 1)))], [...few].reverse().map(j => [n(p.y[1] + (p.y[2] - p.y[1]) * j / (p.across - 1)), ...few.map(i => p.values[j * p.across + i] == null ? "never" : n(p.values[j * p.across + i]))])))
+  }
+}
+parts.forEach(p => draw[p.type](p))
+</script>
+</html>

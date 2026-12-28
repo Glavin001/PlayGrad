@@ -1,9 +1,9 @@
-"""python -m behaviorgrad report|teach|show PROGRAM, where PROGRAM is workshop, run_up:JustGo, or any module:Class."""
+"""python -m behaviorgrad report|teach|show|draw PROGRAM, where PROGRAM is workshop, run_up:JustGo, or any module:Class. draw also takes rules: planning:reserve."""
 import importlib
 import inspect
 import sys
 
-from . import Game, Machine, play, report, signals, task, teacher
+from . import Game, Machine, draw, play, report, signals, task, teacher
 
 
 def find(name):
@@ -24,11 +24,13 @@ def find(name):
 
 
 def main(words):
-    if len(words) != 2 or words[0] not in ("report", "teach", "show"):
+    if len(words) != 2 or words[0] not in ("report", "teach", "show", "draw"):
         sys.exit(__doc__)
     program = find(words[1])
     if words[0] == "report":
         print(report(program))
+    elif words[0] == "draw":
+        print("wrote", draw(program))
     elif words[0] == "show":
         judge = teacher(program)
         moves = task(program).settings()

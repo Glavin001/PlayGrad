@@ -95,6 +95,8 @@ def _countable(t, sol, out):
             p, n = 1 / len(good), sum(good)
             told = math.sqrt(sum(((1 / n if g else 0) - p) ** 2 for g in good))
             near[int(steps[i])].append((slope[i], told))
+        half = lambda x: sorted(x)[len(x) // 2]
+        out.strength = {d: (half([a for a, _ in v]), half([b for _, b in v])) for d, v in near.items()}  # for bg.draw
         marks = sorted(near)
         marks = sorted({marks[0], marks[len(marks) // 2], marks[-1]})
         out["signal per decision, by steps to win"] = {str(d): f"reward only {max(a for a, _ in near[d]):.1e}, every option {sorted(b for _, b in near[d])[len(near[d]) // 2]:.2f}" for d in marks}
