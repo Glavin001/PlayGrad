@@ -68,13 +68,24 @@ class Original:
 
 
 class Nabla:
+    def __init__(self, cached_only=False):
+        self.cached_only = cached_only
+
     def level(self, name):
         import mujoco  # noqa: F401
         from playgrad.engine import Engine
         from playgrad.levels import Level
         from playgrad.official_bridge import OfficialControl
         level = Level(name)
+        if self.cached_only:  # a compilation takes minutes, and would leave the GPU idle
+            import tempfile
+
+            def missing(*args, **kwargs):
+                raise RuntimeError("not compiled yet")
+            keep, tempfile.mkdtemp = tempfile.mkdtemp, missing
         self.bridge = OfficialControl(Engine(level.model, level.scene, level.reset()), live_state=False)
+        if self.cached_only:
+            tempfile.mkdtemp = keep
         used = np.zeros(6, bool)
         for j in level.joints:
             if j["motor_on"] and not j["is_fixed_joint"]:
@@ -162,10 +173,11 @@ def main():
     p.add_argument("--tries", type=int, default=6)
     p.add_argument("--seconds", type=float, default=1e9, help="start no new try or level after this much time")
     p.add_argument("--no-panel", action="store_true")
+    p.add_argument("--cached-only", action="store_true", help="nabla: fail for levels whose engine code is not in the cache")
     p.add_argument("--normal-density", action="store_true", help="diagnosis only: edit the level so that every body has density 1")
     a = p.parse_args()
     from scripts.kinetix_matrix_policy import schedules
-    begin, made, sim, n = time.monotonic(), {}, Original(a.normal_density) if a.simulator == "kinetix" else Nabla(), a.particles
+    begin, made, sim, n = time.monotonic(), {}, Original(a.normal_density) if a.simulator == "kinetix" else Nabla(a.cached_only), a.particles
     a.out.mkdir(parents=True, exist_ok=True)
     for name in a.levels:
         t, row = time.monotonic(), dict(level=name, simulator=a.simulator, edited=a.normal_density, won=False, tries=0, closest=float("inf"))
