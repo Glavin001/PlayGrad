@@ -726,6 +726,7 @@ Not covered: contacts and joints under load, which solvers handle differently by
 
 In `s/h2_one_wheel_car` the plate's end drags on the floor. In original Kinetix it lies still. In PlayGrad's CPU stand-in it rattles by about 0.01 rad, with a spin between -0.55 and
 0.66 rad/s that changes within four physics steps. The wheel moves the same in both. Whether NablaEngine rattles too has not been measured. A policy that reads the spin sees this noise.
+After a hard landing a box also hops by up to 2 cm in the stand-in and slides flat in the original (`m/h13_thrustfall_right`, `m/h14_thrustblock`). It then lies still in both.
 
 Many levels start with bodies that slightly overlap. The two games push them apart differently. `reference/coast.py` leaves all 74 levels alone for 8 decisions and compares them:
 
