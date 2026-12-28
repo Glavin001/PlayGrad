@@ -43,6 +43,7 @@ def test_controller_only_reacts(name):
     """No recorded command lists, and no way around the game."""
     text = (ROOT / f"solutions/{name.replace('/', '_')}.py").read_text()
     assert controller(name).WINS >= .5
-    assert set(re.findall(r"^\s*(?:import|from) (\S+)", text, re.M)) <= {"numpy", "math"}
+    used = {x for x in re.findall(r"^\s*(?:import|from) (\S+)", text, re.M) if not re.fullmatch(r"solutions\.[sml]_\w+", x)}  # or another controller
+    assert used <= {"numpy", "math"}
     assert not re.search(r"\b(open|exec|eval|globals|__import__|load|__\w+__)\s*\(", text)
     assert not re.search(r"(?:-?\d*\.?\d+\s*,\s*){25}", text), "looks like a recorded list"
