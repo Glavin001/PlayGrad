@@ -497,6 +497,38 @@ Question: how much training does each combination need before it wins the origin
 - After the pilots, before any comparison was computed: training and scoring moved to separate containers, because the Jax2D pilot's scoring hit the
   ten-minute limit. The runs, their lengths and the measures did not change.
 
+## 2026-12-28. PPO comparison: results
+
+Sustained win in original Kinetix, seeds 1, 2, 3, as decisions in millions and learner seconds on one L4. Per run: [ppo-comparison.json](ppo-comparison.json).
+
+| Game | Combination | Decisions (M) | Seconds | Median | Wins on unseen starts at 20M decisions |
+|---|---|---|---|---|---|
+| Cartpole | Jax2D + PPO | 4.2, 8.9, 6.3 | 46, 97, 69 | 6.3M, 69 s | 204, 140, 190 of 256 |
+| | NablaEngine + PPO | 9.4, 37.2, 2.1 | 18, 78, 4 | 9.4M, 18 s | see below |
+| | NablaEngine + NablaPO, full precision | 2.6, 3.5, 1.9 | 14, 19, 10 | 2.6M, 14 s | 200, 204, 203 |
+| HalfCheetah | Jax2D + PPO | never, 5.2, 3.7 | never, 58, 40 | 5.2M, 58 s | 6, 246, 248 of 251 |
+| | NablaEngine + PPO | 5.8, 6.8, 4.7 | 17, 19, 13 | 5.8M, 17 s | see below |
+| | NablaEngine + NablaPO, full precision | 1.4, 0.6, 0.5 | 13, 6, 5 | 0.6M, 5 s | 249, 245, 243 |
+
+NablaEngine + PPO was scored on unseen starts only after its full 79M decisions: 191, 0, 198 on Cartpole and 249, 233, 247 on HalfCheetah.
+"Never" means not within the 20M decisions of that run. It won at its very last save.
+
+- **NablaPO needs fewer decisions than PPO.** On medians 2.4 to 3.6 times fewer on Cartpole and 9 to 10 times fewer on HalfCheetah. On HalfCheetah every
+  NablaPO seed beats every PPO seed. On Cartpole one PPO seed in NablaEngine (2.1M) is inside NablaPO's range.
+- **In seconds the learner matters less.** With NablaEngine, NablaPO against PPO is 14 s against 18 s on Cartpole, too close to call with three seeds, and
+  5 s against 17 s on HalfCheetah.
+- **NablaEngine supplies most of the time saved on Cartpole.** The same PPO is 3.5 to 3.8 times faster to a sustained win than in Jax2D by median seconds, although it needs as many or more decisions.
+- Together, NablaEngine + NablaPO reach a sustained win 4.8 times (Cartpole) and 10 times (HalfCheetah) sooner than Kinetix's own PPO in Jax2D.
+- **PPO also loses Cartpole.** Seed 2 with NablaEngine won from 37M decisions, then fell from 99.9% to 12% success in its own training simulator between
+  updates 556 and 560, and did not return by 79M. Its unseen-start score is 0. Seed 3 dipped twice and recovered. In NablaPO's two full-length runs with full precision
+  (100M decisions) nothing comparable happened. Seeds differ and are few, so this is not a measured difference in stability.
+- Playing PPO's sampled actions instead of its mean gives the same picture.
+
+Limits. Three seeds, two games. NablaPO's precision fix was found on Cartpole and checked on all four games, while nobody adjusted PPO, whose
+released recipe is meant for billions of decisions. Seconds exclude compilation: about 15 s for PPO in NablaEngine and 50 to 74 s in Jax2D. NablaPO's
+run had 22 to 34 s of set-up and saving outside its logged time. When that is included, short runs are dominated by start-up.
+NablaPO's time per update comes from one plain run per game. The networks differ (253,069 parameters for PPO's actor and critic).
+
 ## Spend ledger
 
 | Date | Item | USD |
@@ -507,7 +539,8 @@ Question: how much training does each combination need before it wins the origin
 | 2026-12-28 | Pilot attempt 2, one L4 for 16.6 min | about 0.31 |
 | 2026-12-28 | Cartpole study, 30 runs | about 3.3 |
 | 2026-12-28 | Full-length Cartpole, seed-0 screens, `rounded-policy`, 18 new-seed runs, unseen starts | about 6.7 |
-| | **Total since the authorization, from the metered change in the workspace** | **about 10.3 of 20** |
+| 2026-12-28 | PPO comparison, 12 PPO runs, two speed runs, scoring | about 2.3 |
+| | **Total since the authorization, from the metered change in the workspace** | **about 12.6 of 20** |
 
 The owner authorized 20 USD of further Modal spend on 2026-12-28, counted from the image build row.
 Ten containers launched before the ten-minute limit was known ran up to 20 minutes. Every later one stayed under ten.
