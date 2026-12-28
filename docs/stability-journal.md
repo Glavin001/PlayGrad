@@ -56,6 +56,28 @@ the released run. Pilot: `upstream` seed 0 twice, plus `--plain`, for GPU reprod
 Then every arm with seeds 0 to 2. Primary outcome, per run: the fraction of checkpoints after the first solve that still
 solve the canonical episode in original Kinetix, for the EMA actor. Three seeds can show large effects only.
 
+## 2026-12-28. GPU pilot, Cartpole seed 0, 4,880 updates
+
+- **Deterministic.** `upstream` with and without the observer end in bit-identical actors, critics and optimizers.
+  Results on this image are exactly repeatable, and the observer has no effect on them.
+- **Upstream seed 0 never wins.** 0 of 244 checkpoints solve the canonical episode, in NablaEngine or in original
+  Kinetix. It mostly times out until about update 2,400, then ends in the hazard at every later EMA checkpoint. The
+  earlier project run reported a win at 1,220 and a loss at 2,440. That win did not reproduce here, for a reason not
+  yet known.
+- **Probe error found and fixed.** `regression_gap` read exactly 0 on GPU. XLA deletes the bfloat16 round trip inside
+  the probe's own program. It now uses `reduce_precision`. The `regression_gap` column of commit `42cedfb` is invalid.
+- **The training buffer really is rounded on GPU.** In the update 1,220 snapshot no value has bits below bfloat16.
+- **The gap grows.** On the observations of each saved live actor's own noiseless Kinetix episode, the RMS difference
+  between the raw outputs for exact and rounded observations is 0.08 at update 20, 0.22 at 1,200, 1.1 at 2,400 and 2.0
+  at 4,860. The released action-target step is 0.1 RMS and shrinks over training. After clipping to the action box the
+  gap is 0.04 to 0.20.
+
+**Outcome measures, amended after `upstream` seed 0 and before any other arm was inspected.** Retention after the first
+win is undefined for runs that never win. Per run, for the EMA actor's noiseless episode in original Kinetix:
+1. fraction of all checkpoints that reach the goal (primary),
+2. whether any checkpoint does, and the fraction of later checkpoints that still do,
+3. fraction that end in the hazard over the last half of training.
+
 ## Spend ledger
 
 | Date | Item | USD |

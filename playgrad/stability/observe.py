@@ -50,7 +50,9 @@ class Observer:
             obs = outs["cobs_pre"].reshape(-1, outs["cobs_pre"].shape[-1])
             none = jnp.zeros((obs.shape[0], 0))
             a = act(old, obs, none)                                   # what the rollout policy commanded
-            seen = act(old, obs.astype(hist_dtype).astype(jnp.float32), none)  # the regression's view of it
+            # The regression's view of it. XLA on GPU deletes a convert round trip, but never reduce_precision.
+            stored = jax.lax.reduce_precision(obs, 8, 7) if hist_dtype == jnp.bfloat16 else obs
+            seen = act(old, stored, none)
             after = act(new, obs, none)
             sd = jnp.sqrt(norm0[1] + C.norm_eps)
             r, term, done = outs["r"], outs["term"], outs["done"]
