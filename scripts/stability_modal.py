@@ -54,6 +54,16 @@ def worker(commit, scene, jobs, updates, deadline):
             print("deadline", (e.stdout or b"")[-3000:], flush=True)
         volume.commit()
         return
+    if jobs[0][0] == "levels":  # ["levels", "kinetix" or "nabla", OUTPUT DIR, ARGUMENT, ...]: no training
+        simulator, out, *rest = jobs[0][1:]
+        python, path = ("kinetix", "/work:/work/upstream/Kinetix") if simulator == "kinetix" else ("playgrad", "/work")
+        try:
+            r = call(python, "-m", "reference.level_check", simulator, out, *rest, "--seconds", str(deadline - 90 - (time.monotonic() - start)), path=path)
+            print(r.stdout[-20000:], r.stderr[-2500:] if r.returncode else "", flush=True)
+        except subprocess.TimeoutExpired as e:  # finished levels are saved
+            print("deadline", (e.stdout or b"")[-6000:], flush=True)
+        volume.commit()
+        return
     if jobs[0][0] == "noise":  # ["noise", "kinetix" or "nabla", OUTPUT, METHOD/SEED=RUN:UPDATE, ...]: evaluation only
         simulator, out, *runs = jobs[0][1:]
         python, path = ("kinetix", "/work:/work/upstream/Kinetix") if simulator == "kinetix" else ("playgrad", "/work")

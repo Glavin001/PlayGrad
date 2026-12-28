@@ -620,6 +620,18 @@ Walker seed 3 narrowly misses without noise and wins 85% at 0.2, but the rule le
 **Decision (owner, 2026-12-28): keep the fixed 0.2 action noise and skip step 2.** No noise schedule or learned noise will be tested. The Cartpole weakness at 0.2 and above
 stays a known limit of the NablaPO policies. Reopen this if a game that matters needs policies that tolerate more noise.
 
+## Protocol: can every level be won, and is the port right? Fixed before launch
+
+`reference/level_check.py`, all 74 levels, no training, L4.
+
+- **Possible:** a search over saved game states looks for commands that reach the goal. A level counts only if those commands, played from the authored start, end
+  in the game's own goal event. A failed search is not proof that a level is impossible. That needs an argument, as for `l/h16_thruster_goal`,
+  whose thrusters give at most 7.44 against gravity 9.81 in the original file (`reference/large_reach.py`).
+- **Port:** the same 100 fixed command scripts play in original Kinetix and in NablaEngine 1.0.5, the engine used for training. The earlier panel used MuJoCo on CPU
+  as a stand-in. Compared per level: wins (gate as before: within 5 points), outcomes per script, and positions. Contacts are solved differently, so paths are expected to separate after impacts.
+- Levels are not edited. One that cannot be won is excluded from training comparisons.
+- CPU rehearsal on four levels reproduced the earlier original-Kinetix script wins exactly (0, 0, 13, 18) and won all four by search.
+
 ## Spend ledger
 
 | Date | Item | USD |
