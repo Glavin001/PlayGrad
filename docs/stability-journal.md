@@ -736,6 +736,9 @@ Many levels start with bodies that slightly overlap. The two games push them apa
 
 `s/h9` starts with bodies deep inside each other on purpose ("explode"), so the games really differ there. PlayGrad was measured with its CPU stand-in, not with NablaEngine.
 
+In `l/car_swing_around` this moves the goal. The goal ball starts 0.007 units inside the left wall. The original tolerates that and the ball stays put. MuJoCo pushes it out, it rolls right at 0.28 units/s, falls off its
+shelf after about 140 decisions and is 4 units away at the end. NablaEngine does the same at first: in the stored panel it is 0.048 from the original after 5 decisions, exactly the stand-in's distance.
+
 **Joint stops cost slightly different amounts of energy.** `l/h15_swing_up`, the same controller in both games: angles and energy agree within 0.6% over the first swing. Then the loose elbow hits
 its 45-degree stop hard, and the original loses about 0.2 more of 6.4. It then creeps over the top instead of sweeping over it, so it needs 133 decisions instead of 107. A single push followed by
 free swinging agrees within 1.6% of the energy after 145 decisions. This is a difference in contact-like events, not a wrong mass, motor or gravity.
@@ -816,6 +819,7 @@ Original Kinetix, 20M decisions. Each run has 244 saved policies, Walker 237 bec
   from the lorry moves about 0.035 per step. So it wins only when a step happens to end inside that sliver: from 1.5% of tried heights in PlayGrad and 1.4% in the original. Four of 164 ball drops from
   the lorry won. No hand-written controller was found (0 of 17), and no way to lower the ball slowly. This is in Kinetix's own file, not our port. It fits the paper's 0% and ours,
   and says nothing about either learner, so the level should not count in comparisons. No other fixed goal is this flush: the next is `l/hard_lunar_lander`, 0.025 above its floor. The level is not edited.
+- **Correction for `l/car_swing_around`:** in training its goal ball rolls away, in the original it lies still (see "Contact detail"). The 0 of 244 is therefore not clean evidence about the learner.
 - Round two is not run. Three of its four levels have detours as large or larger, so it would mostly spend money on the same answer.
 
 ## The authors' gravity is back in ten levels, 2026-12-28

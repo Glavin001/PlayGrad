@@ -12,7 +12,7 @@ Made by `scripts/level_status.py`.
 - **(g):** the authors designed this level with weaker gravity: `l/h4_cartpole` 2.2, `l/h5_flappy_bird` 4.4, `l/h7_maze_1` 0, `l/h8_maze_2` 0, `l/h11_obstacle_avoidance` 1.6, `l/h12_platformer_1` 1.8, `l/h13_platformer_2` 1.8, `l/h14_simple_thruster` 0, `l/h16_thruster_goal` 4.4, `l/h17_unicycle` 1.2. A bug in Kinetix lost it and plays every
   level at 9.81. We restored it in both simulators (`playgrad/gravity.py`), so these levels differ from the public Kinetix. The columns "won here" and "controller" are at the restored gravity.
 
-66 of 74 levels were won here. 55 have a hand-written controller that wins. 4 have both of our training results. The paper's PPO never won 8: `s/h9_explode_then_thrust_over`, `l/grasp_hard`, `l/h2_car_ramp`, `l/h5_flappy_bird`, `l/h6_lorry`, `l/lever_puzzle`, `l/mjc_walker`, `l/rail`.
+68 of 74 levels were won here. 60 have a hand-written controller that wins. 4 have both of our training results. The paper's PPO never won 8: `s/h9_explode_then_thrust_over`, `l/grasp_hard`, `l/h2_car_ramp`, `l/h5_flappy_bird`, `l/h6_lorry`, `l/lever_puzzle`, `l/mjc_walker`, `l/rail`.
 
 | Level | Name in the paper | Paper's PPO: best solve rate, first at 90% or more | Won here in original Kinetix | Hand-written controller | Our PPO in original Kinetix | NablaEngine + NablaPO |
 |---|---|---|---|---|---|---|
@@ -51,7 +51,7 @@ Made by `scripts/level_status.py`.
 | `m/h8_weird_vehicle` | M-Contraption-Move | 100%, 5M | yes | yes | not run | not run |
 | `m/h9_spin_the_right_way` | M-Flinger | 100%, 5M | yes | yes | not run | not run |
 | `l/car_launch` | L-Car-Launch | 40% | yes | not yet | not run | not run |
-| `l/car_swing_around` | L-Car-Swing-Around | 2% | yes | not yet | not run | never won in 20M (one seed) |
+| `l/car_swing_around` | L-Car-Swing-Around | 2% | yes | yes | not run | never won in 20M (one seed) |
 | `l/chain_lander` | L-Chain-Lander | 74% | yes | yes | not run | not run |
 | `l/chain_thrust` | L-Chain-Thrust | 90% | yes | yes | not run | not run |
 | `l/gears` | L-Gears | 78% | yes | yes | not run | not run |
@@ -61,10 +61,10 @@ Made by `scripts/level_status.py`.
 | `l/h10_morph_direction_2` | L-Car-One-Wheel-Left | 100%, 5M | yes | yes | not run | not run |
 | `l/h11_obstacle_avoidance` (g) | L-Thruster-Small-Obstacles-Left | 40% | yes | not yet | not run | not run |
 | `l/h12_platformer_1` (g) | L-Platformer-1 | 80% | yes | not yet | not run | not run |
-| `l/h13_platformer_2` (g) | L-Platformer-2 | 100%, 5M | yes | not yet | not run | not run |
-| `l/h14_simple_thruster` (g) | L-Thruster-Simple | 100%, 5M | not tested since | not yet | not run | not run |
+| `l/h13_platformer_2` (g) | L-Platformer-2 | 100%, 5M | yes | yes | not run | not run |
+| `l/h14_simple_thruster` (g) | L-Thruster-Simple | 100%, 5M | yes | yes | not run | not run |
 | `l/h15_swing_up` | L-Swing-Up | 18% | yes | yes | not run | never won in 20M (one seed) |
-| `l/h16_thruster_goal` (g) | L-Thruster-Goal | 100%, 5M | yes | not yet | not run | not run |
+| `l/h16_thruster_goal` (g) | L-Thruster-Goal | 100%, 5M | yes | yes | not run | not run |
 | `l/h17_unicycle` (g) | L-Unicycle-Goal | 100%, 10M | not tested since | not yet | not run | not run |
 | `l/h1_car_left` | L-Car-Left-Easy | 100%, 5M | yes | yes | not run | not run |
 | `l/h2_car_ramp` | L-Car-Ramp | 0% | yes | yes | not run | never won in 20M (one seed) |
@@ -72,7 +72,7 @@ Made by `scripts/level_status.py`.
 | `l/h4_cartpole` (g) | L-Cartpole-Target | 99%, 10M | not tested since | not yet | won, 6.3M, at gravity 9.81 | won, 2.6M, at gravity 9.81 |
 | `l/h5_flappy_bird` (g) | L-Simple-Path | 0% | not tested since | not yet | not run | not run |
 | `l/h6_lorry` | L-Lorry | 0% | yes | none found: a win is about 1.5% luck | not run | never won in 20M (one seed) |
-| `l/h7_maze_1` (g) | L-Thruster-Small-Obstacles-Right | 100%, 10M | not tested since | not yet | not run | not run |
+| `l/h7_maze_1` (g) | L-Thruster-Small-Obstacles-Right | 100%, 10M | yes | yes | not run | not run |
 | `l/h8_maze_2` (g) | L-Thruster-Large-Obstacles | 100%, 5M | yes | yes | not run | not run |
 | `l/h9_morph_direction` | L-Pedestal-Fall-Left | 100%, 5M | yes | yes | not run | not run |
 | `l/hard_beam_balance` | L-Beam-Balance | 78% | not found | balances only | not run | not run |
@@ -91,4 +91,4 @@ Made by `scripts/level_status.py`.
 | `l/pr` | L-PR | 97%, 10M | yes | yes | not run | not run |
 | `l/rail` | L-Rail | 0% | yes | not yet | not run | not run |
 
-Not won here: `l/h14_simple_thruster`, `l/h17_unicycle`, `l/h4_cartpole`, `l/h5_flappy_bird`, `l/h7_maze_1`, `l/hard_beam_balance`, `l/hard_cartpole_thrust`, `l/hard_cartpole_wheels`. See `stability-journal.md`.
+Not won here: `l/h17_unicycle`, `l/h4_cartpole`, `l/h5_flappy_bird`, `l/hard_beam_balance`, `l/hard_cartpole_thrust`, `l/hard_cartpole_wheels`. See `stability-journal.md`.
