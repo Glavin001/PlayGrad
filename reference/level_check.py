@@ -27,14 +27,20 @@ def pick(mask, a, b):
 class Original:
     """Jax2D. One compilation serves every level of a size."""
 
-    def __init__(self, normal_density=False):
-        self.envs, self.normal_density = {}, normal_density
+    def __init__(self, normal_density=False, files=None):
+        self.envs, self.normal_density, self.files = {}, normal_density, files
 
     def level(self, name):
         from kinetix.environment.env import make_kinetix_env
         from kinetix.environment.spaces import ActionType, ObservationType
         from kinetix.util.saving import load_from_json_file
-        state, fixed, params = load_from_json_file(name)
+        if self.files:
+            path = (self.files / f"{name}.json").resolve()
+            state, fixed, params = load_from_json_file(str(path))
+            g = json.loads(path.read_text())["env_state"]["gravity"]  # Kinetix's loader ignores it and always uses 9.81
+            state = state.replace(gravity=jnp.array([g["0"], g["1"]]))
+        else:
+            state, fixed, params = load_from_json_file(name)
         assert params.max_timesteps == LIMIT
         if self.normal_density:  # not the authored level. Shows what the saved density does
             def normal(body, density):
@@ -166,6 +172,27 @@ def programs(sim, group, n, hold, climb=False):
     return search, replay
 
 
+def single(sim, group):
+    """One game played from its start. reference/replay_wins.py tests stored commands with the same program."""
+    step = sim.stepper(group)
+
+    @jax.jit
+    def play(state, commands, data):
+        def body(c, action):
+            s, live = c
+            t, done, won = step(s, action[None], data)
+            return (pick(live, t, s), live & ~done), (live & done, live & won)
+        return jax.lax.scan(body, (state, jnp.ones(1, bool)), commands)[1]
+
+    def wins(data, commands):  # does the game end in its goal exactly at the last command? and when does it end?
+        full = np.zeros((LIMIT, 6), np.float32)
+        full[:len(commands)] = commands
+        done, won = map(np.asarray, play(sim.start(data, 1), jnp.asarray(full), data))
+        end = int(done.argmax()) + 1 if done.any() else LIMIT
+        return bool(won.any()) and end == len(commands), end
+    return wins
+
+
 def main():
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("simulator", choices=("kinetix", "nabla"))
@@ -179,12 +206,15 @@ def main():
     p.add_argument("--seed", type=int, default=0)
     p.add_argument("--cached-only", action="store_true", help="nabla: fail for levels whose engine code is not in the cache")
     p.add_argument("--normal-density", action="store_true", help="diagnosis only: edit the level so that every body has density 1")
+    p.add_argument("--files", type=Path, help="kinetix: read s/, m/ and l/ from this folder, with their saved gravity, "
+                   "e.g. worlds/ of Kinetix v0.1.0, the first public version")
     a = p.parse_args()
+    assert a.simulator == "kinetix" or not (a.files or a.normal_density)
     from scripts.kinetix_matrix_policy import schedules
-    begin, made, sim, n = time.monotonic(), {}, Original(a.normal_density) if a.simulator == "kinetix" else Nabla(a.cached_only), a.particles
+    begin, made, sim, n = time.monotonic(), {}, Original(a.normal_density, a.files) if a.simulator == "kinetix" else Nabla(a.cached_only), a.particles
     a.out.mkdir(parents=True, exist_ok=True)
     for name in a.levels:
-        t, row = time.monotonic(), dict(level=name, simulator=a.simulator, edited=a.normal_density, won=False, tries=0, closest=float("inf"))
+        t, row = time.monotonic(), dict(level=name, simulator=a.simulator, edited=a.normal_density, files=str(a.files or ""), won=False, tries=0, closest=float("inf"))
         if t - begin > a.seconds:
             break
         path = a.out / name.replace("/", "-")
@@ -227,8 +257,14 @@ def main():
                 if found:
                     event, steps, xy = outcomes(np.stack(found))
                     row["replayed"] = f"{int((event == 1).sum())} of {len(found)}"
-                    if (event == 1).any():
-                        best = int(np.where(event == 1, steps, LIMIT + 1).argmin())
+                    good = [k for k in np.argsort(steps, kind="stable") if event[k] == 1]
+                    if a.simulator == "kinetix":  # contacts amplify rounding, so a win can depend on the batch size. Keep one that does not
+                        if (group, 0) not in made:
+                            made[group, 0] = single(sim, group)
+                        good = [k for k in good[:40] if made[group, 0](data, found[k][:steps[k]])[0]]
+                        row["alone"] = len(good)
+                    if good:
+                        best = int(good[0])
                         row.update(won=True, decisions=int(steps[best]), commands=found[best][:steps[best]].tolist(),
                                    path=np.round(xy[best][:steps[best]][:, np.asarray(sim.look(start, data)[3][0])], 3).tolist())
                         break
