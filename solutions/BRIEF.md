@@ -17,6 +17,7 @@ The second takes seconds, the third under a minute for small levels and two or t
   case truly cannot be won or the level is chaotic, and say why in a comment.
 - Think it through like a control problem: what must touch what, which input moves it, which feedback keeps it on course. Physical reasons beat tuned numbers.
 - Only `numpy` and `math`. React to `q` and `v`. No recorded command lists, no file access, no search for lucky commands. Trying a few values of a parameter is fine.
+- Check these rules before you report: `PYTHONPATH=. .venv/bin/python -m pytest -q tests/test_solutions.py -k only_reacts`
 - Change nothing except your own file. Do not edit the levels, `run.py` or the tests, and do not read the commands in `docs/level-check.json`. If the harness or a level looks wrong, report it.
 - If it does not work after an honest effort, say so and leave the best attempt out of the repository. A failure does not show that the level is impossible. State what blocks it.
 - Do not commit. Several people work in this folder at the same time on four shared cores, so run one game at a time.

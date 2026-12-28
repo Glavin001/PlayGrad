@@ -3,7 +3,6 @@ To shoot, the flipper drops a little, the ball rolls out along it, and at the ri
 The big ball blocks the way from the left flipper to the goal, so a soft swing passes the ball over the gap, below the big ball, to the right flipper.
 The goal is above the right flipper, and a swing at full power sends the ball up into it. A ball that comes down on a flipper again is caught and played again."""
 import math
-from types import SimpleNamespace
 
 import numpy as np
 
@@ -21,7 +20,6 @@ LEFT, RIGHT, GREEN = 4, 6, 15
 def act(t, q, v, level, memory, p):
     u, ball = np.zeros(6), q[GREEN, :2]
     for flipper, side, shot in ((LEFT, 1, p.passing), (RIGHT, -1, p.shooting)):  # side: x direction from the hinge to the tip
-        shot = SimpleNamespace(**shot)
         joint = next(j for j in level.joints if j.a == flipper)
         motor = next(m for m in level.motors if m.a == flipper)
         angle, axis = side * q[flipper, 2], side * np.array([math.cos(q[flipper, 2]), math.sin(q[flipper, 2])])
@@ -32,10 +30,10 @@ def act(t, q, v, level, memory, p):
             state = "wait"
         elif state == "wait" and along < p.near and np.hypot(*v[GREEN, :2]) < p.rest:
             state = "roll"
-        elif state == "roll" and along > shot.hit:
+        elif state == "roll" and along > shot["hit"]:
             state = "hit"
         memory[flipper] = state
-        target = dict(wait=p.wait, roll=shot.out, hit=shot.stop)[state]
-        power = shot.swing if state == "hit" else 1
+        target = dict(wait=p.wait, roll=shot["out"], hit=shot["stop"])[state]
+        power = shot["swing"] if state == "hit" else 1
         u[motor.input] = -side * np.clip(p.gain * (target - angle), -1, power)
     return u
