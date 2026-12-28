@@ -494,6 +494,8 @@ Question: how much training does each combination need before it wins the origin
 - Three seeds show large differences only. Prefixes of long schedules say nothing about final performance after the full schedule.
 - Path A of the roadmap, NablaPO on DeepMind Control or Brax, uses other games and is not in this table.
 - Expected cost about 2 USD. One pilot runs first.
+- After the pilots, before any comparison was computed: training and scoring moved to separate containers, because the Jax2D pilot's scoring hit the
+  ten-minute limit. The runs, their lengths and the measures did not change.
 
 ## Spend ledger
 

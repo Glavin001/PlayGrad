@@ -46,6 +46,14 @@ def worker(commit, scene, jobs, updates, deadline):
         print(python, r.stdout.strip(), r.stderr[-1500:] if r.returncode else "", flush=True)
         if r.returncode:
             return [dict(name=python, error=r.stderr[-1500:])]
+    if jobs[0][0] == "ppo-score":  # ["ppo-score", RUN, ...]: one compilation for every run of a scene
+        try:
+            r = call("kinetix", "-m", "reference.ppo_score", *jobs[0][1:], "--scene", scene, "--batch", "32", path="/work:/work/upstream/Kinetix")
+            print(r.stdout[-3000:], r.stderr[-1500:] if r.returncode else "", flush=True)
+        except subprocess.TimeoutExpired as e:  # finished runs are saved
+            print("deadline", (e.stdout or b"")[-3000:], flush=True)
+        volume.commit()
+        return
     if jobs[0][0] == "starts":  # ["starts", OUTPUT, RUN, ...]: evaluation only
         out, *runs = jobs[0][1:]
         Path(out).parent.mkdir(parents=True, exist_ok=True)
@@ -58,16 +66,13 @@ def worker(commit, scene, jobs, updates, deadline):
     for kind, seed, n in ppo:
         name = "-".join([scene.split("/")[1], kind, f"s{seed}"])
         out, t = f"/vol/{commit[:8]}/{name}", time.monotonic()
-        left = deadline - 150 - (t - start)  # keep time to score
+        left = deadline - 30 - (t - start)
         python, path = ("kinetix", "/work:/work/upstream/Kinetix") if kind == "ppo-jax2d" else ("playgrad", "/work")
         row = dict(name=name)
         try:
             r = call(python, "-m", "reference.ppo_study", kind[4:], scene, out, "--seed", str(seed), "--updates", str(n),
-                     "--seconds", str(left - 15), path=path, reserve=130)
+                     "--seconds", str(left - 15), path=path, reserve=15)
             row.update(train=r.returncode, train_s=time.monotonic() - t, tail=(r.stdout if not r.returncode else r.stderr)[-1500:])
-            if not r.returncode:
-                r = call("kinetix", "-m", "reference.ppo_score", out, "--scene", scene, path="/work:/work/upstream/Kinetix")
-                row.update(score=r.returncode, scored=(r.stdout if not r.returncode else r.stderr)[-1500:])
         except subprocess.TimeoutExpired:
             row["error"] = "deadline"
         rows.append(row)
