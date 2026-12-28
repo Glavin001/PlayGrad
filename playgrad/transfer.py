@@ -12,6 +12,7 @@ from nablapo.tasks.bench.config import BenchConfig
 from nablapo.tasks.bench.task import BenchTask
 
 from playgrad.engine import Engine
+from playgrad.inputs import guard
 from playgrad.levels import Level
 from playgrad.official_bridge_task import CanonicalEnv, Plant
 from scripts.official_nabla import CONFIG, ROOT, recipe, require
@@ -56,7 +57,8 @@ class EngineTask(BenchTask):
         record = dict(physics=dict(backend="engine", engine=info["engine"], version=nablaengine.__version__,
                                    key=info["key"], built=info["built"]),
                       env=self.cfg.env, obs_dim=env.obs_dim, action_dim=env.nu,
-                      observation="symbolic_flat", actions="continuous", live_state=True)
+                      observation="symbolic_flat", actions="continuous", live_state=True,
+                      inputs=guard(env, self.cfg.env))
         return Built(env, SamplerSpace("env", 0), record, tuple(ctx["batch_sizes"]))
 
 

@@ -428,6 +428,18 @@ DMC Cartpole, Cheetah, Hopper and Walker 0.002 to 0.003. Kinetix Cartpole, Hoppe
 `norm_eps = 1e-5`. Training was unharmed at the first level and harmed at the second. Nothing between them was tested, so there is
 no measured threshold. The ratio warns of exposure and does not rank damage: HalfCheetah has a higher ratio than Hopper and suffers less.
 
+## The check now runs before every training run
+
+`playgrad/inputs.py` runs when `playgrad/transfer.py` builds a task, and saves its result in the run record under `task.inputs`. It moves
+the saved start state at random, finds the inputs that never change, and compares their rounding error with the signal. It
+warns above 0.01 if the learner in use really rounds its copies. It needs no physics step and gives the
+same error as recorded play on Cartpole (46.7) and HalfCheetah (43.6). `strict=True` raises an error instead. We use a warning for now, because
+the original learner is still our labelled baseline. The older training paths outside `playgrad/transfer.py` are not covered.
+
+**All 74 authored levels are exposed.** `reference/input_levels.py`, original Kinetix, eight random episodes of up to 128 decisions per level.
+The error is 4.8 to 27 times the signal, median 11. Hopper, Walker and HalfCheetah are among the six least exposed. Cartpole is 19th. This is exposure when training on one level,
+not proof of harm: only four levels were trained. Short random play can miss inputs that change later. Table: [input-exposure.csv](input-exposure.csv).
+
 ## Spend ledger
 
 | Date | Item | USD |
