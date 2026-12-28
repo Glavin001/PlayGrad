@@ -63,11 +63,13 @@ Look at it. This writes a page for the browser, from the program alone:
 bg.draw(MakeTool, "tool.html")    # or: python -m behaviorgrad draw workshop
 ```
 
-| Program | The page shows |
-|---|---|
-| A game | Every option at every moment: best, what it costs, or that it loses. How strong the signal is far from the win |
-| Continuous control | Steps to win as a map, which way to push when looking ahead, and which way the plain slope would push |
-| A rule | The result and its slope along every input, with kinks and jumps at their exact place |
+| Program | The page shows first | Below it |
+|---|---|---|
+| Continuous control | Three signals as 3D landscapes, with 80 students released on each: reward for winning only, the plain slope, and looking ahead | Flat maps with exact values: steps to win, which way to push |
+| A game | Every way to win. A slider goes from random play to following the signal, a switch from all best moves to one demonstration | Every option at every moment, how strong the signal is far from the win |
+| A rule | The result over two inputs, coloured by what decides it | Result and slope along every input, with kinks and jumps at their exact place |
+
+Two continuous quantities are needed for the landscapes, and at most 400 states for the ways to win.
 
 A plain `goal(s)` in the game is enough when there are no stages. `lost(s)`, `see(s)` (what the student sees), `coach(s)` (a controller you already have), `setup(s)` (first values that depend on each other) and `limit` are optional.
 
