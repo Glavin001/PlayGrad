@@ -9,3 +9,5 @@ WORKDIR /work
 RUN python3.12 -m venv /opt/playgrad && /opt/uv/bin/uv pip install --python /opt/playgrad/bin/python --no-cache --require-hashes -r locks/cuda-linux-x86_64.txt && /opt/uv/bin/uv pip install --python /opt/playgrad/bin/python --no-cache --no-deps ./upstream/NablaPO nablaengine==1.0.5
 RUN python3.12 -m venv /opt/kinetix && /opt/uv/bin/uv pip install --python /opt/kinetix/bin/python --no-cache --require-hashes -r locks/kinetix-linux-x86_64.txt && /opt/uv/bin/uv pip install --python /opt/kinetix/bin/python --no-cache "jax[cuda12]==0.9.0"
 ENV PYTHONPATH=/work
+# Modal looks for `python` on the PATH.
+RUN ln -s /usr/bin/python3.12 /usr/local/bin/python

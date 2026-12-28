@@ -11,7 +11,7 @@ import time
 
 import modal
 
-IMAGE = "im-EZ4IJsl7hUxArnGtg9N46X"  # Dockerfile.modal at 196f408
+IMAGE = "im-03FMDmiIgscfEllz3oF1Zr"  # Dockerfile.modal at 196f408
 RATE = (.74 + 4 * .0473 + 16 * .008) / 3600  # L4, 4 cores, 16 GiB. `modal billing rates`, 2026-12-28
 BUDGET = 20.0  # authorized by the owner on 2026-12-28, counted from that point
 
@@ -20,7 +20,7 @@ volume = modal.Volume.from_name("playgrad-stability")
 
 
 @app.function(image=modal.Image.from_id(IMAGE), gpu="L4", cpu=4, memory=16384, timeout=3600, retries=0,
-              volumes={"/vol": volume}, restrict_modal_access=True, serialized=True)
+              volumes={"/vol": volume}, restrict_modal_access=True)
 def worker(commit, scene, jobs, updates, deadline):
     start, rows = time.monotonic(), []
     env = {**os.environ, "DK_CACHE_DIR": "/vol/cache/engine", "NABLAPO_JAX_CACHE": "/vol/cache/jax"}
