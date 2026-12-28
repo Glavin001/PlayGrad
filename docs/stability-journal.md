@@ -790,7 +790,7 @@ first moves away from the goal ("away", in units of an arena 5 wide). Numbers: [
   No expectation for `l/h6_lorry`.
 - Cost: at most 0.97 USD for round one, about 0.6 expected, plus at most 0.10 to compile four engines on CPU. Every container stops within ten minutes.
 
-### Round one, seed 1: Walker won, the four others never
+### Round one: Walker won, the four others never
 
 Original Kinetix, 20M decisions. Each run has 244 saved policies, Walker 237 because its training was cut at 19.3M by the time limit.
 
@@ -806,6 +806,8 @@ Original Kinetix, 20M decisions. Each run has 244 saved policies, Walker 237 bec
 - **The reward does not make the detour a bad deal, it only hides it.** It pays 0.1 per unit of distance and 1 for the goal, so the detour of Car-Ramp costs 0.04 and winning earns more than 1. No saved policy wins
   in any test attempt, noisy ones included, so the learner probably never saw the goal reward. Its window is 8 decisions; the hand-written run-up and jump take 73 to 75.
   Hypothesis, not tested: this is a failure to find the win, not to learn it.
+- **Walker easy, all seeds:** sustained wins at 1.9M, 1.3M and 1.0M decisions, median 1.3M, at the first winning save each time. Every one of the last 20 saves wins, and the goal is reached in
+  70 to 75 decisions. The paper's PPO reaches at most 12% in 100M. With `l/mjc_walker` and `l/mjc_hopper`, that makes three walking and hopping levels that its PPO fails and NablaPO wins with nine of nine seeds.
 - Round two is not run. Three of its four levels have detours as large or larger, so it would mostly spend money on the same answer.
 
 ## Spend ledger
@@ -821,8 +823,9 @@ Original Kinetix, 20M decisions. Each run has 244 saved policies, Walker 237 bec
 | 2026-12-28 | PPO comparison, 12 PPO runs, two speed runs, scoring | about 2.3 |
 | 2026-12-28 | Walker and Hopper, 12 PPO runs and one repeat, two speed runs, scoring | about 2.0 |
 | 2026-12-28 | Action-noise test, five scoring containers | about 0.6 |
+| 2026-12-28 | The levels where PPO does worst: seven training runs and four engines compiled | about 1.4 |
 | 2026-12-28 | Level check: searches, panel in two simulators, compilation | about 3.4 |
-| | **Total since the authorization, from the metered change in the workspace** | **about 18.4 of 20** |
+| | **Total since the authorization, from the metered change in the workspace** | **about 19.6 of 20** |
 
 The owner authorized 20 USD of further Modal spend on 2026-12-28, counted from the image build row.
 Ten containers launched before the ten-minute limit was known ran up to 20 minutes. Every later one stayed under ten.
