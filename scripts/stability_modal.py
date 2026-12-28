@@ -33,8 +33,8 @@ def worker(commit, scene, jobs, updates, deadline):
         root = Path(f"/opt/{python}/lib/python3.12/site-packages/nvidia")
         return ":".join([*(str(p) for p in sorted(root.glob("*/lib"))), *filter(None, env.get("LD_LIBRARY_PATH", "").split(":"))])
 
-    def call(python, *args, path="/work"):
-        left = max(1, deadline - (time.monotonic() - start))
+    def call(python, *args, path="/work", reserve=0):
+        left = max(1, deadline - reserve - (time.monotonic() - start))
         return subprocess.run([f"/opt/{python}/bin/python", *args], cwd="/work", env={**env, "PYTHONPATH": path, "LD_LIBRARY_PATH": libraries(python)},
                               timeout=left, capture_output=True, text=True)
 
@@ -51,21 +51,22 @@ def worker(commit, scene, jobs, updates, deadline):
         t = time.monotonic()
         try:
             r = call("playgrad", "-m", "playgrad.stability.run", arm, scene, out, "--seed", str(seed),
-                     "--updates", str(updates), *flags)
+                     "--updates", str(updates), *flags, reserve=240)
             row.update(train=r.returncode, train_s=time.monotonic() - t)
             if r.returncode:
                 row["error"] = r.stderr[-3000:]
-            elif "--plain" not in flags:
-                t = time.monotonic()
-                r = call("kinetix", "-m", "reference.stability_score", out, "--scene", scene, path="/work:/work/upstream/Kinetix")
-                row.update(score=r.returncode, score_s=time.monotonic() - t, tail=(r.stdout + r.stderr[-1500:])[-1500:])
         except subprocess.TimeoutExpired:
             row["error"] = "deadline"
         rows.append(row)
         volume.commit()
         print(json.dumps(row), flush=True)
-        if row.get("train") or row.get("score"):
+        if row.get("train"):
             break  # a broken job will not improve on the next seed
+    runs = [f"/vol/{commit[:8]}/{r['name']}" for r in rows if "plain" not in r["name"]]
+    r = call("kinetix", "-m", "reference.stability_score", *runs, "--scene", scene, path="/work:/work/upstream/Kinetix")
+    rows.append(dict(name="kinetix", score=r.returncode, tail=(r.stdout + (r.stderr[-1500:] if r.returncode else ""))[-1500:]))
+    volume.commit()
+    print(json.dumps(rows[-1]), flush=True)
     return rows
 
 

@@ -78,6 +78,23 @@ win is undefined for runs that never win. Per run, for the EMA actor's noiseless
 2. whether any checkpoint does, and the fraction of later checkpoints that still do,
 3. fraction that end in the hazard over the last half of training.
 
+## 2026-12-28. First lead: full-precision observations in the regression, one seed
+
+`fp32-targets` seed 0 was cut by the time limit at update 4,520 of 4,880. In NablaEngine its EMA actor wins the
+canonical episode at most checkpoints after about update 440. `upstream` seed 0 wins at none. Raw actions of the
+`upstream` run saturate (about 80% of samples late in training). Those of `fp32-targets` do not (1 to 2%).
+This is one seed, the `fp32-targets` actors are not yet scored in original Kinetix, and retention is not perfect.
+Among the committed scripts, `scripts/precision_audit.py` compares gradient precision and
+`reports/dense/saturation/check.py` reproduces the rounded regression input. None isolates this rounding.
+
+## Protocol of the Cartpole study, fixed before launch
+
+- `upstream` and `fp32-targets`: seeds 0 to 5. The other six arms: seeds 0 to 2. All 4,880 updates, observed.
+- Seed 0 of `fp32-targets` suggested the hypothesis. Its test uses seeds 1 to 5 only, paired by seed with `upstream`.
+- Primary measure as amended above: fraction of saved EMA checkpoints whose noiseless episode reaches the goal in
+  original Kinetix. Three seeds per arm can only screen. They cannot establish a small effect.
+- `upstream` seed 0 is repeated in another container to check that runs reproduce between machines.
+
 ## Spend ledger
 
 | Date | Item | USD |
@@ -85,5 +102,6 @@ win is undefined for runs that never win. Per run, for the EMA actor's noiseless
 | before 2026-12-28 | Prior PlayGrad work, estimate from handoff, unreconciled | 8.10 |
 | 2026-12-28 | Modal image build, CPU | about 0.01 |
 | 2026-12-28 | Pilot attempt 1, no GPU visible to JAX, nothing trained, 90 s | about 0.03 |
+| 2026-12-28 | Pilot attempt 2, one L4 for 16.6 min | about 0.31 |
 
 The owner authorized 20 USD of further Modal spend on 2026-12-28, counted from the image build row.

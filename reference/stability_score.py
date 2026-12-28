@@ -57,8 +57,7 @@ def make(scene, noise, copies):
     return jax.jit(jax.vmap(lambda p, k: rows(p, sig, jax.random.split(k, copies)), (0, None)))
 
 
-def score(run, scene, noise=.05, copies=17, batch=32, pattern="dense/*.npz"):
-    fn = make(scene, noise, copies)
+def score(run, scene, fn, noise=.05, copies=17, batch=32, pattern="dense/*.npz"):
     out = {}
     paths = sorted(Path(run).glob(pattern))
     for name in ("actor", "live"):
@@ -80,7 +79,8 @@ if __name__ == "__main__":
     p.add_argument("runs", nargs="+", type=Path)
     p.add_argument("--scene", required=True)
     a = p.parse_args()
+    fn = make(a.scene, .05, 17)  # one compilation for every run
     for run in a.runs:
-        result = score(run, a.scene)
+        result = score(run, a.scene, fn)
         (run / "kinetix.json").write_text(json.dumps(result))
         print(run.name, "ema goals", sum(r["event"] == 1 for r in result["ema"]), "of", len(result["ema"]), flush=True)

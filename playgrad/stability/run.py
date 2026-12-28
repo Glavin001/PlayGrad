@@ -45,12 +45,13 @@ def main(argv=None, extra=()):
     done = trainer.run()
     if not a.plain:
         trainer.observer.flush()
+    final = a.out / f"ckpt/actor_{done:06d}.npz"  # missing after divergence
     report = dict(arm=a.arm, question=arms.ARMS[a.arm].question, scene=a.scene, seed=a.seed, updates=done,
                   observed=not a.plain, config_changes=json.loads(json.dumps(changed)),
                   patched={m: hashlib.sha256(t.encode()).hexdigest() for m, t in patched.items()},
                   completed=(a.out / "DONE").exists(), transitions_per_update=result.config.learner.num_envs
                   * result.config.learner.window.horizon, train_seconds=time.monotonic() - start,
-                  final_actor=sha(a.out / f"ckpt/actor_{done:06d}.npz"))
+                  final_actor=sha(final) if final.exists() else None)
     write(a.out / "arm.json", report)
     print(json.dumps(report), flush=True)
 
