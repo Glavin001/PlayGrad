@@ -165,6 +165,32 @@ All three scenes passed the 5% screen on seed 0. `upstream` and `fp32-targets`, 
 Hopper. 4,880 updates, so that each run fits the owner's ten-minute limit on a job. Same primary measure. Seed 0 is
 reported apart, because it chose the scenes. Three pairs per scene show direction and size, not significance.
 
+## 2026-12-28. Short against complete returns, Cartpole part of the planned analysis
+
+This is step 1 of [GOAL.md](../GOAL.md) for the one job whose recordings are in this checkout, `transfer-cartpole-001`.
+Walker, HalfCheetah and Hopper need their `feedback/` and `official/results/` folders. No simulator or GPU was used.
+`scripts/paired_returns.py` pairs by update and actor hash and checks that the rewards add up to the recorded score.
+
+- **The first eight rewards say almost nothing.** At reset the eight-decision discounted return of all 22 saves lies
+  between -0.005 and +0.003. Complete returns run from -0.85 to +0.73.
+- **They rank the loss wrongly in original Kinetix.** From update 1,220 (goal) to 2,440 (hazard) the short return rises
+  from -0.00005 to +0.00067 while the complete return falls from +0.68 to -0.65. In NablaEngine both fall.
+- Over the 19 pairs of losing saves the two rankings agree in 9 and disagree in 4 (NablaEngine), and agree in 8 and
+  disagree in 7 (Kinetix). The rest tie on the short return.
+- So near the reset the learner's signal about winning comes from the critic's bootstrap. This matches `no-critic`,
+  which never wins. A ranking disagreement does not explain the sign of a policy update.
+
+## Where the new plan and this study meet
+
+| GOAL.md | State |
+|---|---|
+| 1. Explain losses with existing evidence | Cartpole done above. Three games wait for recordings |
+| 2. Capture the missing updates without changing training | Done. Observed and plain runs are bit-identical, with a save every 20 updates |
+| 2. Keep the released recipe fixed | Every arm changes one thing. `fp32-targets` changes storage precision only |
+| 3. Independent seeds on the four priority games | Cartpole done with six. The others are running with seeds 1 to 3 |
+| 3. A learned Hopper win on its training engine | Seen on seed 0 with `fp32-targets`. `upstream` never wins |
+| 3. Untouched starts | Not started. Every result here uses the one authored reset |
+
 ## Spend ledger
 
 | Date | Item | USD |

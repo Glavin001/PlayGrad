@@ -1,5 +1,16 @@
 # Missing uncommitted files
 
+## Still wanted
+
+`transfer-cartpole-001` and the research documents have arrived. The planned return analysis in
+[retention.md](research/retention.md#next-analysis) still needs, for `transfer-walker-001`, `transfer-halfcheetah-001`
+and `transfer-hopper-001`:
+
+- `reports/modal/<job>/feedback/`
+- `reports/official/results/<job>/`
+
+Everything below is the original list. It is optional.
+
 ## Fetch these first
 
 None of these block the stability study. `.gitignore` excludes them, so a fresh clone does not have them. Paths are
