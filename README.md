@@ -2,7 +2,11 @@
 
 PlayGrad is a research environment for training game agents with differentiable physics. The central experiment trains a policy with NablaEngine and NablaPO, freezes the network and observation statistics, then runs it in the original Kinetix game with Jax2D. Each simulator supplies its own observations at every decision.
 
-This repository contains source code, tests, dependency specifications and license notices. Checkpoints, experiment logs, credentials, recorded episodes, generated fixtures and training dashboards are excluded. Some analysis scripts and tests require separately generated results.
+**Continuing the research?** Start with the [goals and prioritized checklist](GOAL.md). The next analysis compares short and complete returns around [seven cases where a winning policy stopped winning](docs/research/retention.md). Existing runs already distinguish losses during training from failures to transfer.
+
+Read the [independent benchmark results](docs/research/baselines.md), [paired simulator comparisons](docs/research/transfer.md), [earlier critic investigations](CRITIC_PLAN.md) and [simulation and gradient checks](docs/research/engineering.md) before repeating experiments.
+
+This repository contains source code, tests, research summaries, dependency specifications and license notices. Checkpoints, experiment logs, credentials, recorded episodes, generated fixtures and training dashboards are excluded. Some analysis scripts and tests require separately generated results.
 
 ## Start in a Linux container
 
