@@ -1,0 +1,31 @@
+services:
+  dev:
+    build:
+      context: .
+      dockerfile: Dockerfile.cpu
+    init: true
+    shm_size: 2gb
+    cpus: 6
+    mem_limit: 12g
+    environment:
+      JAX_PLATFORMS: cpu
+      JAX_COMPILATION_CACHE_DIR: /cache/jax
+      UV_CACHE_DIR: /cache/uv
+      UV_LINK_MODE: copy
+      PLAYWRIGHT_BROWSERS_PATH: /cache/browsers
+      WANDB_MODE: offline
+      SDL_VIDEODRIVER: dummy
+      OPENBLAS_NUM_THREADS: 1
+    volumes:
+      - .:/work
+      - core:/work/.venv
+      - kinetix:/work/.venv-kinetix
+      - player:/work/.venv-player
+      - cache:/cache
+    ports:
+      - "127.0.0.1:8080:8080"
+volumes:
+  core:
+  kinetix:
+  player:
+  cache:

@@ -1,0 +1,10 @@
+services:
+  dev:
+    cpus: 2
+    mem_limit: 5g
+    volumes:
+      - paper:/paper
+    environment:
+      PYTHONPATH: /work/upstream/Kinetix-paper:/work/upstream/jaxued-paper/src
+volumes:
+  paper:

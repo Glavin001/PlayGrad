@@ -1,0 +1,16 @@
+# H4 matched development control. The ∇PO pilot uses the same fixed action noise.
+num_envs = 32
+horizon = 4
+updates = 64
+resume_at = 32
+epochs = 4
+minibatches = 4
+gamma = 0.99
+lam = 0.95
+clip = 0.2
+lr = 0.0003
+grad_clip = 1.0
+value_coef = 0.5
+sigma = 0.09
+learn_sigma = false
+entropy_coef = 0.0

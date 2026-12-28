@@ -1,0 +1,4 @@
+PyYAML>=6
+jsonschema>=4
+Pillow>=10
+playwright>=1.45

@@ -1,0 +1,317 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>PlayGrad · Exploratory checkpoints</title>
+<style>
+*{box-sizing:border-box}
+:root{--ink:#17283b;--muted:#506780;--line:#d8e1e9;--paper:#fff;--accent:#007668}
+body{margin:0;background:#f2f5f8;color:var(--ink);font:14px/1.46 -apple-system,BlinkMacSystemFont,Arial,'Liberation Sans',sans-serif;font-variant-numeric:tabular-nums}
+main,.bar{max-width:1360px;margin:auto;padding:0 clamp(14px,3.6vw,58px)}
+header{background:#14293d;color:white}
+.bar,.row,.controls,nav,.tools{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.bar{min-height:62px;gap:14px}
+.logo{display:flex;align-items:center;gap:8px;font-weight:720;font-size:19px;letter-spacing:-.6px}
+.sub{border-left:1px solid #53677a;padding-left:14px;color:#d5e0ec}
+.private{margin-left:auto;color:#b2c6d6;font-size:12px}
+main{padding-bottom:40px}
+nav{padding:18px 0;gap:5px}
+button,select{cursor:pointer;font:inherit;font-weight:560;color:inherit;padding:7px 13px;border:1px solid var(--line);background:white;border-radius:8px;min-height:38px}
+button:hover:not(:disabled):not([aria-pressed=true]),select:hover{border-color:#95a7b9;background:#edf3f7}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid #3773de;outline-offset:2px}
+button:disabled{cursor:default;opacity:.52}
+nav button{background:transparent;border-color:transparent}
+nav button[aria-pressed=true],.seg button[aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:white}
+.eyebrow,th{font-size:11px;letter-spacing:1.15px;text-transform:uppercase;font-weight:700;color:var(--muted)}
+.sep{padding-left:20px;margin-left:12px;border-left:1px solid #bbc9d6}
+h1,h2,p{margin:0}
+h1{font-size:clamp(26px,3vw,36px);line-height:1.1;letter-spacing:-1.2px;font-weight:720}
+h2{font-size:18px;letter-spacing:-.35px}
+p,.muted{color:var(--muted)}
+.row,.tools{justify-content:space-between}
+.heading{margin:8px 0 20px}
+.heading p{margin-top:8px}
+#count{font-weight:620;border:1px solid #beccd8;border-radius:18px;padding:6px 12px;color:#435b73;font-size:13px}
+.layout{display:grid;grid-template-columns:minmax(0,1fr) 296px;gap:14px}
+.card{background:white;border:1px solid var(--line);box-shadow:0 2px 5px #12284305;border-radius:14px;min-width:0}
+.chart{padding:18px 20px 14px}
+.controls{gap:7px;margin:14px 0 8px}
+.controls button,.seg button{font-size:13px;min-height:34px;padding:6px 10px}
+.controls button[aria-pressed=false]{opacity:.66;text-decoration:line-through}
+.controls button[aria-pressed=true]{background:color-mix(in srgb,var(--c) 7%,white);color:var(--c);border-color:color-mix(in srgb,var(--c) 38%,white)}
+.dot{background:var(--c);display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:7px;vertical-align:1px}
+.seg{display:flex;flex-wrap:wrap;gap:3px}
+.seg button{border-color:transparent}
+label{color:var(--muted);font-size:13px}
+select{color:var(--ink);margin-left:4px;max-width:100%}
+#plot{display:block;width:100%;height:clamp(272px,32vh,365px);touch-action:pan-y;cursor:crosshair;overflow:visible}
+#plot text{font:12px Arial,'Liberation Sans',sans-serif;fill:#556980}
+#plot .target{fill:#84601b;font-size:11px;font-weight:600}
+#plot .cursor{fill:white;font-weight:620}
+#area{position:relative}
+#empty{position:absolute;inset:0;background:#f6f9fb;border-radius:10px;display:grid;place-content:center;padding:18px;text-align:center;color:var(--muted)}
+#empty strong{display:block;color:var(--ink);margin-bottom:6px}
+#empty[hidden],[hidden]{display:none!important}
+.readout{padding:19px 20px;display:flex;flex-direction:column;gap:14px}
+.readout select{width:100%;margin:6px 0 0}
+.big{display:flex;align-items:baseline;gap:6px;font-size:16px;color:var(--muted)}
+.big b{font-size:44px;color:var(--accent);letter-spacing:-2px;line-height:1.16}
+#position{font-size:13px;color:var(--muted);margin-top:4px}
+.twins{display:grid;grid-template-columns:1fr 1fr;gap:9px}
+.twins button{font-size:12px;text-align:left;padding:8px 10px}
+.twins b{font-size:19px;display:block}
+.twins small{white-space:nowrap;display:block;font-size:12px;color:var(--muted)}
+.stats{display:grid;grid-template-columns:1fr auto;gap:7px 10px;border-top:1px solid var(--line);padding-top:13px;font-size:13px;color:var(--muted)}
+.stats b{color:var(--ink);text-align:right}
+.scrub{display:flex;align-items:center;gap:9px}
+.scrub button{height:36px;min-width:36px;padding:2px 10px;font-size:20px;line-height:1}
+input[type=range]{flex:1;min-width:50px;accent-color:var(--accent);cursor:pointer;min-height:29px}
+#hint{font-size:12px;margin-top:8px}
+.table{margin:14px 0;overflow:hidden}
+.table .tools{padding:16px 20px 12px}
+.wrap{overflow:auto}
+table{border-collapse:collapse;white-space:nowrap;width:100%;font-size:13px}
+th,td{text-align:right;padding:11px 16px;border-top:1px solid #e5ebf1}
+th{background:#f7f9fb;letter-spacing:.45px}
+td:first-child,th:first-child{text-align:left;position:sticky;left:0;background:white;z-index:1}
+th:first-child{background:#f7f9fb}
+td button{border:0;background:none;padding:3px 0;min-height:24px;text-align:left}
+tbody tr.active td{background:#edf5f9;font-weight:650}
+tbody tr.active td:first-child{box-shadow:inset 3px 0 var(--c)}
+tr[data-id]{cursor:pointer}
+tr[data-id]:hover td{background:#f2f6fa}
+td .dash{font-size:11px;display:inline-block;width:19px;border-top:2px var(--style,solid) var(--c);margin-right:8px;vertical-align:4px}
+td.wait{color:var(--muted);text-align:left}
+#notes{font-size:13px;max-width:105ch;line-height:1.6}
+#notes p+p{margin-top:5px}
+@media(max-width:920px){.layout{grid-template-columns:minmax(0,1fr)}.readout{display:grid;grid-template-columns:1fr 1fr;align-items:center}.stats{border:0;padding:0}.readout{gap:10px 20px}}
+@media(max-width:620px){.bar{gap:8px;min-height:52px}.sub{font-size:12px;padding-left:10px}.private{display:none}nav{gap:3px;padding:12px 0}nav button{padding:4px 8px;min-height:34px;font-size:13px}.sep{font-size:10px;margin:0;padding:0 3px;border:0}.heading{margin:8px 0 12px}.heading p{font-size:13px}.chart,.readout{padding:12px}.seg button,.controls button{font-size:12px;padding:5px 7px}.controls{margin:9px 0}.tools{gap:6px}.readout{gap:10px;grid-template-columns:1fr 1fr}.readout label,.twins,.stats{grid-column:1/-1}.stats{border-top:1px solid var(--line);padding-top:10px}.big b{font-size:34px}#position{grid-column:1/-1}#plot{height:242px}#count{font-size:12px;padding:4px 9px}th,td{padding:10px}.table .tools{padding:14px}.twins button{min-height:56px}.twins b{display:inline;margin-left:6px}.readout>div:has(.big){grid-column:1/-1}.big{display:inline-flex}.scrub{gap:5px}.controls select{max-width:110px}}
+</style>
+</head>
+<body>
+<header><div class="bar"><span class="logo"><svg width="28" height="26" viewBox="0 0 28 26" aria-hidden="true"><path d="M2 21L10 6L17 18L25 4" fill="none" stroke="#64dac8" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"/><circle cx="25" cy="4" r="3" fill="#fff"/></svg>PlayGrad</span><span class="sub">Exploratory checkpoints</span><span class="private">Historical development runs</span></div></header>
+<main>
+<p style="margin:14px 0 0;color:#43576a;font-size:13px"><b>Exploratory training.</b> These PlayGrad pilots use custom tasks or reduced budgets. Peak scores reuse development starts. The published papers used different protocols.</p>
+<nav aria-label="Task or CPU control"></nav>
+<div class="heading row"><div><h1 id="title"></h1><p id="subtitle"></p></div><span id="count"></span></div>
+<div class="layout">
+<section class="card chart">
+<div class="tools"><select id="metric" aria-label="Outcome metric"><option value="wins" id="ytitle">Wins per checkpoint</option><option value="returns">Mean return</option></select><div class="seg" id="axis" role="group" aria-label="Horizontal axis"><button data-axis="decisions">Decisions</button><button data-axis="updates">Update</button><button data-axis="time">Log time</button></div></div>
+<div class="tools">
+<div class="controls" id="methods" role="group" aria-label="Visible methods"></div>
+<label>Seed <select id="seed" aria-label="Training seed"></select></label>
+</div>
+<div id="area"><svg id="plot" role="img" aria-label="Wins by checkpoint"></svg><div id="empty" hidden></div></div>
+<div class="scrub">
+<button aria-label="Previous checkpoint" id="prev">‹</button>
+<input id="slider" type="range" min="0" step="1" aria-label="Selected update">
+<button aria-label="Next checkpoint" id="next">›</button>
+</div>
+<p id="hint">Move across the plot or drag the slider to inspect a saved policy. Use the arrow keys for single updates.</p>
+</section>
+<aside class="card readout" id="detail">
+<label>Inspect run<select id="focus" aria-label="Inspect run"></select></label>
+<div><div class="big"><b id="wins">—</b><span id="outof"></span></div><div id="position"></div></div>
+<div class="twins"><button id="peak" aria-label="Jump to earliest peak"></button><button id="final" aria-label="Jump to final checkpoint"></button></div>
+<div id="stats" class="stats"></div>
+</aside>
+</div>
+<section class="card table">
+<div class="tools"><h2>Run comparison</h2><span id="table-note" class="muted"></span></div>
+<div class="wrap"><table><thead><tr><th>Method · Seed</th><th>Initial</th><th>Peak</th><th>Peak update</th><th>Time to peak</th><th>Final</th><th>Last log</th><th>Scoring CPU</th></tr></thead><tbody id="rows"></tbody></table></div>
+</section>
+<div id="notes"></div>
+</main>
+<script type="application/json" id="series">__CHECKPOINTS__</script>
+<script>
+'use strict';
+const $=id=>document.getElementById(id), data=JSON.parse($('series').textContent);
+const label={nablapo:'NablaPO',ppo:'PPO',shac:'SHAC',lr:'NablaPO · LR 0.0006',original:'Original PPO',reinforce:'REINFORCE'};
+const color={nablapo:'#007668',ppo:'#be4b1a',shac:'#5b48b0',lr:'#b42b73',original:'#2959ae',reinforce:'#167259'};
+const dashes=['','8 4','2 4'];
+const descriptions={
+ h4:['32 fixed gap starts · 65,536 decisions · 256 updates',
+ 'Each checkpoint was replayed in original Kinetix on the same 32 development gaps. The lower learning rate changes the NablaPO target update. Seed 92 for the PlayGrad NablaPO configuration uses the instrumented critic replay.',
+ 'Log time starts inside the trainer and includes first-update compilation. Score time covers the separate CPU evaluation.'],
+ wheel:['32 starting velocities · 8,192 decisions · 64 updates'],
+ arm:['32 starting velocities · 8,192 decisions · 64 updates'],
+ original:['H4 CPU control · 20 attempts · 65,536 decisions',
+ 'The reduced-budget Kinetix PPO run uses the release trainer, the named level, stochastic actions and evaluation key 1. Its transformer receives entity observations and uses multi-discrete actions. The 20 attempts differ from the 32 fixed gaps in the other H4 panel.',
+ 'Each rollout update covers 2,048 decisions and 32 optimizer steps. Training time includes setup and compilation. Score time sums the separate evaluation calls.'],
+ reinforce:['H4 CPU control · 32 fixed gap starts · 15 Adam steps',
+ 'This critic-free control uses the same 32 H4 gaps. Each Adam step fits one completed batch. The final 16 decisions came from an unfinished trajectory. They produced no update, leaving 65,520 fitted decisions out of 65,536 sampled.',
+ 'Log time includes compilation and collection through each complete batch. The final point is the last optimizer step. CPU evaluation is measured separately.']
+};
+const familyNotes=['Scores use the same 32 development velocity variants in original Kinetix. The canonical start is excluded. Each update covers 128 training decisions.',
+ 'For PPO the log clock sums update durations. Other methods report elapsed trainer time. These clocks have different boundaries. Score time covers separate CPU evaluation.'];
+const fmt=x=>x.toLocaleString('en-US'), seconds=x=>x==null?'—':x.toFixed(2)+' s';
+const key=r=>r.method+'-'+r.seed, name=r=>label[r.method]+' · '+r.seed;
+const wins=()=>$('metric').value==='wins';
+const values=r=>r[$('metric').value];
+const quantity=(r,i)=>wins()?r.wins.at(i):r.returns.at(i).toFixed(3);
+const mark=(r,i)=>wins()?r.wins[i]+'/'+panel.trials:quantity(r,i);
+const peak=r=>values(r).indexOf(Math.max(...values(r)));
+const end=r=>r.wins.length-1;
+let task,axis='decisions',panel,allowed,shown,active,idx=0,seedOrder,geo;
+const decision=(r,i)=>r.decisions?r.decisions[i]:i*panel.width;
+const xvalue=(r,i)=>axis==='updates'?i:axis==='time'?r.clock[i]:decision(r,i);
+const xtick=x=>axis==='time'?x.toFixed(1)+' s':fmt(Math.round(x));
+function buttons(host,attr,value){
+  host.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.dataset[attr]===value));
+}
+function nav(){
+  const el=document.querySelector('nav');
+  el.innerHTML=Object.keys(data).map(t=>(t==='original'?'<span class="eyebrow sep">H4 controls</span>':'')+`<button data-task="${t}">${data[t].title}</button>`).join('');
+  el.onclick=e=>{if(e.target.dataset.task)openTask(e.target.dataset.task)};
+}
+function openTask(t){
+  task=t;panel=data[t];buttons(document.querySelector('nav'),'task',task);
+  const [title,info,times]=descriptions[t];
+  $('title').textContent=panel.title;
+  $('subtitle').textContent=title;
+  $('ytitle').textContent=`Wins out of ${panel.trials}`;
+  const grid=panel.grid?` The dashed line on the wins plot marks 26 wins. Grid checks are spaced ${panel.grid} updates apart. Three consecutive passing grid checks are required for sustained success.`:'';
+  $('notes').innerHTML=`<p>${info||familyNotes[0]}${grid}</p><p>${times||familyNotes[1]} Time is anchored at zero for initialization. Return averages total native reward per episode. The peak includes initialization and uses the earliest tie. All checkpoints are development results.</p>`;
+  seedOrder=[...new Set(panel.runs.map(r=>r.seed))].sort((a,b)=>a-b);
+  const first=panel.runs.find(r=>r.wins);
+  $('seed').innerHTML='<option value="all">All seeds</option>'+seedOrder.map(n=>`<option>${n}</option>`).join('');
+  if(first)$('seed').value=String(first.seed);
+  $('seed').disabled=seedOrder.length<2;
+  allowed=new Set(panel.runs.map(r=>r.method));
+  $('methods').innerHTML=[...allowed].map(m=>`<button style="--c:${color[m]}" data-method="${m}" aria-pressed="true"><span class="dot"></span>${label[m]}</button>`).join('');
+  $('count').textContent=panel.runs.length?`${panel.runs.filter(r=>r.wins).length} / ${panel.runs.length} runs scored`:'Waiting for summary';
+  active=null;$('metric').value='wins';refresh();
+}
+function refresh(){
+  const filtered=panel.runs.filter(r=>allowed.has(r.method)&&($('seed').value==='all'||Number($('seed').value)===r.seed));
+  shown=filtered.filter(r=>r.wins);
+  if(!shown.includes(active)){active=shown[0];idx=active?end(active):0}
+  $('focus').innerHTML=shown.length?shown.map(r=>`<option value="${key(r)}">${name(r)}</option>`).join(''):'<option>No scored runs</option>';
+  $('focus').disabled=shown.length<2;
+  $('rows').innerHTML=filtered.map(r=>{
+    const d=['solid','dashed','dotted'][styleFor(r)];
+    const prefix=`<span class="dash" style="--style:${d}"></span>${name(r)}`;
+    if(!r.wins)return `<tr style="--c:${color[r.method]}"><td>${prefix}</td><td class="wait" colspan="7">${r.status==='missing'?'No result yet':r.status}${r.trainer!=null?' · Training '+seconds(r.trainer):''}</td></tr>`;
+    const u=peak(r);
+    return `<tr data-id="${key(r)}" style="--c:${color[r.method]}"><td><button>${prefix}</button></td><td>${quantity(r,0)}</td><td>${quantity(r,u)}</td><td>${u}</td><td>${seconds(r.clock[u])}</td><td>${quantity(r,-1)}</td><td>${seconds(r.clock.at(-1))}</td><td>${seconds(r.scoring)}</td></tr>`
+  }).join('')||'<tr><td colspan="8" class="wait">No results available for this selection.</td></tr>';
+  $('table-note').textContent=shown.length?`${shown.length} visible · Select a row to inspect`:'Scores unavailable';
+  draw();
+}
+function styleFor(r){return $('seed').value==='all'?seedOrder.indexOf(r.seed)%3:0}
+function choose(id){
+  const r=shown.find(row=>key(row)===id);
+  if(!r)return;
+  active=r;idx=Math.min(idx,end(r));draw();
+}
+function draw(){
+  buttons($('axis'),'axis',axis);
+  const svg=$('plot');
+  svg.innerHTML='';
+  $('rows').querySelectorAll('tr[data-id]').forEach(tr=>tr.classList.toggle('active',!!active&&tr.dataset.id===key(active)));
+  for(const id of ['peak','final','slider','prev','next'])$(id).disabled=!active;
+  $('empty').hidden=!!active;
+  if(!active){
+    $('empty').innerHTML='<strong>No scored checkpoints</strong>'+(allowed.size?'Waiting for results for this selection.':'Select at least one method.');
+    $('wins').textContent='—';$('outof').textContent='';$('position').textContent='Scores unavailable';
+    $('stats').textContent='';$('peak').textContent='Peak';$('final').textContent='Final';$('slider').value=0;
+    return;
+  }
+  $('focus').value=key(active);
+  $('slider').max=end(active);
+  document.documentElement.style.setProperty('--accent',color[active.method]);
+  const W=svg.clientWidth,H=svg.clientHeight,L=wins()?28:51,R=W-22,B=H-30,T=27;
+  const max=Math.max(...shown.map(r=>xvalue(r,end(r))));
+  const scores=shown.flatMap(values);
+  const lo=wins()?0:Math.min(0,...scores);
+  const hi=wins()?panel.trials:Math.max(0,...scores,lo===0?.001:0);
+  const X=v=>L+(R-L)*v/max,Y=v=>B-(B-T)*(v-lo)/(hi-lo);
+  svg.setAttribute('aria-label', $('metric').selectedOptions[0].text+' by '+axis);
+  geo={L,R,max,X,Y,B};
+  svg.setAttribute('viewBox',`0 0 ${W} ${H}`);
+  let body='';
+  const line=(x,y,x2,y2,c='#e2e9ef',attrs='')=>`<line x1="${x}" y1="${y}" x2="${x2}" y2="${y2}" stroke="${c}" ${attrs}/>`;
+  const txt=(x,y,text,anchor='middle',cls='')=>`<text x="${x}" y="${y}" text-anchor="${anchor}" class="${cls}">${text}</text>`;
+  for(let j=0;j<=4;j++){
+    const n=lo+j*(hi-lo)/4;
+    body+=line(L,Y(n),R,Y(n))+txt(L-8,Y(n)+4,wins()?n:n.toFixed(hi-lo<.1?3:2),'end');
+  }
+  const ticks=axis==='updates'&&max===15?3:W<440?2:4;
+  for(let j=0;j<=ticks;j++){
+    const v=j*max/ticks;
+    body+=txt(X(v),H-6,xtick(v),j===0?'start':j===ticks?'end':'middle');
+  }
+  if(panel.grid&&wins())body+=line(L,Y(26),R,Y(26),'#b58028','stroke-dasharray="5 4"')+txt(R,Y(26)-5,'26 wins','end','target');
+  for(const r of [...shown.filter(r=>r!==active),active]){
+    const coords=values(r).map((n,i)=>[X(xvalue(r,i)),Y(n)]);
+    const c=color[r.method],selected=r===active;
+    const path=coords.map(([x,y],i)=>(i?'L':'M')+x.toFixed(2)+' '+y.toFixed(2)).join('');
+    if(shown.length===1&&lo===0)body+=`<path d="${path} L${R} ${B} H${L} Z" fill="${c}" opacity=".07"/>`;
+    body+=`<path data-run="${key(r)}" d="${path}" fill="none" stroke="${c}" stroke-width="${selected?2.5:1.8}" opacity="${selected?1:.65}" stroke-linejoin="round" stroke-linecap="round" stroke-dasharray="${dashes[styleFor(r)]}"/>`;
+    if(selected){
+      for(let i=0;i<coords.length;i+=(panel.grid||1)){
+        const [x,y]=coords[i];
+        body+=`<circle cx="${x}" cy="${y}" r="3.2" fill="white" stroke="${c}" stroke-width="1.8"/>`;
+      }
+    }
+  }
+  svg.innerHTML=body+'<g id="cursor"></g>';
+  move(idx);
+}
+function move(i){
+  if(!active)return;
+  idx=Math.max(0,Math.min(end(active),i));
+  const {L,R,X,Y}=geo,r=active,u=peak(r),last=end(r);
+  const x=X(xvalue(r,idx)),y=Y(values(r)[idx]),c=color[r.method],p=Math.min(R-45,Math.max(L+45,x));
+  $('cursor').innerHTML=`<path d="M${x} 22V${geo.B}" stroke="${c}" stroke-dasharray="3 3"/><circle cx="${x}" cy="${y}" r="5" stroke="white" stroke-width="2" fill="${c}"/><rect x="${p-45}" width="90" height="20" rx="5" fill="${c}"/><text class="cursor" x="${p}" y="14" text-anchor="middle">u${idx} · ${mark(r,idx)}</text>`;
+  $('wins').textContent=quantity(r,idx);$('outof').textContent=wins()?`/ ${panel.trials} wins`:`mean return · ${r.wins[idx]} wins`;
+  $('position').textContent=`Update ${idx} · ${fmt(decision(r,idx))} decisions · ${seconds(r.clock[idx])}`;
+  $('slider').value=idx;$('slider').setAttribute('aria-valuetext',`Update ${idx}, ${r.wins[idx]} wins`);
+  $('prev').disabled=idx===0;$('next').disabled=idx===last;
+  for(const [id,text,n] of [['peak','Peak',u],['final','Final',last]]){
+    $(id).innerHTML=`${text}<b>${mark(r,n)}</b><small>u${n} · ${seconds(r.clock[n])}</small>`;
+  }
+  const target=Math.ceil(panel.trials*.8),first=r.wins.findIndex(w=>w>=target);
+  let passing=0,grid='Never';
+  if(panel.grid)for(let j=0;j<=last;j+=panel.grid){
+    passing=r.wins[j]>=target?passing+1:0;
+    if(passing===3){grid='Update '+j;break}
+  }
+  const stats=[[`First ≥ ${target} wins`,first<0?'Never':'Update '+first],
+    panel.grid?['Sustained on grid',grid]:['Optimizer steps',fmt(task==='original'?idx*32:idx)],
+    ['Peak occurrences',values(r).filter(w=>w===values(r)[u]).length],
+    [r.process!=null?'Learner process':'Training',seconds(r.process??r.trainer)]];
+  $('stats').innerHTML=stats.map(([a,b])=>`<span>${a}</span><b>${b}</b>`).join('');
+}
+function point(e){
+  if(!active)return;
+  const {L,R,max}=geo;
+  const target=(e.clientX-$('plot').getBoundingClientRect().left-L)/(R-L)*max;
+  let selected=0,best=Infinity;
+  for(let i=0;i<=end(active);i++){
+    const error=Math.abs(xvalue(active,i)-target);
+    if(error<best){selected=i;best=error}
+  }
+  move(selected);
+}
+$('plot').onpointermove=point;
+$('plot').onpointerdown=e=>{$('plot').setPointerCapture(e.pointerId);point(e)};
+$('metric').onchange=refresh;
+$('slider').oninput=e=>move(Number(e.target.value));
+$('prev').onclick=()=>move(idx-1);$('next').onclick=()=>move(idx+1);
+$('peak').onclick=()=>move(peak(active));$('final').onclick=()=>move(end(active));
+$('focus').onchange=e=>choose(e.target.value);$('seed').onchange=refresh;
+$('axis').onclick=e=>{if(e.target.dataset.axis){axis=e.target.dataset.axis;draw()}};
+$('rows').onclick=e=>{const row=e.target.closest('tr[data-id]');if(row)choose(row.dataset.id)};
+$('methods').onclick=e=>{
+  const b=e.target.closest('button');if(!b)return;
+  const m=b.dataset.method;if(allowed.has(m))allowed.delete(m);else allowed.add(m);
+  b.setAttribute('aria-pressed',allowed.has(m));refresh();
+};
+nav();openTask('h4');new ResizeObserver(draw).observe($('plot'));
+</script>
+</body>
+</html>

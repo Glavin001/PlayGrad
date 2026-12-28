@@ -1,0 +1,5 @@
+services:
+  dev:
+    cpus: 3
+    mem_limit: 6g
+    cpuset: "0,1,2"

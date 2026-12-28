@@ -1,0 +1,11 @@
+services:
+  dev:
+    cpus: 2
+    mem_limit: 5g
+    volumes:
+      - dmc-evaluation:/eval
+    environment:
+      PYTHONPATH: /work:/work/upstream/NablaPO/src:/work/upstream/NablaPO
+      MUJOCO_GL: egl
+volumes:
+  dmc-evaluation:

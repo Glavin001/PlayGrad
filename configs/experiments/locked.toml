@@ -1,0 +1,32 @@
+version = 1
+# Separate from calibration, named-level development and native trials.
+training_seeds = [451801, 451802, 451803, 451804, 451805]
+validation_seed = 770032
+confirmation_seed = 980100
+panel = ["procedural/thruster", "procedural/motor_hinge", "demo/ball_edge", "player1/base_3d_aim"]
+diversity = [8, 64, 512]
+withheld = ["player1/base_2d_drive_lane_collect", "player1/base_3d_drive_lane", "player1/base_3d_navigate_chase"]
+[validation]
+starts = 32
+confirmation = 100
+threshold = 0.8
+consecutive = 3
+period_seconds = 30
+[shared]
+objective = "native"
+actor = [32, 32]
+critic = [32, 32]
+activation = "silu"
+worlds = 32
+horizon = 8
+gamma = 0.99
+sigma = 0.09
+reset = "continuous_episodes"
+[visual]
+frame = [96, 96, 3]
+inputs = ["rgb", "control_schema"]
+adaptation = [0, 1000, 10000, 50000, 100000]
+original_player_seeds = 100
+original_kinetix_attempts = 20
+fresh_kinetix_per_size = 512
+fresh_attempts = 5

@@ -1,0 +1,8 @@
+jax==0.12.0.1
+optax==0.2.8
+mujoco==3.17.0
+pyyaml
+pillow
+pytest
+# Exact error class for typed Player-1 commands. No browser required.
+playwright==1.66.1

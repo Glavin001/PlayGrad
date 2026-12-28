@@ -1,0 +1,291 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:">
+<title>Kinetix diagnostics · PlayGrad</title>
+<style>
+*{box-sizing:border-box}body{--ink:#182033;--soft:#596679;--line:#dde2ea;--blue:#3459bb;--teal:#047565;--amber:#a04811;font:14px/1.45 system-ui,sans-serif;font-variant-numeric:tabular-nums;color:var(--ink);margin:0;background:#f5f6fa}
+button,input,select{font:inherit;color:inherit;cursor:pointer;min-width:0}button{border:none;background:none;padding:0;text-align:left}button:hover{color:var(--blue)}select,input{background:white;border:1px solid #ced5df;padding:7px 10px;border-radius:7px}input[type=search]{cursor:text}
+header{background:white;border-bottom:1px solid var(--line)}
+.wrap,main{max-width:1240px;margin:auto;padding:0 28px}
+.wrap,.flex,nav,.title{display:flex;align-items:center;gap:12px}
+.wrap{height:64px;font-weight:650;font-size:16px}
+svg{display:block}header span{font-weight:450;border-left:1px solid var(--line);padding-left:14px}
+small,.sub,footer{color:var(--soft);font-size:12px;font-weight:450}
+header small{margin-left:auto;display:flex;align-items:center;gap:7px}
+header small:before{content:"";width:7px;height:7px;border-radius:100%;background:#15a58a}
+main{display:grid;grid-template-columns:252px minmax(0,1fr);gap:22px;margin:22px auto}
+aside,.card{background:white;border:1px solid var(--line);border-radius:12px}
+aside{display:flex;flex-direction:column;padding:14px 0 6px;align-self:start;position:sticky;top:12px}
+.filters{display:grid;gap:9px;margin:0 12px}
+.flex,.title{justify-content:space-between}
+#levels{overflow-y:auto;height:calc(100vh - 265px);min-height:300px;scrollbar-width:thin;padding:0 6px}
+#levels button{width:100%;display:flex;align-items:center;gap:8px;font-size:12px;font-weight:500;padding:10px 8px;border-radius:7px;overflow-wrap:anywhere}
+#levels button[aria-pressed=true]{background:#eaf0ff;color:#244daf;font-weight:700}
+#levels b{margin-left:auto;font-size:11px;white-space:nowrap}.dot{width:8px;height:8px;border-radius:50%;display:inline-block;background:#9daabe;flex:none}
+.dot.within_sample{background:#168e77}.dot.outside_gate{background:#cd5421}.dot.interval_unresolved{background:#eab047}
+#choose{display:none}.sub{margin:12px 14px 6px}
+.hero{background:#181e2c;color:white;border-radius:12px;display:flex;align-items:stretch;justify-content:space-between;overflow:hidden}
+.name{padding:24px;align-self:center;min-width:0}
+h1{font-size:29px;line-height:1.18;letter-spacing:-.7px;margin:6px 0 8px;overflow-wrap:anywhere}
+.eyebrow{text-transform:uppercase;letter-spacing:1.35px;font-size:10px;font-weight:700;color:#8edfd0}
+.hero small{color:#c0cbe0;overflow-wrap:anywhere}
+figure{margin:0;align-self:center;position:relative}
+img{display:block;width:auto;max-width:100%;height:auto;image-rendering:pixelated}
+figcaption{position:absolute;right:8px;top:6px;background:#222b3fdd;color:white;padding:3px 6px;border-radius:5px;font-size:10px}
+.wide{width:53%}.wide img{width:100%}
+nav{gap:18px;border-bottom:1px solid #d5dce7;margin:6px 0 14px}
+nav button{font-size:13px;font-weight:600;color:var(--soft);padding:12px 2px 10px;border-bottom:3px solid transparent;text-align:center}
+nav [aria-pressed=true]{color:var(--blue);border-color:var(--blue)}
+.card{padding:17px 21px;margin-bottom:12px;overflow-wrap:anywhere}
+h2,h3,p{margin:0}h2{font-size:17px;letter-spacing:-.3px}h3{font-size:14px}
+p{font-size:13px;color:var(--soft);margin-top:6px}
+.tag{font-size:12px;color:var(--teal);background:#e2f6ee;border-radius:6px;padding:4px 8px;font-weight:600}
+.warn{color:var(--amber);background:#fff1df}.dim{color:var(--soft);background:#edf0f6}
+.metrics{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin:17px 0 12px}
+.metrics b{font-size:23px;display:block;letter-spacing:-.5px;font-weight:600}
+.blue{color:var(--blue)}.teal{color:var(--teal)}
+.mask{display:grid;grid-template-columns:108px 1fr;align-items:center;gap:3px;font-size:12px;font-weight:600}
+.cells{display:grid;grid-template-columns:repeat(100,1fr);gap:1px}
+.cells i{background:#e9edf4;height:16px;border-radius:1px}.cells i.win{background:currentColor}
+caption{text-align:left;margin-bottom:10px}
+table{border-collapse:collapse;width:100%;font-size:13px;margin:12px 0 8px}
+td,th{padding:9px 5px;border-top:1px solid var(--line);text-align:right}
+th{font-size:11px;color:var(--soft);font-weight:550;vertical-align:bottom}
+td:first-child,th:first-child{text-align:left;padding-left:0}
+td:last-child,th:last-child{padding-right:0}
+.bad{color:var(--amber);font-weight:650}.good{color:var(--teal);font-weight:600}
+footer{line-height:2}a{color:#47618c;text-decoration-color:#9daabc;text-underline-offset:3px;margin-right:8px}
+.link{color:var(--blue);font-weight:600;text-decoration:underline;text-underline-offset:3px}
+#scrub{width:100%;padding:0;accent-color:var(--blue)}
+.chart{display:flex;align-items:end;background:#f4f6fb;height:124px;gap:2px;margin-top:20px}
+.chart i{flex:1;background:#a3b9f1;min-height:2px}.chart i.on{background:#315ac3}
+@media(max-width:920px){main{grid-template-columns:205px minmax(0,1fr);gap:12px}.wrap,main{padding:0 12px}.card{padding:14px}.metrics b{font-size:19px}.name{padding:18px}h1{font-size:24px}nav{gap:11px}}
+@media(max-width:760px){
+main{display:block;margin:12px auto}aside{display:block;position:static;padding:0;background:none;border:0;margin-bottom:10px}.filters{margin:0;grid-template-columns:1fr 1.3fr;gap:6px}.filters .flex,#levels,.sub{display:none}#choose{display:block;grid-column:1/-1}
+.wrap{font-size:13px;gap:7px;height:50px}header span{padding-left:8px}header small{font-size:10px;white-space:nowrap}
+nav{justify-content:space-between;gap:4px}nav button{font-size:12px}
+.name{padding:14px}h1{font-size:21px}.hero{flex-wrap:wrap}.hero figure{width:100%;height:auto}.hero img{margin:auto}.hero:not(:has(.wide)) img{height:94px}
+.title{flex-wrap:wrap;gap:5px}h2{font-size:16px}.metrics{grid-template-columns:repeat(2,1fr);margin:12px 0}
+.mask{grid-template-columns:1fr}.cells{gap:0}.cells i{height:12px}
+table{font-size:12px}td,th{padding:8px 3px}th{font-size:10px}.short{display:none}td:first-child{max-width:80px}
+}
+</style>
+<header><div class="wrap">
+<svg width="28" height="28" viewBox="0 0 28 28" aria-hidden="true"><rect width="28" height="28" rx="7" fill="#182033"/><path d="M7 6L22 14L7 22Z" fill="#6de1bf"/><circle cx="10" cy="14" r="3.5" fill="#182033"/></svg>
+PlayGrad <span>Kinetix diagnostics</span><small>Archive</small>
+</div></header>
+<main>
+<aside>
+<div class="filters">
+<div class="flex"><strong>Levels</strong><small id="count"></small></div>
+<input type="search" id="search" placeholder="Find a level" aria-label="Find a level">
+<select id="filter" aria-label="Filter by result"></select>
+<select id="choose" aria-label="Select level"></select>
+</div>
+<div class="sub flex"><span>Long episodes</span><span>CPU gap</span></div>
+<div id="levels"></div>
+</aside>
+<div>
+<div class="hero" id="hero"></div>
+<nav aria-label="Evidence">
+<button data-view="paired">Paired controls</button>
+<button data-view="gpu">GPU pilots</button>
+<button data-view="public">Public agents</button>
+<button data-view="trace">Contacts</button>
+</nav>
+<section id="body" aria-live="polite"></section>
+<footer>Source files &nbsp;
+<a href="coverage.json">Coverage</a><a href="kinetix_matrix.json">Short</a><a href="kinetix_matrix_long.json">Long</a>
+<a href="kinetix_sfl_original.json">Original SFL</a><a href="kinetix_sfl.json">Paired SFL</a><a href="kinetix_sfl_prefix.json">Actions</a><a href="phase2.json">GPU</a><a href="native-results.json">Native</a><a href="comparisons.json">Traces</a><a href="kinetix-tape.json">CPU contacts</a>
+</footer>
+</div>
+</main>
+<script>
+const data=/*RESULTS*/;
+const $=id=>document.getElementById(id), levels=data.levels, ids=Object.keys(levels);
+const h4='s/h4_thrust_aim', sizes={s:'Small',m:'Medium',l:'Large'};
+const statuses={within_sample:'Within sample',outside_gate:'Outside 5 pp',interval_unresolved:'Interval unresolved',no_shared_success:'No shared win'};
+const filters={
+  'All levels':()=>true,
+  'GPU probes':r=>r.probe,
+  'CPU contacts':r=>r.tape,
+  'Training pilots':r=>r.pilots.length,
+  'Short misses':r=>[r.smooth,r.contact].some(v=>v&&!v.passed),
+  ...Object.fromEntries(Object.entries(statuses).map(([key,label])=>[label,r=>r.long.status===key]))
+};
+const signed=n=>(n>0?'+':'')+n;
+const pct=(x,n=2)=>(100*x).toFixed(n)+'%';
+const gap=r=>signed(r.long.port-r.long.original)+' pp';
+const tag=(txt,cls='')=>'<span class="tag '+cls+'">'+txt+'</span>';
+const metric=(label,value,cls='')=>'<div><small>'+label+'</small><b class="'+cls+'">'+value+'</b></div>';
+const card=(heading,contents,extra='')=>'<div class="card"><div class="title"><h2>'+heading+'</h2>'+extra+'</div>'+contents+'</div>';
+const jump=(key,label)=>'<button class="link" data-id="'+key+'">'+label+'</button>';
+const pretty=id=>id.slice(2).replaceAll('_',' ').replace(/^./,s=>s.toUpperCase());
+let id=levels[location.hash.slice(1)]?location.hash.slice(1):h4, view='paired', trace='weak';
+for(const [label,fn] of Object.entries(filters)){
+  $('filter').add(new Option(label+' · '+ids.filter(k=>fn(levels[k])).length,label));
+}
+function listing(filterChange=false){
+  const q=$('search').value.trim().toLowerCase().replaceAll(' ','_');
+  const matches=ids.filter(k=>k.includes(q)&&filters[$('filter').value](levels[k]));
+  if(filterChange&&matches.length&&!matches.includes(id)){
+    id=matches[0]; if(view==='trace'&&!levels[id].tape)view='paired';
+  }
+  $('count').textContent=matches.length+' of '+ids.length;
+  $('levels').innerHTML=matches.map(k=>{
+    const r=levels[k], status=r.long.status;
+    return '<button data-id="'+k+'" aria-pressed="'+(id===k)+'" title="'+statuses[status]+'"><i class="dot '+status+'"></i>'+k+'<b>'+gap(r)+'</b></button>';
+  }).join('')||'<p>No matching levels</p>';
+  $('choose').replaceChildren(...matches.map(k=>new Option(k+' · '+gap(levels[k]),k,false,k===id)));
+  if(!matches.length)$('choose').add(new Option('No matching levels'));
+  display();
+}
+function select(key){
+  id=key;
+  if(view==='trace'&&!levels[id].tape)view='paired';
+  if(![...$('choose').options].some(o=>o.value===id)){
+    $('search').value='';$('filter').selectedIndex=0;
+  }
+  listing();
+  const selected=$('levels').querySelector('[aria-pressed=true]');
+  if(selected){
+    const list=$('levels');
+    const limit=list.scrollHeight-list.clientHeight;
+    const tops=[...list.children].map(b=>b.offsetTop-list.offsetTop);
+    list.scrollTop=tops.filter(y=>y<=Math.min(limit,selected.offsetTop-list.offsetTop-1)).at(-1)||0;
+  }
+}
+function paired(r){
+  const l=r.long, st=l.status, s=data.summary, t=data.thresholds;
+  const raster=(k,label,cls)=>'<div class="mask '+cls+'">'+label+'<div class="cells">'+[...r[k]].map((v,i)=>'<i title="Script '+i+(v==='1'?' won':' did not win')+'" class="'+(v==='1'?'win':'')+'"></i>').join('')+'</div></div>';
+  const result=card('Long episodes',
+    '<p>Simulator check with 100 fixed scripts per engine, up to 256 decisions each. Each colored block marks a win. This comparison uses the original CPU port.</p>'+
+    '<div class="metrics">'+metric('Original wins',l.original,'blue')+metric('CPU wins',l.port,'teal')+
+    metric('Shared wins',l.shared_successes)+metric('CPU − original',gap(r))+'</div>'+
+    raster('original','Original Jax2D','blue')+raster('port','CPU MuJoCo','teal')+
+    '<p>Paired 95% interval <strong>'+l.paired_95.map(v=>signed(+(100*v).toFixed(2))).join(' to ')+' pp</strong>. A pass requires a shared win and the full interval within ±5 percentage points.</p>'+
+    '<p>'+Object.entries(statuses).map(([key,label])=>ids.filter(k=>levels[k].long.status===key).length+' '+label.toLowerCase()).join(' · ')+'</p>',
+    tag(statuses[st],st==='within_sample'?'':st==='no_shared_success'?'dim':'warn'));
+  const rows=['smooth','contact'].map(k=>{
+    const v=r[k],g=t[k];
+    return '<tr><td>'+(k==='smooth'?'Smooth':'Contact')+'<br><small>≤ '+pct(g,0)+'</small></td>'+
+    (v?['position','velocity','angle','angular_velocity'].map(f=>'<td class="'+(v.p95[f]>g?'bad':'')+'">'+pct(v.p95[f])+'</td>').join('')+
+      '<td class="short">'+v.decisions+'</td><td class="'+(v.passed?'good':'bad')+'">'+(v.passed?'Pass':'Miss')+'</td>':
+      '<td colspan="6">Unmeasured</td>')+'</tr>';
+  }).join('');
+  return result+card('Short motion checks',
+    '<p>Normalized 95th percentile error across 32 paired traces of up to eight decisions.</p>'+
+    '<table><tr><th>Class</th><th>Position</th><th>Speed</th><th>Angle</th><th>Angular<br>speed</th><th class="short">Decisions</th><th>Gate</th></tr>'+rows+'</table>'+
+    (r.contact?'<p>Contact event agreement '+pct(r.contact.event_agreement)+' · minimum '+pct(t.agreement,0)+'.</p>':'')+
+    '<p>Across all levels, '+s.smooth.passed+'/'+s.smooth.measured+' smooth and '+s.contact.passed+'/'+s.contact.measured+' contact samples passed. Only '+s.natural_terminals+' natural terminal occurred in '+s.paired_traces.toLocaleString('en-US')+' traces.</p>');
+}
+function gpu(r){
+  const p=r.probe;
+  const links=ids.filter(k=>levels[k].probe).map(k=>jump(k,pretty(k))).join(' · ');
+  if(!p)return card('GPU comparison','<p>No GPU probe recorded for this level. Select a measured scene.</p><p>'+links+'</p>');
+  const info=p.contact?'<p>GPU target contact occurred at decision '+p.contact+'. The strip above contains two recorded frames.</p>':
+    '<div class="metrics">'+metric('GPU vs Jax2D',pct(p.jax2d,3),p.jax2d>.05?'bad':'teal')+
+    metric('GPU vs MuJoCo',pct(p.mujoco,3))+metric('RGB frames','9')+metric('Jax2D ≤ 5%',p.jax2d<=.05?'Pass':'Miss')+'</div>'+
+    '<p>Largest normalized p95 across four motion fields and two short replays, idle and mixed. The strip shows the mixed replay.</p>';
+  const head=card('NablaEngine probe','<p><strong>Exploratory integration.</strong> These PlayGrad tests use custom tasks and training settings outside the published benchmark protocols.</p>'+info+'<p>'+p.name+'</p>',tag(p.gradient?'Single probe passed':'Single probe missed',p.gradient?'':'warn'));
+  const table=pilots=>{
+    const names=pilots.map(pilot=>'<tr><td>'+pilot.name.replace('-001','')+'<br><small>'+pilot.steps.toLocaleString('en-US')+' steps</small></td>'+
+      [pilot.results.native,pilot.results.mujoco_cpu,pilot.results.nabla_cuda].map(pair=>
+        '<td><strong>'+pair.map(v=>v.successes).join(' → ')+'</strong><br><small>'+pair[1].average_score.toFixed(4)+'</small></td>').join('')+'</tr>').join('');
+    return '<table><tr><th>Run</th><th>Original<br>Jax2D</th><th>CPU<br>MuJoCo</th><th>GPU<br>Nabla</th></tr>'+names+'</table>';
+  };
+  const scoring='<p>Wins before → after training out of 33 cases. The second line gives the trained mean score.</p>';
+  const trained=r.pilots.filter(run=>!run.name.startsWith('native-'));
+  const native=r.pilots.filter(run=>run.name.startsWith('native-'));
+  const pilots=trained.length?card('Surrogate training pilots',scoring+table(trained)+
+    (id===h4?'<p>Alignment objective, one named scene and 32 goal placements. Restarts differed between methods, so these runs cannot isolate optimizer effects.</p>':
+    '<p>Progress and closing speed objective, one named scene and 32 held-out velocity variants.</p>')):
+    card('Training pilots','<p>No training pilot measured on this level.</p>');
+  const fresh=native.filter(run=>run.name in data.fresh).map(run=>run.name.split('-')[1].toUpperCase()+' '+data.fresh[run.name].join(' → '));
+  const extra=fresh.length?'<p>On 32 separate fresh starts in original Jax2D, wins changed as follows. '+fresh.join(' · ')+'. Each method used one training seed.</p>':'';
+  const gradients=r.gradients?card('Gradients over time',
+    (r.warning_count?'<p><strong>Solver warnings recorded · '+r.warning_count+'</strong></p>':'')+
+    '<p>100 control sequences per binding compared against centered differences. Counts include every sequence, even when contacts switch and no stable estimate is available.</p>'+
+    '<table><tr><th>Steps</th><th>Velocity<br>agrees</th><th>Score<br>agrees</th><th>Nonzero<br>score slope</th><th>Switches</th></tr>'+
+    r.gradients.map(g=>'<tr><td>'+g.horizon+'</td><td>'+g.velocity+'/'+g.samples+'</td><td>'+g.score+'/'+g.samples+'</td><td>'+g.nonzero+'</td><td>'+g.switches+'</td></tr>').join('')+'</table>'+
+    '<p>Kinetix sets the starting distance on step one. A matching zero score derivative gives no learning signal. Switches count sequences with contact or event changes at any tested scale.</p>'):'';
+  return head+gradients+pilots+(native.length?card('Native reward pilots',scoring+table(native)+extra):'')+card('Measured GPU scenes','<p>'+links+'</p>');
+}
+function agents(){
+  const list=Object.entries(data.agents).map(([name,agent])=>{
+    const a=agent.scores.all;
+    const rows=['s','m','l','all'].map(k=>{
+      const s=agent.scores[k];
+      return '<tr><td>'+(sizes[k]||'All')+'</td><td>'+pct(s.readme,0)+'</td><td class="blue">'+pct(s.original)+'</td><td class="teal">'+pct(s.port)+'</td><td>'+s.attempts+'</td></tr>';
+    }).join('');
+    const wins=agent.wins_by_id[id];
+    return card(name,'<p>'+pretty(id)+' · <strong class="blue">'+wins.original+' original wins</strong> and <strong class="teal">'+wins.port+' CPU wins</strong> in '+data.attempts+' attempts each.</p>'+
+      '<table><tr><th>Size</th><th>README</th><th>Original</th><th>CPU</th><th>Trials</th></tr>'+rows+'</table>'+
+      '<p>Gaps exceeded 5 percentage points on '+a.levels_over_five_points+' of '+a.levels+' levels. Actions matched on '+agent.matching[0].join('/')+' first and '+agent.matching[1].join('/')+' second decisions.</p>',
+      tag(signed(+(100*(a.port-a.original)).toFixed(2))+' pp CPU gap overall','dim'));
+  }).join('');
+  return card('Frozen SFL checkpoint evaluation','<p>No policy was retrained here. Original Jax2D and PlayGrad CPU MuJoCo each ran these public agents on all 74 levels. The CPU observation adapter is provisional. Agreement on initial actions can break on later decisions. README rates are rounded.</p>')+list;
+}
+function scrub(){
+  const rows=data.traces[trace],i=+$('scrub').value,r=rows[i];
+  const peak=Math.max(...rows.map(v=>v.position));
+  $('chart').innerHTML=rows.map((v,j)=>'<i class="'+(i===j?'on':'')+'" style="height:'+100*v.position/(peak||1)+'%"></i>').join('');
+  const events={'-1':'Hazard','0':'None','1':'Success'};
+  const pairs=[...new Set(r.contacts.map(pair=>pair.join('–')))];
+  $('sample').innerHTML='<div class="metrics">'+metric('Decision',r.decision+' / '+rows.length)+metric('Position error',pct(r.position,3))+
+    metric('Original event',events[r.reference_event],'blue')+metric('CPU event',events[r.event],'teal')+'</div>'+
+    '<p>CPU recorded '+r.contacts.length+' contact entries across substeps. Body pairs '+(pairs.length?pairs.join(', '):'absent')+'.</p>'+
+    '<p>Velocity error '+pct(r.velocity,3)+' · angle error '+pct(r.angle,3)+' · reward delta '+signed(+r.reward_delta.toFixed(6))+'</p>';
+}
+function contact(r){
+  const n=data.traces[trace].length;
+  const links=ids.filter(k=>levels[k].tape).map(k=>jump(k,pretty(k))).join(' · ');
+  const options=r.tape.map((row,i)=>'<option value="'+i+'">Case '+(i+1)+'</option>').join('');
+  const panel=card('CPU substep contacts',
+    '<p>Simulator check using MuJoCo body pairs scored with original Kinetix rules. These are individual checks, including a deadline and forced overlaps. Only cases 1 and 2 form a sequence.</p>'+
+    '<div id="pairs"></div><p>'+links+'</p>',
+    '<select id="case" aria-label="Recorded case">'+options+'</select>');
+  return (id===h4?card('H4 contact replay',
+    '<p>Normalized position error between CPU MuJoCo and original Jax2D. Drag the slider to inspect a decision. The GPU frames above come from a separate run.</p>'+
+    '<div id="chart" class="chart"></div><input type="range" aria-label="Trace decision" id="scrub" min="0" max="'+(n-1)+'" value="'+(n-1)+'"><div id="sample"></div>',
+    '<select id="trace" aria-label="Control strength">'+Object.keys(data.traces).map(k=>'<option '+(trace===k?'selected':'')+'>'+k+'</option>').join('')+'</select>'):'')+panel;
+}
+function inspectCase(){
+  const c=levels[id].tape[+$('case').value];
+  const outcome=c.timeout?'Timeout':({'-1':'Hazard','0':'None','1':'Success'})[c.event];
+  $('pairs').innerHTML='<table><tr><th>Substep</th><th>Active body pairs</th></tr>'+
+    c.pairs.map((pairs,i)=>'<tr><td>'+(i+1)+'</td><td>'+(pairs.map(pair=>pair.join('–')).join(', ')||'None')+'</td></tr>').join('')+
+    '</table><p>Decision outcome · <strong>'+outcome+'</strong></p>';
+}
+function display(){
+  const r=levels[id],p=r.probe;
+  $('hero').innerHTML='<div class="name"><div class="eyebrow">'+sizes[id[0]]+' level</div><h1>'+pretty(id)+'</h1><small>'+id+'</small></div>'+
+    (p?'<figure class="'+(id===h4?'':'wide')+'"><img alt="Recorded NablaEngine probe frames for '+id+'" src="'+p.rgb+'"><figcaption>GPU probe · RGB</figcaption></figure>':'');
+  document.querySelectorAll('nav button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.view===view));
+  $('body').innerHTML=({gpu,paired,public:agents,trace:contact})[view](r);
+  if(view==='trace'){
+    if(id===h4){
+      $('trace').onchange=e=>{trace=e.target.value;display()};
+      $('scrub').oninput=scrub;scrub();
+    }
+    $('case').selectedIndex=r.tape.length-1;
+    $('case').onchange=inspectCase;inspectCase();
+  }
+}
+document.addEventListener('click',e=>{
+  const b=e.target.closest('button');
+  if(!b)return;
+  if(b.dataset.id)select(b.dataset.id);
+  if(b.dataset.view){
+    view=b.dataset.view;
+    if(view==='trace'&&!levels[id].tape)select(h4);else display();
+  }
+});
+$('filter').onchange=()=>listing(true);
+$('search').oninput=()=>listing(true);
+$('choose').onchange=e=>select(e.target.value);
+select(id);
+</script>
+</html>

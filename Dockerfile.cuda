@@ -1,0 +1,24 @@
+# Linux amd64. Build only from a validated allowlist directory.
+FROM nvidia/cuda:12.8.1-devel-ubuntu24.04
+ENV DEBIAN_FRONTEND=noninteractive CUDA_HOME=/usr/local/cuda WANDB_MODE=offline XLA_PYTHON_CLIENT_PREALLOCATE=false
+RUN apt-get update && apt-get install -y --no-install-recommends python3.12 python3.12-venv git ca-certificates build-essential libgl1 libegl1 && rm -rf /var/lib/apt/lists/*
+WORKDIR /work
+COPY locks/sources.txt locks/
+COPY scripts/sources.sh scripts/
+RUN head -n 2 locks/sources.txt > locks/engine.txt && bash scripts/sources.sh locks/engine.txt
+RUN python3.12 -m venv /opt/playgrad
+ENV PATH=/opt/playgrad/bin:$PATH PYTHONPATH=/work DK_ARCH=sm_89 DK_BUILD_JOBS=4
+COPY locks/cuda-linux-x86_64.txt locks/
+RUN pip install --no-cache-dir uv==0.9.18 && uv pip install --python /opt/playgrad/bin/python --no-cache --require-hashes -r locks/cuda-linux-x86_64.txt
+RUN pip install --no-deps ./upstream/NablaPO
+ARG ENGINE=control
+RUN if [ "$ENGINE" = control ]; then pip install --no-deps 'nablaengine==1.0.5'; \
+    elif [ "$ENGINE" = candidate ]; then pip install --no-deps ./upstream/NablaEngine; else exit 2; fi \
+ && pip check && pip freeze > /opt/installed.txt && python -c 'import jax, nablapo, nablaengine, mujoco'
+ENV PLAYGRAD_ENGINE=$ENGINE DK_CACHE_DIR=/opt/playgrad/cache
+COPY cache/ /opt/playgrad/cache/
+COPY fixtures/h4.xml fixtures/
+COPY scripts/precompile.py scripts/
+RUN JAX_PLATFORMS=cpu python scripts/precompile.py
+COPY . .
+WORKDIR /work

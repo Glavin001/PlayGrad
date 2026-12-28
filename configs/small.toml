@@ -1,0 +1,65 @@
+techniques = []
+[task]
+family = "playgrad"
+env = "aim"
+
+[learner]
+num_envs = 128
+gamma = 0.99
+
+[learner.window]
+horizon = 1
+act_noise = 0.09
+cot_clip = 0.0
+restart_value = false
+max_episode_steps = 1
+
+[learner.targets]
+enabled = true
+steps = 4
+windows = 1
+step_rms = 0.08
+step_floor = 0.2
+lr = 0.003
+batch = 128
+clip = 3.0
+action_bound = 1.0
+
+[learner.critic]
+hidden = [32, 32]
+lam = 0.95
+epochs = 2
+minibatches = 2
+state = "pre"
+init = "he"
+activation = "silu"
+out_scale = 0.01
+norm_kind = "count"
+norm_eps = 1e-8
+norm_source = "pre"
+grad_clip = 1.0
+
+[learner.schedule]
+warmup_steps = 0
+decay_steps = 128
+decay_to = 0.1
+
+[learner.actor]
+hidden = [32, 32]
+activation = "silu"
+init = "he"
+out_scale = 0.01
+input_norm = true
+
+[sampler]
+start = "continue"
+env_reset_every = 1
+
+[run]
+updates = 128
+ckpt_every = 64
+full_ckpt_every = 64
+log_every = 16
+
+[eval]
+every = 0

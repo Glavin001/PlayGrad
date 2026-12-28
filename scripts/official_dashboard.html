@@ -1,0 +1,796 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light">
+<title>PlayGrad · Benchmark results</title>
+<style>
+:root{--paper:#f3f5f2;--ink:#162d30;--green:#086a59;--muted:#526669;--edge:#d3ddda;--blue:#4f53a1;--accent:#a24c16;--white:white}
+*{box-sizing:border-box}
+html{scroll-padding:22px}
+body{background:var(--paper);color:var(--ink);font:15px/1.48 -apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif;font-variant-numeric:tabular-nums;margin:0}
+header{background:#103438;color:white}
+.wrap{width:min(1160px,92%);margin:auto}
+nav,.row,.legend,.navlinks,.pills{display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+nav,.row{justify-content:space-between}
+nav{padding:17px 0}
+.brand{display:flex;gap:10px;align-items:center;font-size:21px;font-weight:750;letter-spacing:-.7px}
+.brand svg{width:27px;height:27px}
+a{color:var(--green);text-underline-offset:4px}
+nav a{color:#dcece9;text-decoration:none;font-size:14px;font-weight:600}
+a:hover{text-decoration:underline}
+main{padding:40px 0 30px}
+h1,h2,h3,p{margin:0}
+h1{font-size:clamp(34px,4vw,48px);line-height:1.09;letter-spacing:-1.8px;margin:7px 0 12px}
+h2{font-size:27px;line-height:1.2;letter-spacing:-.8px}
+h3{font-size:18px;letter-spacing:-.35px}
+p{color:var(--muted);max-width:85ch}
+small,.small{font-size:13px;color:var(--muted)}
+.tag{font:700 11px/1.4 ui-monospace,monospace;letter-spacing:1.3px;text-transform:uppercase;color:var(--green)}
+.chip{background:#e1ece6;color:#185a4b;padding:5px 11px;font-weight:650;font-size:12px;border-radius:50px;display:inline-block}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:14px;margin:25px 0 16px}
+.box,.card{border:1px solid var(--edge);border-radius:15px;background:white;box-shadow:0 2px 5px #14343704}
+button,input,select{font:inherit;color:inherit;accent-color:var(--green)}
+button,select{cursor:pointer}
+button{background:white;border:1px solid var(--edge)}
+button:focus-visible,a:focus-visible,select:focus-visible,input:focus-visible,summary:focus-visible{outline:3px solid #d3832a;outline-offset:4px}
+.card{display:block;width:100%;padding:19px 21px;text-align:left;transition:background .15s}
+.card:not(:disabled):hover{border-color:var(--green)}
+.card:disabled{cursor:default}
+.card[aria-pressed=true]{background:#f8fffa;border-color:var(--green);box-shadow:inset 0 0 0 1px var(--green)}
+.card b{font-size:16px;overflow-wrap:anywhere}
+.dot{border:1px solid #829994;border-radius:50%;width:13px;height:13px;flex:none}
+[aria-pressed=true] .dot{background:var(--green);box-shadow:inset 0 0 0 3px white;border-color:var(--green)}
+.stats{display:flex;gap:25px;margin:17px 0 2px;align-items:end}
+.stats strong{display:block;color:var(--green);font-size:32px;line-height:1.22;letter-spacing:-1.1px}
+.stats span:last-child strong{font-size:24px;color:var(--blue);letter-spacing:-.65px}
+.box{padding:23px;min-width:0}
+.grid{display:grid;grid-template-columns:minmax(0,2.1fr) minmax(285px,1fr);gap:16px}
+.panelTop{margin-bottom:9px}
+aside h3{margin-bottom:5px}
+.kv{display:flex;justify-content:space-between;gap:10px;padding:12px 0;border-bottom:1px solid var(--edge);font-size:14px}
+.kv b{white-space:nowrap}
+aside p.small{margin:15px 0 0}
+.legend{gap:15px;font-size:13px;font-weight:600}
+.legend span:before{content:"";display:inline-block;vertical-align:middle;width:14px;height:3px;background:currentColor;margin-right:6px}
+.green{color:var(--green)}
+.blue{color:var(--blue)}
+.orange{color:var(--accent)}
+.chart svg{display:block;width:100%;margin:6px 0;height:auto;touch-action:pan-y;cursor:crosshair}
+.chart output{font-size:14px;font-weight:600;line-height:1.7}
+.chart input{display:block;width:100%;margin:10px 0;min-height:22px}
+.chart text{font:12px ui-monospace,monospace;fill:var(--muted)}
+.chart .slider{display:flex;gap:12px;align-items:center;margin-top:4px}
+.slider button{width:32px;height:32px;flex:none;border-radius:9px;font-size:20px}
+.slider button:hover{background:#edf4ef}
+summary{cursor:pointer;font-weight:600;color:var(--green);font-size:14px}
+details{margin-top:13px}
+details[open] summary{margin-bottom:10px}
+table{border-collapse:collapse;width:100%;font-size:13px}
+td,th{text-align:right;border-bottom:1px solid var(--edge);padding:7px 4px}
+td:first-child,th:first-child{text-align:left}
+.scroll{overflow:auto}
+#crossRows small{display:block;font-weight:400;font-size:12px}
+#crossRows th{overflow-wrap:anywhere}
+#crossRows td{white-space:nowrap;font-size:14px}
+#cross th,#cross td{padding:9px 7px}
+#cross thead th{vertical-align:bottom;color:var(--muted)}
+#cross p{max-width:105ch}
+#crossWins{overflow-wrap:anywhere}
+@media(max-width:850px){
+ #cross table,#cross tbody{display:block}
+ #cross thead{display:none}
+ #cross tr{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;border-bottom:1px solid var(--edge);padding:12px 0}
+ #cross tr:first-child{padding-top:0}
+ #cross th,#cross td{border:0;padding:0;text-align:left}
+ #cross tbody th{grid-column:1/-1;font-size:14px}
+ #cross td:before{content:attr(data-label);display:block;font-size:11px;color:var(--muted)}
+ #cross td:nth-child(5){grid-column:1/3}
+}
+section{margin-top:46px}
+section>p{margin:9px 0 16px}
+.caption{font-size:14px;color:var(--muted);margin:13px 0}
+select,.pills button{padding:8px 12px;border-radius:9px;border:1px solid var(--edge);background:white;font-size:14px;font-weight:600;max-width:100%}
+.pills{gap:6px}
+.pills [aria-pressed=true]{background:var(--green);color:white;border-color:var(--green)}
+.bar{height:10px;border-radius:5px;background:#e6ecea;overflow:hidden;margin:8px 0 13px}
+.bar i{display:block;height:100%;background:currentColor}
+.twins{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.barline{margin:16px 0 0}
+.nums{display:flex;justify-content:space-between;gap:6px;font-size:14px;flex-wrap:wrap}
+.meta{font-size:13px;color:var(--muted);margin:11px 0 0;overflow-wrap:anywhere}
+.sources{border-top:1px solid #c4d1cf;margin-top:42px;padding-top:24px}
+.sources .navlinks{margin-top:12px;font-size:14px}
+hr{border:0;border-top:1px solid var(--edge);margin:17px 0}
+#episodes{padding:0 4px}
+#episodes p{margin:9px 0}
+#episodes .roll{display:grid;grid-template-columns:repeat(auto-fit,minmax(90px,1fr));gap:6px}
+.roll span{display:flex;flex-direction:column;border-radius:7px;padding:9px;background:#fff}
+@media(max-width:950px){.card{padding:15px}.stats{gap:14px}.stats strong{font-size:27px}.stats span:last-child strong{font-size:21px}.grid{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:735px){main{padding-top:26px}.cards,.twins{grid-template-columns:1fr;gap:9px}.cards{margin-top:17px}.card{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:center;padding:12px}.card .row{gap:7px;flex-direction:row-reverse;justify-content:flex-end;flex-wrap:nowrap}.card b{font-size:14px}.stats{margin:0;gap:12px}.stats small{font-size:11px}.stats strong,.stats span:last-child strong{font-size:19px}.box{padding:16px}.navlinks{gap:12px}h1{letter-spacing:-1px}h2{font-size:23px}section{margin-top:32px}.row{gap:8px}.chart text{font-size:11px}select{font-size:13px}}
+@media(max-width:380px){.stats{gap:7px}.stats strong,.stats span:last-child strong{font-size:17px}.card b{font-size:13px}.dot{display:none}}
+
+#playback{margin-top:18px}
+#playback .row+.row{margin-top:16px}
+#viewControls{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+#frames{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(240px,1fr);gap:20px;margin:16px 0}
+.lane{border:1px solid var(--edge);border-radius:12px;text-align:center;min-width:0;overflow:hidden}
+.lane strong,.lane span{display:block}
+.lane strong{padding:12px 6px;background:#ecf5f0}
+#port strong{background:#f1f0fa}
+.lane canvas{width:min(100%,300px);height:auto;display:block;margin:auto}
+.lane .meter{border-top:1px solid var(--edge);padding:10px 3px;line-height:1.65;font-size:14px}
+.lane .cmd{font-size:12px;font-family:ui-monospace,monospace}
+#compareNote{margin:12px 0}
+#playTools{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+#playTools input{flex:1;min-width:95px;margin:0;min-height:30px}
+#playTools button{height:38px;border-radius:8px;padding:0 11px}
+#playTools #play{background:var(--green);color:white;font-weight:700;min-width:86px}
+#playTools output{font:14px ui-monospace,monospace}
+#playTools select{padding:8px 6px}
+#random{margin-top:22px}
+#comparison{margin-bottom:16px;padding:8px 16px}
+#comparison table{min-width:692px}
+#comparison button{color:var(--green);border:0;background:none;text-decoration:underline;text-underline-offset:3px;font-weight:600;font-size:14px;padding:4px 0}
+#comparison tr[aria-current=true]{background:#e9f5ed}
+#comparison tr:last-child td{border-bottom:0}
+#comparison th{font-size:12px}
+#ppo .pills button{font-size:13px;padding:7px 10px}
+#ppo aside .pills{margin-top:15px}
+#ppo aside table{margin-top:10px}
+#ppo aside td,#ppo aside th{padding:8px 1px}
+#ppo .meta{max-width:100%;overflow-wrap:anywhere}
+#ppo .grid+.box{margin-top:16px}
+#ppo .chart polyline:nth-of-type(1){stroke-width:3.4}
+#ppo .chart polyline:nth-of-type(2){stroke-dasharray:6 5}
+#ppo .chart .legend span.blue:before{background:repeating-linear-gradient(90deg,currentColor 0 5px,transparent 5px 8px)}
+#ppoControl{margin-top:16px}
+#ppoControl p{max-width:100%}
+#ppoControl .grid{margin-top:16px}
+#ppoProtocol table{min-width:730px}
+#ppoProtocol .scroll{margin-top:9px}
+#ppoProtocol small{display:block;font-weight:400}
+#ppoProtocol tr td{white-space:nowrap}
+#ppoProtocol .caption{margin-bottom:0}
+@media(max-width:860px){
+ #ppoProtocol table,#ppoProtocol tbody{display:block;min-width:0}
+ #ppoProtocol thead{display:none}
+ #ppoProtocol tr{display:grid;grid-template-columns:1fr 1fr;gap:8px;border-bottom:1px solid var(--edge);padding:12px 0}
+ #ppoProtocol tr th,#ppoProtocol tr td{border:0;text-align:left;padding:0;white-space:normal}
+ #ppoProtocol tbody th{grid-column:1/-1;font-size:14px}
+ #ppoProtocol td:before{display:block;content:attr(data-label);color:var(--muted);font-size:12px}
+}
+#ppo .grid aside{min-width:0}
+#ppo .chart details th{white-space:normal}
+#ppo .chart details td{white-space:nowrap}
+#random table{min-width:590px}
+#random th,#random td{padding:10px 6px;font-size:14px}
+#random p{margin:8px 0}
+#deviceRows button{background:none;color:var(--green);border:0;text-decoration:underline;text-underline-offset:3px}
+#deviceRows tr[aria-current=true]{background:#edf7f0}
+#device table{min-width:810px}
+#device .meta{max-width:100%}
+#deviceFilm{position:relative;margin-top:15px;min-width:640px}
+#deviceFilm:after{content:"";position:absolute;inset:0;border-radius:7px;pointer-events:none;background:repeating-linear-gradient(90deg,transparent 0 calc(var(--cell) - 1px),#fff6 calc(var(--cell) - 1px) var(--cell))}
+#device img{width:100%;border-radius:7px;image-rendering:pixelated}
+#deviceFacts{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,225px),1fr));gap:15px;margin-top:16px}
+#deviceFacts p{font-size:14px;margin-top:4px}
+#deviceFacts b{font-size:15px}
+#device summary{width:fit-content}
+#device .pills{min-width:0}
+#device tr td:nth-child(4){max-width:190px}
+@media(max-width:950px){#frames{grid-template-columns:repeat(2,minmax(0,1fr))}#frames aside{grid-column:span 2}#playTools input{order:5;flex-basis:100%}}
+@media(max-width:620px){#frames{gap:8px}#playTools{gap:6px}#playTools output{font-size:12px}#playTools button{padding:0 6px}#playTools #play{min-width:62px}.lane strong,.lane .meter{font-size:12px}.lane .cmd{font-size:10px}#viewControls{width:100%}#frames aside{margin-top:8px}.lane strong{min-height:56px;display:grid;place-items:center}#playTools select{margin-left:auto}}
+</style></head>
+<body><header><nav class="wrap" aria-label="Results sections">
+<div class="brand"><svg viewBox="0 0 30 30" aria-hidden="true"><path fill="none" stroke="#92e9c7" stroke-width="3" stroke-linejoin="round" d="M3 5H27L15 26Z"/><path fill="#92e9c7" d="M12 8L20 13L12 18Z"/></svg>PlayGrad</div>
+<div class="navlinks"><a href="#bench">Benchmarks</a><a href="#transfer">Kinetix</a><a href="#retention" id="retentionLink" hidden>Cartpole loss</a><a href="#ppo" id="ppoLink" hidden>Kinetix PPO</a><a href="#frozen">Frozen policies</a><a href="#device" id="deviceLink" hidden>Device checks</a><a href="#sources">Sources</a></div></nav></header>
+<main class="wrap" id="bench">
+<div class="tag">NablaPO &nbsp; / &nbsp; dm_control &amp; Brax</div>
+<h1>Benchmark results</h1>
+<p>Each card compares the final policy’s return in dm_control or Brax with its nominal return in the training simulator. Select a task to inspect the learning curve and published results.</p>
+<div id="cards" class="cards" role="group" aria-label="Choose a benchmark"></div>
+<div id="benchPanel" class="grid">
+<div class="box"><div class="row panelTop"><h3 id="title"></h3><div class="chip" id="seed"></div></div>
+<div id="benchChart" class="chart"></div>
+<div id="runMeta" class="meta"></div></div>
+<aside class="box"><h3>Published comparisons</h3><p class="small">Mean return by protocol</p><div id="targets"></div>
+<p class="small">Paper values summarize five fixed or three tuned seeds. Each local card represents one training seed with the public bench recipe. The preview used separate weights.</p></aside>
+</div>
+<div id="episodes"></div>
+<section id="transfer"><div class="row"><h2>NablaPO on Kinetix</h2><select id="choose" aria-label="Kinetix run"></select></div>
+<p>Each checkpoint controls the same named scene from its canonical start. Original Kinetix runs the frozen actor on its own symbolic observations. These are in-sample task checks.</p>
+<p id="h4Scope" class="caption" hidden>Both H4 runs used seed 0 and a single authored start. Baseline training used an NVIDIA L4. The corrected disk run used an L40S. Because the hardware also changed, the training comparison alone cannot isolate the effect of the contact correction.</p>
+<div id="comparison" class="box scroll" hidden><table><thead><tr><th scope="col">Named scene</th><th scope="col">Last update</th><th scope="col">First goal</th><th scope="col">Best original</th><th scope="col">Last original</th><th scope="col">Last nominal</th></tr></thead><tbody id="compareRuns"></tbody></table></div>
+<div class="grid"><div class="box"><div class="row panelTop"><h3 id="transferTitle"></h3><span class="chip" id="transferKind"></span></div>
+<div class="chart" id="transferChart"></div></div><aside class="box" id="outcomes"></aside></div>
+<div class="box" id="playback" hidden>
+<div class="row"><h3 id="replayTitle">Side-by-side replay</h3><div id="viewControls">
+<select id="checkpoint" aria-label="Replay checkpoint"></select>
+<select id="simulation" aria-label="Replay simulator"><option value="1">MuJoCo CPU</option><option value="2">Planar CPU</option></select></div></div>
+<div id="frames">
+<div class="lane" id="native"><strong class="green">Original Kinetix</strong><canvas width="250" height="250" aria-label="Original Jax2D state"></canvas><div class="meter"><b></b><span></span><span class="cmd"></span></div></div>
+<div class="lane" id="port"><strong class="blue">MuJoCo CPU</strong><canvas width="250" height="250" aria-label="Replayed simulator state"></canvas><div class="meter"><b></b><span></span><span class="cmd"></span></div></div>
+<aside><div class="tag">Final outcomes</div><div id="compareSummary"></div><p id="compareNote" class="small"></p><p class="small">Each simulator feeds its own observations to the same actor. Green touching blue scores a goal. Red marks a hazard.</p></aside>
+</div>
+<div id="playTools">
+<button id="play" type="button">Play</button><button id="back" aria-label="Previous decision">−1</button><button id="next" aria-label="Next decision">+1</button>
+<input id="seek" aria-label="Replay decision" type="range" min="0" step="1" value="0">
+<output id="progress" for="seek"></output>
+<select id="rate" aria-label="Playback speed"><option value=".125">⅛ speed</option><option value=".25" selected>¼ speed</option><option value=".5">½ speed</option><option value="1">1× speed</option></select>
+</div>
+<p class="meta">The PlayGrad camera draws recorded poses after each decision. A contact can occur before the displayed pose. Shorter episodes hold their final frame. M and T show clipped motor and thruster inputs. <span id="actorNote"></span></p>
+</div>
+</section>
+<section id="retention" hidden>
+<div class="tag">NablaPO · Original Kinetix · Cartpole</div>
+<h2>When could the winning policy still recover?</h2>
+<p>Update 1,220 reached the goal. At 2,440 the cart drove too hard and the pole tipped into the floor. Switch controllers mid-game to inspect all 109 recorded handoffs on the same start. Each controller uses its own saved observation statistics and reacts to the live state.</p>
+<div class="twins">
+<div class="box">
+<h3>Change the handoff decision</h3>
+<label class="row" style="margin:14px 0">Starting controller
+<select id="lead"><option value="2440">2,440 · later</option><option value="1220">1,220 · winner</option></select></label>
+<label for="prefix" id="prefixLabel"></label>
+<input type="range" id="prefix" min="0" step="1" style="width:100%;margin:12px 0">
+<div id="outcomeStrip" aria-hidden="true" style="display:flex;height:13px;border-radius:4px;overflow:hidden"></div>
+<p class="small">Green segments reached the goal. Orange segments hit the floor.</p>
+<output id="prefixResult" class="row" style="margin:15px 0;font-weight:700" for="prefix lead"></output>
+<p id="prefixNote"></p>
+</div>
+<div class="box">
+<h3>Which change broke the win?</h3>
+<p style="margin:8px 0 12px">Change the network, the observation mean, or the variance independently. Each combination was replayed from reset.</p>
+<div id="components"></div>
+<output class="row" id="swapResult" style="margin-top:16px;font-weight:700"></output>
+</div></div>
+<p>None of 107 single-decision substitutions changed the outcome. The handoffs change every subsequent command. These tests isolate behavior at two saved checkpoints. They cannot identify the intervening gradient or optimizer step.</p>
+<details class="box"><summary style="cursor:pointer">Compare wheel commands and motion in both simulators</summary>
+<div style="overflow:auto"><img id="cartMotion" alt="Cartpole tip paths, tilt and motor commands at three training checkpoints" style="display:block;width:100%;min-width:850px;margin-top:12px"></div></details>
+</section>
+<section id="ppo" hidden>
+<div class="row"><h2 id="ppoHeading">Kinetix PPO</h2><div class="pills">
+<select id="ppoScene" aria-label="Kinetix PPO task"></select>
+<select id="ppoTraining" aria-label="PPO training simulator"></select></div></div>
+<p><span class="chip" id="ppoHardware"></span></p>
+<p id="ppoIntro"></p>
+<div class="grid">
+<div class="box">
+<div class="row panelTop"><h3 id="ppoMetric">Wins out of 20</h3>
+<div class="pills" id="ppoMetrics" role="group" aria-label="Kinetix PPO metric">
+<button data-key="wins" aria-pressed="true">Wins</button><button data-key="return" aria-pressed="false">Return</button><button data-key="length" aria-pressed="false">Length</button>
+</div></div>
+<div class="chart" id="ppoChart"></div>
+</div>
+<aside class="box">
+<div class="tag">Frozen actor</div>
+<h3 id="ppoUpdate"></h3>
+<p class="meta" id="ppoActor"></p>
+<table aria-label="Selected checkpoint results"><thead><tr><th>Simulator</th><th>Wins</th><th>Return</th><th>Length</th></tr></thead><tbody id="ppoPair"></tbody></table>
+<div class="pills" id="ppoJump" role="group" aria-label="Inspect a PPO checkpoint"></div>
+<p class="small">Best means the highest sampled mean return in that simulator. Length is the mean number of decisions.</p>
+</aside>
+</div>
+<div class="box" id="ppoControl" hidden>
+<div class="row"><h3>Two training simulators · one Jax2D evaluation</h3><span id="ppoBudget" class="chip"></span></div>
+<p id="ppoControlIntro" class="caption"></p>
+<div class="grid">
+<div>
+<div class="row panelTop"><h3 id="ppoControlTitle">Wins out of 20</h3>
+<div class="pills" id="ppoControlMetrics" role="group" aria-label="Common Jax2D evaluation metric">
+<button data-key="wins" aria-pressed="true">Wins</button><button data-key="return" aria-pressed="false">Return</button><button data-key="length" aria-pressed="false">Length</button>
+</div></div>
+<div class="chart" id="ppoControlChart"></div>
+</div>
+<aside>
+<div class="tag">Equal decisions</div>
+<h3 id="ppoControlUpdate"></h3>
+<table aria-label="Jax2D evaluation by training simulator"><thead><tr><th>Trained on</th><th>Wins</th><th>Return</th><th>Length</th></tr></thead><tbody id="ppoControlRows"></tbody></table>
+<p class="small" id="ppoControlSeconds"></p>
+<p class="small" id="ppoCommonNote"></p>
+</aside>
+</div>
+<p class="meta" id="ppoControlTime"></p>
+</div>
+<div class="box" id="ppoProtocol">
+<h3>Training time and evaluation protocol</h3>
+<p id="ppoTime" class="meta"></p>
+<p class="caption" id="ppoEvalNote"></p>
+<p class="caption">The runs kept the 81,920-update PPO schedule with a cap of 762 complete updates. Frozen evaluation replaced inline logging and random-level evaluation. The NablaPO transfers use deterministic moving-average policies with one original start per checkpoint. These protocols cannot establish an optimizer speedup.</p>
+<details id="ppoFirst"><summary>Separate one-update checks · CPU and GPU</summary>
+<p class="small">The pinned Kinetix trainer ran 2,048 environments for 64 decisions and 256 optimizer steps. The upstream entity profile uses multi-discrete actions and a 0.2 reward scale. The matched profile uses flat symbolic observations, six continuous controls and the scene’s 0.1 scale. The CPU runs used three cores. Each arrow compares initial and updated policies in Jax2D.</p>
+<div class="scroll"><table><thead><tr><th>Training simulator</th><th>Compile</th><th>Update</th><th>Jax2D wins / 20</th><th>Mean return</th></tr></thead><tbody id="ppoFirstRows"></tbody></table></div>
+<p class="caption" id="ppoFirstNote"></p>
+</details>
+</div>
+</section>
+<section id="cross" hidden>
+<div class="row"><h2>Beyond the training level</h2><span class="chip">Original Kinetix · levels solved</span></div>
+<p>Each row tests a separate NablaPO specialist on compatible levels. There is no single generalist. Arrows compare initialization with the final checkpoint. The named levels exclude each policy’s own training scene and were already used in engineering checks.</p>
+<div class="box">
+<table aria-label="Levels solved by each specialist">
+<thead><tr><th scope="col">Training scene and run</th><th scope="col">Other named<br>Initial → final</th><th scope="col">Named<br>Source only</th><th scope="col">Disjoint<br>Final</th><th scope="col">Procedural<br>Initial → final</th><th scope="col">Procedural<br>Source only</th></tr></thead>
+<tbody id="crossRows"></tbody>
+</table>
+<p class="meta">Source only keeps the final policy’s outputs for controls active during training and sets all others to neutral. Disjoint levels share no active controls with the training scene. Wins there can depend on outputs unused in training.</p>
+<details><summary>Which disjoint levels did each policy solve?</summary><div id="crossWins" class="small"></div></details>
+</div>
+<p class="caption">Each named level uses one authored start. Each procedural sample contains 512 levels of the corresponding size. Five deterministic attempts repeated the same outcome on each level, so each level counts once. <span id="crossNoop"></span> A dash indicates unavailable evidence.</p>
+</section>
+<section id="frozen"><div class="row"><h2>Frozen Kinetix policies</h2><div class="pills" id="sizes" role="group" aria-label="Scene size"></div></div>
+<p>Two published SFL policies, scored on the same handmade levels in original Jax2D and the earlier PlayGrad CPU port. Each level has 20 attempts per policy and simulator.</p>
+<div id="frozenCards" class="twins"></div>
+<div id="random" class="box" hidden><h3>Procedural levels · original Kinetix</h3><p>Five attempts per generated level. Each size uses 512 levels. Only completed evaluations are shown.</p>
+<div class="scroll"><table><thead><tr><th scope="col">Policy</th><th scope="col">Size</th><th scope="col">Wins</th><th scope="col">Solve rate</th><th scope="col">Card</th><th scope="col">Levels solved ≥ once</th></tr></thead><tbody id="randomRows"></tbody></table></div>
+<p class="small">The evaluation uses action key 1. The checkpoint cards omit this key, so the random streams may differ.</p></div>
+<p class="caption">These checkpoints use entity observations and multi-discrete controls. The paper’s five-billion-step training curves require separate runs for each size and seed.</p></section>
+<section id="device" hidden>
+<div class="row"><h2>Kinetix device qualification</h2><span class="chip">NablaEngine 1.1.0 · candidate</span></div>
+<p>Scripted checks on NVIDIA L4. The benchmark and transfer runs above trained with NablaEngine 1.0.5. These probes measure simulator behavior independently of policy performance.</p>
+<div class="box">
+<div class="row"><h3 id="deviceTotals"></h3><div class="pills">
+<select id="deviceFilter" aria-label="Filter device checks">
+<option value="all">All levels</option><option value="fd">Derivative issues</option><option value="event">Motion event differences</option><option value="pending">Missing checks</option>
+</select><select id="deviceLevel" aria-label="Device check level"></select></div></div>
+<p class="meta" id="deviceCoverage"></p>
+<div id="deviceSample" aria-live="polite">
+<div class="scroll"><div id="deviceFilm" hidden><img id="deviceStrip" alt=""></div></div>
+<div id="deviceFacts"></div></div>
+<details><summary id="deviceCount">Compare levels</summary>
+<div class="scroll"><table><thead><tr><th scope="col">Level</th><th scope="col">CUDA</th><th scope="col">RGB frames</th><th scope="col">Short derivative</th><th scope="col">MuJoCo p95</th><th scope="col">Jax2D p95</th><th scope="col">Replay decisions</th></tr></thead>
+<tbody id="deviceRows"></tbody></table></div></details>
+<p class="meta">Motion shows the worst normalized p95 across four state fields for idle and mixed controls. An asterisk marks a terminal event or trace length difference. Original Kinetix also scored recorded GPU poses and contacts from four streams of up to 96 decisions each.</p>
+<p class="meta">The derivative check compares a one-step velocity derivative against stable centered finite differences (FD). A pass requires agreement within 0.001 plus 5%, a response above 0.01, unused inputs below 0.000001 and no solver warnings. Long-horizon gradients remain unverified.</p>
+</div></section>
+<section class="sources" id="sources"><h3>Methods and public sources</h3>
+<p class="caption">Scores are undiscounted episode returns unless labeled as solve rates. The benchmark curves use the released generic recipe and the moving-average actor. Evaluations use different simulators and reset seeds. Results reflect the saved snapshot.</p>
+<div class="navlinks">
+<a href="https://github.com/sailab-ai/NablaPO/blob/7519cca7154688844a46f1864e962f509298730f/configs/bench/default.toml">Training recipe</a>
+<a href="https://github.com/sailab-ai/NablaPO/blob/7519cca7154688844a46f1864e962f509298730f/docs/results/bench/README.md">Release results</a>
+<a href="https://github.com/sailab-ai/NablaPO/blob/7519cca7154688844a46f1864e962f509298730f/tools/check_bench_policies.py">Original scorer</a>
+<a href="https://arxiv.org/html/2611.39503v1">NablaPO · Table 26</a>
+<a href="https://arxiv.org/abs/2410.23208v2">Kinetix paper</a>
+<a href="https://github.com/FLAIROx/Kinetix/tree/80ee9c292837c825cafaf9889323fdcc212efd1b">Kinetix code</a>
+<a href="https://huggingface.co/mbeukman/Kinetix-Checkpoints/tree/ed6b67513ef78fbf86d6fdb424a8ff590eceecb2">Frozen weights</a>
+</div></section>
+</main>
+<script type="application/json" id="data">__PUBLIC_RESULTS__</script>
+<script>
+"use strict";
+const D=JSON.parse(document.getElementById("data").textContent),$=id=>document.getElementById(id);
+const fmt=(v,n=2)=>Number.isFinite(v)?v.toLocaleString("en-US",{minimumFractionDigits:n,maximumFractionDigits:n}):"—", pct=x=>fmt(100*x)+"%";
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const kv=(k,v)=>'<div class="kv"><span>'+esc(k)+'</span><b>'+esc(v)+'</b></div>';
+const metric=(v,n=2)=>v==null?"Unreported":fmt(v,n);
+const range=(v)=>v?(v[1]==null?fmt(v[0],0):fmt(v[0],0)+" ± "+fmt(v[1],0)):"Unreported";
+const colors={green:"#086a59",blue:"#4f53a1",orange:"#a24c16"};
+if(D.retention){
+ const R=D.retention, lead=$("lead"), prefix=$("prefix");
+ $("retention").hidden=$("retentionLink").hidden=false;
+ $("cartMotion").src=R.plot;
+ const outcome=(event,steps)=>(event==="goal"?"Goal":"Floor")+" at decision "+steps;
+ function scrub(){
+  const rows=R.prefixes[lead.value], k=Number(prefix.value), [event,steps,score]=rows[k];
+  const other=lead.value==="2440"?"1,220":"2,440";
+  $("prefixLabel").textContent=k===rows.length-1?"No switch before the episode ends":
+   k===0?"Start with update "+other:"Switch to update "+other+" after "+k+" decisions";
+  $("prefixResult").textContent=outcome(event,steps)+" · Return "+fmt(score,3);
+  $("prefixResult").style.color=event==="goal"?colors.green:colors.orange;
+ }
+ function switchLead(){
+  const late=lead.value==="2440",rows=R.prefixes[lead.value];
+  prefix.max=rows.length-1; prefix.value=late?8:42;
+  $("outcomeStrip").replaceChildren(...rows.map(([event])=>{
+   const i=document.createElement("span");i.style.flex=1;i.style.background=event==="goal"?colors.green:colors.orange;return i;
+  }));
+  $("prefixNote").textContent=late?"The earlier controller recovered after eight opening decisions. At nine or more it could no longer recover.":"The later controller could finish if the winner handled at least the first 42 decisions.";
+  scrub();
+ }
+ lead.onchange=switchLead;prefix.oninput=scrub;switchLead();
+ const parts=["Network weights","Observation mean","Observation variance"].map(label=>{
+  const row=document.createElement("label"),sel=document.createElement("select");
+  row.className="row";row.style.marginTop="8px";row.textContent=label;
+  sel.append(new Option("1,220","1220"),new Option("2,440","2440"));
+  row.append(sel);$("components").append(row);sel.onchange=swap;return sel;
+ });
+ function swap(){
+  const r=R.components.find(row=>parts.every((el,i)=>Number(el.value)===row[i]));
+  $("swapResult").textContent=outcome(r[3],r[4]);
+  $("swapResult").style.color=r[3]==="goal"?colors.green:colors.orange;
+ }
+ swap();
+}
+const redraw={};
+function chart(id,series,reference=null,options={}){
+ const el=$(id),all=series.flatMap(s=>s.rows),keys=[...new Set(all.map(r=>r.u))].sort((a,b)=>a-b);
+ if(!keys.length){el.textContent="No verified evaluations available.";delete redraw[id];return}
+ const values=all.map(r=>r.v).concat(reference==null?[]:[reference]),mn=Math.min(...values),mx=Math.max(...values);
+ const pad=Math.max(.08,(mx-mn)*.14),lo=options.bounds?.[0]??mn-pad,hi=options.bounds?.[1]??mx+pad,dec=options.decimals??(hi-lo<4?3:2);
+ const legend=series.map(s=>'<span class="'+s.color+'">'+esc(s.name)+'</span>').join("")+(reference==null?"":'<span class="orange">Release nominal</span>');
+ const rowAt=(s,u)=>s.rows.find(r=>r.u===u);
+ const byKey=keys.map(u=>[fmt(u,0),...series.map(s=>{const r=rowAt(s,u);return r?fmt(r.v,dec)+(r.event?" · "+esc(r.event)+" · "+fmt(r.steps,0)+" steps":""):"—"})]);
+ el.innerHTML='<div class="legend">'+legend+'</div><svg role="img" aria-label="Return over training updates. Exact values are in the table below."></svg><output aria-live="polite"></output><div class="slider"><button type="button" aria-label="Previous checkpoint">‹</button><input type="range" aria-label="Checkpoint index" min="0" step="1" max="'+(keys.length-1)+'" value="'+(keys.length-1)+'"><button type="button" aria-label="Next checkpoint">›</button></div><details><summary>All '+keys.length+' checkpoints</summary><div class="scroll"><table><thead><tr><th scope="col">Update</th>'+series.map(s=>'<th scope="col">'+esc(s.name)+'</th>').join("")+'</tr></thead><tbody>'+byKey.map(row=>'<tr>'+row.map(v=>'<td>'+v+'</td>').join("")+'</tr>').join("")+'</tbody></table></div></details>';
+ const svg=el.querySelector("svg"),slider=el.querySelector("input"),out=el.querySelector("output");
+ if(options.title)svg.setAttribute("aria-label",options.title+" over training updates. Exact values are in the table below.");
+ if(options.index!=null)slider.value=options.index;
+ let xs=[],w;
+ function show(i){
+  i=Math.max(0,Math.min(keys.length-1,+i));slider.value=i;
+  const u=keys[i],text=["Update "+fmt(u,0)];
+  series.forEach((s,k)=>{if(rowAt(s,u))text.push(s.name+" "+byKey[i][k+1])});
+  out.textContent=text.join("   /   ");slider.setAttribute("aria-valuetext",out.textContent);
+  svg.querySelector("g.cursor").setAttribute("transform","translate("+xs[i]+",0)");
+  options.select?.(i);
+ }
+ function draw(){
+  w=Math.max(238,el.clientWidth);const h=w<450?196:224,L=57,R=w-19,T=17,B=h-32;
+  const x=u=>L+(R-L)*(keys.length===1?.5:(u-keys[0])/(keys.at(-1)-keys[0])),y=v=>T+(B-T)*(1-(v-lo)/(hi-lo));
+  xs=keys.map(x);
+  svg.setAttribute("viewBox","0 0 "+w+" "+h);
+  let s='';
+  for(let i=0;i<=4;i++){const value=lo+(hi-lo)*i/4,Y=y(value);
+    s+='<path stroke="#dfe6e2" d="M'+L+' '+Y+'H'+R+'"/><text x="'+(L-8)+'" y="'+(Y+4)+'" text-anchor="end">'+fmt(value,hi-lo<1?2:hi-lo<8?1:0)+'</text>'}
+  const tickN=Math.min(keys.length,w<490?3:5);
+  let previousTick=-Infinity;
+  for(let j=0;j<tickN;j++){const u=keys[Math.round((keys.length-1)*j/Math.max(1,tickN-1))];
+    if(j>0&&j<tickN-1&&(x(u)-previousTick<40||R-x(u)<48))continue;
+    previousTick=x(u);
+    s+='<text x="'+x(u)+'" y="'+(h-10)+'" text-anchor="'+(j===tickN-1?"end":"middle")+'">'+fmt(Math.round(u),0)+'</text>'}
+  if(reference!=null)s+='<path d="M'+L+' '+y(reference)+'H'+R+'" stroke="'+colors.orange+'" stroke-dasharray="5 4" stroke-width="1.5"/>';
+  for(const line of series){const points=line.rows.map(r=>x(r.u)+','+y(r.v)).join(' '),color=colors[line.color];
+    if(line.rows.length>1)s+='<polyline fill="none" stroke="'+color+'" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" points="'+points+'"/>';
+    for(const p of line.rows)s+='<circle cx="'+x(p.u)+'" cy="'+y(p.v)+'" r="3.2" fill="'+color+'" stroke="white" stroke-width="1"><title>Update '+p.u+' · '+fmt(p.v,dec)+'</title></circle>'}
+  svg.innerHTML=s+'<g class="cursor"><path stroke="#32494b" stroke-dasharray="3 4" d="M0 '+T+'V'+B+'"/></g>';
+  show(slider.value)
+ }
+ redraw[id]=draw;draw();
+ slider.oninput=()=>show(slider.value);
+ const btn=el.querySelectorAll("button");btn[0].onclick=()=>show(+slider.value-1);btn[1].onclick=()=>show(+slider.value+1);
+ const pick=e=>{const b=svg.getBoundingClientRect(),at=(e.clientX-b.left)*w/b.width;show(xs.reduce((n,v,i)=>Math.abs(v-at)<Math.abs(xs[n]-at)?i:n,0))};
+ svg.onpointerdown=pick;svg.onpointermove=e=>{if(e.pointerType==="mouse")pick(e)}
+ return show
+}
+window.addEventListener("resize",()=>Object.values(redraw).forEach(draw=>draw()));
+const suite=d=>d.task?.startsWith("brax-")?"Brax":"dm_control";
+function selectBench(i){
+ const d=D.dmc[i];[...$("cards").children].forEach((b,k)=>b.setAttribute("aria-pressed",k===i));
+ $("title").textContent=d.name+" · return";
+ $("seed").textContent=d.id?"Training seed "+fmt(d.seed,0):"Awaiting result";
+ $("targets").innerHTML=kv("Generic · nominal",metric(d.generic,1))+kv("Preview · original",metric(d.preview))+kv("Paper · fixed",range(d.fixed))+kv("Paper · tuned",range(d.tuned));
+ chart("benchChart",[{name:"Nominal return",color:"blue",rows:d.curve}],d.generic);
+ $("runMeta").textContent=d.id?[d.id,fmt(d.steps,0)+" transitions",fmt(d.seconds,1)+" s training",fmt(d.episodes,0)+" nominal episodes"].join(" · "):"No verified run yet.";
+ const e=$("episodes");
+ e.innerHTML=d.warnings.map(x=>'<p class="orange">'+esc(x)+'</p>').join("");
+ if(d.trials){
+   e.innerHTML+='<details><summary>Original '+suite(d)+' · '+d.trials.length+' episode returns</summary><p class="small">Seed '+fmt(d.evalSeed,0)+' · EMA checkpoint '+esc(d.hash)+' · Update '+fmt(d.updates,0)+'</p><div class="roll">'+d.trials.map((v,i)=>'<span><small>Episode '+(i+1)+'</small><b>'+fmt(v,3)+'</b></span>').join("")+'</div>'+(d.overflow?'<p class="small orange">The original scorer logged exponential overflow. The recorded episode returns are finite.</p>':'')+'</details>';
+ }
+}
+D.dmc.forEach((d,i)=>{
+ const b=document.createElement("button");b.className="card";b.innerHTML='<span class="row"><b>'+esc(d.name)+'</b><span class="dot"></span></span><span class="stats"><span><small>Original · '+(suite(d)==='Brax'?'Brax':'DMC')+'</small><strong>'+fmt(d.native)+'</strong></span><span><small>Nominal</small><strong>'+fmt(d.nominal)+'</strong></span></span>'+(d.native==null?'<small>Awaiting original score</small>':'');
+ b.onclick=()=>selectBench(i);$("cards").append(b)
+});selectBench(0);
+let playbackGeneration=0,animation=0;
+function stopReplay(){
+ cancelAnimationFrame(animation);animation=0;
+ $("play").textContent=$("seek").value===$("seek").max?"Replay":"Play";
+}
+function setupPlayback(d){
+ stopReplay();
+ const payload=d.playback;
+ ++playbackGeneration;
+ $("playback").hidden=!payload;
+ if(!payload)return;
+ const selector=$("checkpoint"),view=$("simulation");
+ selector.replaceChildren();
+ view.replaceChildren();
+ view.hidden=!!payload.family;
+ const names=payload.family?["NablaEngine GPU"]:[d.disk?"MuJoCo CPU · corrected disk":"MuJoCo CPU","Planar CPU"];
+ $("replayTitle").textContent=d.training?"H4 replay · "+d.training:"Side-by-side replay"+(d.device?" · "+d.device:"");
+ $("actorNote").textContent=payload.family?"The peak checkpoint was selected by training-simulator return before scoring in original Kinetix. Both lanes show independent feedback runs of the same frozen policy. Contact indicates that the simulator recorded a physical contact during that decision.":d.disk?"This H4 policy trained with corrected disk contacts. The left lane replays it independently in original Kinetix. Both comparison lanes use CPU simulators.":
+   d.id==="transfer-h4-matched-001"?"This H4 policy trained separately with stock contacts. The left lane replays it independently in original Kinetix. Both comparison lanes use CPU simulators.":
+   payload.gpu_diff?.length?"The two GPU options replay the same baseline H4 actor with different disk contacts in NablaEngine 1.0.5. Select the corrected training run above for the separately trained policy.":
+   "Both lanes use the same saved actor, separately from nominal training scores.";
+ if(payload.gpu_diff?.length)names.push("NablaEngine GPU","GPU · disk correction");
+ names.forEach((name,k)=>view.add(new Option(name,k+1)));
+ payload.samples.forEach((s,i)=>selector.add(new Option(fmt(s.update,0)+" · "+s.labels.join(" / "),i)));
+ const mismatch=payload.samples.findIndex(x=>x.labels.includes("Outcomes differ"));
+ selector.selectedIndex=payload.family?payload.samples.findIndex(x=>x.update===payload.peak):d.disk||d.id==="transfer-h4-matched-001"?payload.samples.length-1:Math.max(0,mismatch);
+ view.value="1";
+ function select(){
+  stopReplay();
+  const sample=payload.samples[selector.selectedIndex],port=+view.value;
+  const token=++playbackGeneration;
+  const tracks=[sample.lanes[0],port>2?sample.gpu[port-3]:sample.lanes[port]],duration=Math.max(...tracks.map(t=>t.n));
+  const [w,h]=payload.size;
+  const heading=view.selectedOptions[0].textContent;
+  $("port").querySelector("strong").textContent=heading;
+  $("compareSummary").innerHTML=kv("Original",tracks[0].end+" · "+fmt(tracks[0].score.at(-1),4))+kv(heading,tracks[1].end+" · "+fmt(tracks[1].score.at(-1),4));
+  if(sample.nominal!=null)$("compareSummary").innerHTML+=kv("Nominal mean",fmt(sample.nominal,4));
+  const count=port>2?payload.gpu_diff[port-3]:payload.disagreements[port-1];
+  $("compareNote").textContent=heading+" and original Kinetix reached different outcomes at "+count+" of "+payload.total+" saved checkpoints.";
+  const controls=["play","back","next","seek"];
+  controls.forEach(id=>$(id).disabled=true);
+  $("progress").textContent="Loading…";
+  const seek=$("seek");
+  seek.max=duration;
+  const sheets=tracks.map(t=>{const image=new Image();image.src="data:image/png;base64,"+t.png;return image});
+  for(const id of ["native","port"]){
+   const pane=$(id),surface=pane.querySelector("canvas");
+   surface.width=w;surface.height=h;
+   pane.querySelectorAll(".meter b,.meter span").forEach(a=>a.textContent="")
+  }
+  function show(frame){
+   frame=Math.min(duration,Math.max(0,frame));seek.value=frame;
+   $("progress").textContent=frame+" / "+duration;
+   seek.setAttribute("aria-valuetext","Decision "+frame+" of "+duration);
+   tracks.forEach((t,i)=>{
+    const pane=$(i?"port":"native"),ctx=pane.querySelector("canvas").getContext("2d");
+    const k=Math.min(frame,t.n);
+    ctx.drawImage(sheets[i],k%t.cols*w,Math.floor(k/t.cols)*h,w,h,0,0,w,h);
+    const status=pane.querySelector(".meter b");
+    status.textContent=(k===t.n?t.end:k===0?"Start":"Decision")+" · "+k+(t.contact?.[k]?" · Contact":"");
+    status.className=k===t.n?(t.end==="goal"?"green":"orange"):"";
+    pane.querySelector(".meter span").textContent="Return "+fmt(t.score[k],4);
+    pane.querySelector(".cmd").textContent=payload.active.map((c,j)=>(c<4?"M"+(c+1):"T"+(c-3))+" "+(k?fmt(t.a[k-1][j],3):"—")).join("  ");
+   });
+   if(!animation)$("play").textContent=frame===duration?"Replay":"Play";
+  }
+  Promise.all(sheets.map(s=>s.decode())).then(()=>{
+   if(token!==playbackGeneration)return;
+   show(duration);controls.forEach(id=>$(id).disabled=false)
+  }).catch(()=>{if(token===playbackGeneration)$("progress").textContent="Frames unavailable"});
+  seek.oninput=()=>{stopReplay();show(+seek.value)};
+  $("next").onclick=()=>{stopReplay();show(+seek.value+1)};
+  $("back").onclick=()=>{stopReplay();show(+seek.value-1)};
+  $("play").onclick=()=>{
+   if(animation){stopReplay();return}
+   if(+seek.value===duration)show(0);
+   let last=performance.now(),at=+seek.value;
+   function tick(now){
+    if(token!==playbackGeneration)return;
+    at+=Math.max(0,now-last)/1000*Number($("rate").value)/payload.dt;
+    last=now;
+    if(Math.floor(at)!==Number(seek.value))show(Math.floor(at));
+    if(at>=duration){stopReplay();return}
+    animation=requestAnimationFrame(tick)
+   }
+   $("play").textContent="Pause";animation=requestAnimationFrame(tick)
+  };
+ }
+ selector.onchange=view.onchange=select;select()
+}
+document.addEventListener("visibilitychange",()=>{if(document.hidden)stopReplay()});
+function transfer(i){
+ const d=D.transfer[i],rows=d.original,last=rows.at(-1);
+ [...$("compareRuns").children].forEach(r=>r.setAttribute("aria-current",r.dataset.run===String(i)));
+ $("transferTitle").textContent=d.name;$("transferKind").textContent=d.smoke?"CPU · one update":d.training||d.device||"Checkpoint replay";
+ const series=[{name:"Original",color:"green",rows}];
+ if(d.curve.length)series.push({name:"Nominal",color:"blue",rows:d.curve});
+ chart("transferChart",series);
+ setupPlayback(d);
+ $("outcomes").innerHTML='<h3>Latest original replay</h3>'+(d.partial?'<p class="small orange">Partial run. The last scored checkpoint precedes the scheduled end at update 24,414.</p>':'')+kv("Update",fmt(last.u,0))+kv("Return",fmt(last.v,5))+kv("Outcome",last.event)+kv("Decisions",fmt(last.steps,0))+kv("Goals across checkpoints",rows.filter(x=>x.event==="goal").length+" of "+rows.length)+'<p class="small">'+(d.smoke?"This CPU check runs the stock learner on a diagnostic simulator. The original replay uses Jax2D.":"A single original episode per checkpoint tests the same policy in another simulator.")+' Nominal repetitions of one reset do not provide independent levels.</p>';
+}
+const h4Runs=D.transfer.filter(d=>d.training);
+$("h4Scope").hidden=!["transfer-h4-001","transfer-h4-disk-001"].every(id=>h4Runs.some(r=>r.id===id));
+if(h4Runs.some(d=>d.id==="transfer-h4-matched-001")){
+ $("h4Scope").textContent="All three H4 runs used seed 0 and a single authored start. Compare the L40S stock control with the L40S corrected run to hold training hardware fixed. Among these H4 runs, only the L4 baseline offers paired GPU replays. One training seed cannot establish repeatability.";
+}
+D.transfer.forEach((d,i)=>{
+ const hardware=d.training||d.device;
+ const name=d.name+(hardware?" · "+hardware:"");
+ $("choose").add(new Option(name+" · "+d.id,i));
+ if(d.smoke)return;
+ $("comparison").hidden=false;
+ const first=d.original.find(r=>r.event==="goal"),last=d.original.at(-1),best=Math.max(...d.original.map(r=>r.v));
+ const row=document.createElement("tr");row.dataset.run=i;
+ row.innerHTML='<td><button>'+esc(name)+'</button></td><td>'+fmt(last.u,0)+'</td><td>'+(first?fmt(first.u,0):"None")+'</td><td>'+fmt(best,4)+'</td><td>'+fmt(last.v,4)+' · '+esc(last.event)+'</td><td>'+fmt(d.curve.at(-1)?.v,4)+'</td>';
+ row.querySelector("button").onclick=()=>{$("choose").value=i;transfer(i)};
+ $("compareRuns").append(row)
+});
+if(!D.transfer.length)$("transfer").hidden=true;
+else{$("choose").onchange=()=>transfer(+$("choose").value);transfer(0)}
+const ppoTasks=[D.cartpole,...(D.ppoTasks||[])].filter(Boolean);
+function showPPOTraining(task,p){
+ const rows=p.rows,last=rows.at(-1),native=p.backend==="nablaengine",paired=!!(last.original&&last.engine);
+ const training=native?"NablaEngine "+p.version:"Jax2D";
+ $("ppoJump").replaceChildren();
+ $("ppoFirstRows").replaceChildren();
+ $("ppoFirstNote").textContent="";
+ $("ppoFirst").open=false;
+ $("ppoControl").hidden=true;
+ $("ppoControlChart").replaceChildren();
+ delete redraw.ppoControlChart;
+ $("ppoHeading").textContent=task.title+" · Kinetix PPO";
+ $("ppoHardware").textContent=training+" · "+p.gpu+" · JAX "+p.jax+" · training seed "+p.seed;
+ const best=fn=>rows.reduce((a,b)=>fn(b)>fn(a)?b:a);
+ const gap=paired?best(r=>Math.abs(r.original.wins-r.engine.wins)):null;
+ const engines=[["original","Jax2D","green"],["engine","NablaEngine","blue"]].filter(([k])=>last[k]);
+ const wins=engines.map(([k,name])=>last[k].wins+" of 20 attempts in "+name).join(" and ");
+ $("ppoIntro").textContent=(p.partial?"Time limit reached. ":"")+"The last saved actor at update "+last.u+" won "+wins+"."+
+  (gap?(gap.original.wins===gap.engine.wins?" Win counts matched at every saved checkpoint.":" The widest difference appeared at update "+gap.u+", with "+gap.original.wins+" wins in Jax2D and "+gap.engine.wins+" in the training simulator."):
+  " Only "+engines[0][1]+" evaluation is available for these actors.");
+ $("ppoTime").textContent=p.id+" · "+fmt(last.decisions,0)+" decisions in "+last.u+" updates. Compilation took "+fmt(p.compile)+" s and synchronized updates took "+fmt(p.sync)+" s. The training clock reached "+fmt(last.seconds)+" s after compilation, including earlier checkpoint overhead. The entire "+p.gpu+" call took "+fmt(p.call)+" s. Independent scoring ran separately.";
+ $("ppoEvalNote").textContent="Each of the "+rows.length+" frozen actors plays 20 stochastic first episodes per evaluator on "+p.level+", the training scene. Evaluation uses seed 1 and a 256-decision limit."+(paired?" Model hashes match across simulators. Random draws and physics can differ, so compare aggregates only.":"")+" This single training seed does not establish generalization or repeatability.";
+ const metrics={wins:"Wins out of 20",return:"Mean return",length:"Mean episode length"};
+ let selected=rows.length-1,jump;
+ for(const [title,r] of [["Largest gap",gap],["Best Jax2D",last.original&&best(x=>x.original.return)],["Best engine",last.engine&&best(x=>x.engine.return)],["Last",last]]){
+   if(!r)continue;
+   const button=document.createElement("button");
+   button.textContent=title+" · "+r.u;
+   button.dataset.index=rows.indexOf(r);
+   button.onclick=()=>jump(rows.indexOf(r));
+   $("ppoJump").append(button)
+ }
+ function inspectPPO(index){
+   selected=index;
+   const r=rows[index];
+   $("ppoUpdate").textContent="Update "+r.u+" · "+fmt(r.seconds)+" s";
+   $("ppoActor").textContent=fmt(r.decisions,0)+" decisions · "+r.hash;
+   $("ppoPair").innerHTML=engines.map(([k,label,color])=>'<tr><th class="'+color+'" scope="row">'+label+'</th><td>'+r[k].wins+'</td><td>'+fmt(r[k].return,5)+'</td><td>'+fmt(r[k].length,1)+'</td></tr>').join("");
+   for(const b of $("ppoJump").children)b.setAttribute("aria-pressed",+b.dataset.index===index)
+ }
+ function showPPO(key){
+   const title=metrics[key];
+   $("ppoMetric").textContent=title;
+   for(const b of $("ppoMetrics").children)b.setAttribute("aria-pressed",b.dataset.key===key);
+   const lines=engines.map(([k,name,color])=>({name,color,rows:rows.map(r=>({u:r.u,v:r[k][key]}))}));
+   jump=chart("ppoChart",lines,null,{title,index:selected,select:inspectPPO,bounds:key==="wins"?[0,20]:null,decimals:key==="wins"?0:key==="length"?1:5})
+ }
+ for(const b of $("ppoMetrics").children)b.onclick=()=>showPPO(b.dataset.key);
+ showPPO("wins");
+ if(task.control&&task.rows[0].original){
+   const b=task.control,common=b.common,matched=new Map(task.rows.map(r=>[r.decisions,r]));
+   const end=b.rows.at(-1),through=common.at(-1), title=$("ppoControlTitle");
+   const runs=[["Jax2D","green",common],["NablaEngine","blue",common.map(r=>matched.get(r.decisions))]];
+   $("ppoControl").hidden=false;
+   $("ppoBudget").textContent=(b.partial||task.partial?"Time limit · ":"Completed · ")+through.u+" / 762 updates";
+   $("ppoControlIntro").textContent="Compare policies trained separately on Jax2D (B) and NablaEngine (C). Both curves show original Jax2D scores at "+common.length+" shared checkpoints through update "+through.u+" ("+fmt(through.decisions,0)+" decisions). Jax2D training ended at "+end.u+" and NablaEngine training at "+task.rows.at(-1).u+".";
+   $("ppoCommonNote").textContent="Jax2D training used "+b.gpu+" with JAX "+b.jax+". NablaEngine "+task.version+" used "+task.gpu+" with JAX "+task.jax+". Both used seed "+task.seed+" and the same flat continuous PPO settings. Each point represents 20 sampled first episodes. One seed cannot isolate the effect of the simulator.";
+   let active=common.length-1;
+   function inspectCommon(i){
+     active=i;
+     $("ppoControlUpdate").textContent=fmt(common[i].decisions,0)+" decisions";
+     $("ppoControlRows").innerHTML=runs.map(([label,color,run])=>{
+       const m=run[i].original;
+       return '<tr><th scope="row" class="'+color+'">'+label+'</th><td>'+m.wins+'</td><td>'+fmt(m.return,5)+'</td><td>'+fmt(m.length,1)+'</td></tr>'
+     }).join("");
+     $("ppoControlSeconds").textContent="Training time at update "+common[i].u+" after compilation, including prior checkpoint overhead. "+runs.map(([name,_,run])=>name+" "+fmt(run[i].seconds)+" s").join(" · ")+".";
+   }
+   function selectCommon(key){
+     title.textContent=metrics[key];
+     for(const b of $("ppoControlMetrics").children)b.setAttribute("aria-pressed",b.dataset.key===key);
+     chart("ppoControlChart",runs.map(([name,color,points])=>({name:name+" training",color,rows:points.map(r=>({u:r.u,v:r.original[key]}))})),null,
+       {title:title.textContent,index:active,select:inspectCommon,bounds:key==="wins"?[0,20]:null,decimals:key==="wins"?0:key==="length"?1:5});
+   }
+   for(const b of $("ppoControlMetrics").children)b.onclick=()=>selectCommon(b.dataset.key);
+   selectCommon("wins");
+   $("ppoControlTime").textContent=b.id+" · Jax2D training completed "+fmt(end.decisions,0)+" decisions. Compilation took "+fmt(b.compile)+" s, synchronized updates took "+fmt(b.sync)+" s and the entire "+b.gpu+" call took "+fmt(b.call)+" s. Scoring ran separately.";
+ }
+ $("ppoFirst").hidden=!task.first.length;
+ const labels={"first-upstream":"Jax2D CPU · entity","first-matched":"Jax2D CPU · flat","kinetix-ppo-first-002":"NablaEngine L4 · flat"};
+ for(const run of task.first){
+   const row=$("ppoFirstRows").insertRow();
+   const pair=(key,d)=>run.rows.map(r=>fmt(r.original[key],d)).join(" → ");
+   row.innerHTML='<th scope="row">'+esc(labels[run.id])+'<small>'+esc(run.id)+'</small></th><td data-label="Compile">'+fmt(run.compile,3)+' s</td><td data-label="Update">'+fmt(run.sync,3)+' s</td><td data-label="Jax2D wins / 20">'+pair("wins",0)+'</td><td data-label="Mean return">'+pair("return",5)+'</td>';
+   if(run.rows[1].engine){
+     const final=run.rows[1],engine=final.engine;
+     $("ppoFirstNote").textContent="The separate L4 check also scored "+engine.wins+" of 20 in NablaEngine after one update (mean return "+fmt(engine.return,5)+"). Its first updated model "+final.hash+" differs from "+task.rows[1].hash+" in the longer run. Compilation and update times exclude independent scoring.";
+   }
+ }
+}
+if(ppoTasks.length){
+ const scene=$("ppoScene"),training=$("ppoTraining");
+ $("ppo").hidden=$("ppoLink").hidden=false;
+ for(const title of ["Cartpole","Hopper","Walker","HalfCheetah"]){
+   const i=ppoTasks.findIndex(p=>p.title===title);
+   const option=new Option(i<0?title+" · no verified scores":title,i);
+   option.disabled=i<0;
+   scene.add(option)
+ }
+ scene.value="0";
+ scene.onchange=()=>{
+   const task=ppoTasks[+scene.value],choices=[task,task.control].filter(Boolean);
+   training.replaceChildren();
+   choices.forEach((run,i)=>training.add(new Option((run.backend==="nablaengine"?"NablaEngine":"Jax2D")+" training · "+run.gpu,i)));
+   training.disabled=choices.length===1;
+   training.onchange=()=>showPPOTraining(task,choices[+training.value]);
+   training.onchange()
+ };
+ scene.onchange()
+}
+if(D.cross?.length){
+ $("cross").hidden=false;
+ const short=(wins,n)=>wins==null||n===0?"—":fmt(wins,0)+" / "+n;
+ const pair=(a,b,n)=>a==null&&b==null?"—":fmt(a,0)+" → <b class=green>"+fmt(b,0)+"</b> / "+n;
+ const baseline=new Map();
+ for(const d of D.cross){
+  const r=d.random,row=$("crossRows").insertRow();
+  row.innerHTML='<th scope="row">'+esc(d.name)+' · '+esc(d.training)+'<small>'+esc(d.id)+'</small></th>'+
+   '<td data-label="Other named">'+pair(d.initial,d.final,d.count)+'</td>'+
+   '<td data-label="Source only">'+short(d.source,d.count)+'</td>'+
+   '<td data-label="Disjoint">'+short(d.disjoint.length,d.unshared)+'</td>'+
+   '<td data-label="Procedural">'+pair(r.initial,r.final,512)+'</td>'+
+   '<td data-label="Source only">'+short(r.source,512)+'</td>';
+  const line=document.createElement("p");
+  line.textContent=d.id+" · "+(d.disjoint.join(", ")||"None");
+  $("crossWins").append(line);
+  if(r.noop!=null)baseline.set(d.name[0],r.noop);
+ }
+ if(baseline.size)$("crossNoop").textContent="Neutral controls alone solved "+
+  [...baseline].map(([size,w])=>w+" of 512 "+({s:"small",m:"medium",l:"large"})[size]).join(", ")+" procedural levels.";
+}
+function frozen(size){
+ [...$("sizes").children].forEach(b=>b.setAttribute("aria-pressed",b.value===size));
+ $("frozenCards").innerHTML=D.frozen.map(agent=>{
+ const s=agent.results[size],bar=(name,n,r,c)=>'<div class="barline '+c+'"><div class="nums"><b>'+name+'</b><span>'+fmt(n,0)+' / '+fmt(s.attempts,0)+' &nbsp; <b>'+pct(r)+'</b></span></div><div class="bar"><i style="width:'+100*r+'%"></i></div></div>';
+ return '<div class="box"><div class="row"><h3>'+esc(agent.name)+'</h3><span class="chip">'+s.levels+' levels</span></div>'+bar("Original",s.original_wins,s.original,"green")+bar("CPU port",s.port_wins,s.port,"blue")+'<div class="meta">Model card '+pct(s.checkpoint_card)+' · '+s.levels_over_five_points+' levels differ by over 5 percentage points</div></div>'}).join("");
+}
+for(const [key,label] of Object.entries({all:"All",s:"Small",m:"Medium",l:"Large"})){const b=document.createElement("button");b.value=key;b.textContent=label;b.onclick=()=>frozen(key);$("sizes").append(b)}
+if(D.frozen.length)frozen("all");else $("frozen").hidden=true;
+if(D.procedural.length){
+ $("random").hidden=false;
+ $("randomRows").innerHTML=D.procedural.map(r=>'<tr><th scope="row">'+esc(r.name)+'</th><td>'+esc(r.size)+'</td><td>'+fmt(r.wins,0)+' / '+fmt(r.attempts,0)+'</td><td><b>'+pct(r.wins/r.attempts)+'</b></td><td>'+pct(r.card)+'</td><td>'+r.solved+' / '+r.levels+'</td></tr>').join("");
+}
+if(D.device){
+ const {rows,totals:t}=D.device,filter=$("deviceFilter"),level=$("deviceLevel");
+ const issues=r=>Object.entries(r.controls||{}).filter(([k,v])=>v!=="consistent").map(([k,v])=>"Input "+k+" · "+v);
+ function verdict(r){
+  if(!r.frames)return "Pending";
+  const reasons=issues(r);
+  if(r.warnings)reasons.push("Solver warning");
+  if(!r.sensitivity&&!reasons.length)reasons.push("Weak response");
+  return reasons.length?'<span class="orange">'+esc(reasons.join(", "))+'</span>':'<span class="green">Pass</span>';
+ }
+ function motion(r,key){
+  if(!r.motion)return "—";
+  const [error,match]=r.motion[key];
+  return fmt(100*error,3)+"%"+(match?"":'<b class="orange"> *</b>');
+ }
+ const mismatch=r=>r.motion&&Object.values(r.motion).some(v=>!v[1]);
+ const matches={all:r=>true,fd:r=>r.frames&&!r.sensitivity,event:mismatch,pending:r=>!r.frames||!r.score};
+ const probes=rows.flatMap(r=>Object.values(r.controls||{}));
+ $("device").hidden=$("deviceLink").hidden=false;
+ $("deviceTotals").textContent=t.executed+" of "+t.levels+" levels ran on CUDA";
+ $("deviceCoverage").textContent=t.rgb_frames+" RGB frames · "+t.changed+" levels changed visually · "+
+    t.sensitivity+" passed the short derivative check · "+probes.filter(v=>v==="consistent").length+" of "+probes.length+
+    " inputs agreed · "+fmt(t.decisions,0)+" decisions rescored across "+t.scored+" levels";
+ function inspect(){
+  const r=rows.find(v=>v.name===level.value),img=$("deviceStrip"),facts=$("deviceFacts");
+  for(const tr of $("deviceRows").rows)tr.setAttribute("aria-current",tr.dataset.name===level.value);
+  $("deviceFilm").hidden=!r?.strip;
+  if(r?.strip){
+   $("deviceFilm").style.setProperty("--cell",(100/r.frames)+"%");
+   img.alt=r.name+" · reset followed by "+(r.frames-1)+" mixed-control frames";
+   img.src="data:image/png;base64,"+r.strip;
+  }else img.removeAttribute("src");
+  if(!r){facts.textContent="No levels match this filter.";return}
+  const fact=(title,body)=>"<div><b>"+title+"</b><p>"+body+"</p></div>",score=r.score;
+  const error=n=>n===0?"0":n.toExponential(2);
+  const count=(n,noun)=>fmt(n,0)+" "+noun+(n===1?"":"s");
+  const bindings=Object.entries(r.controls||{}).map(([k,v])=>k+" "+esc(v)).join(" · ");
+  facts.innerHTML=fact("Execution and RGB",r.frames?"CUDA forward and reverse · "+count(r.frames,"frame")+" from reset through mixed controls · "+
+     (r.changed?"first and last differ":"first and last match")+(r.strip?"":" · preview unavailable"):"Pending")+
+    fact("Derivative · "+verdict(r),bindings?"Input "+bindings:"No measured inputs")+
+    fact("Independent motion",r.frames?"MuJoCo "+motion(r,"mujoco")+" · Jax2D "+motion(r,"jax2d")+
+     (mismatch(r)?"<br>Event or length differs":"<br>Events and lengths agree"):"Pending")+
+    fact("Same-state replay",score?count(score.decisions,"decision")+" · "+count(score.wins,"goal")+" · "+count(score.hazards,"hazard")+"<br>Max error · reward "+error(score.reward_max_abs)+" · entity "+error(score.entity_error):"Pending");
+ }
+ function listLevels(){
+  const old=level.value,items=rows.filter(matches[filter.value]),body=$("deviceRows");
+  level.replaceChildren();body.replaceChildren();
+  for(const r of items){
+   level.add(new Option(r.name,r.name));
+   const tr=body.insertRow();tr.dataset.name=r.name;
+   tr.innerHTML='<th scope="row"><button>'+esc(r.name)+'</button></th><td>'+(r.frames?"Ran":"Pending")+"</td><td>"+
+     (r.frames||"—")+"</td><td>"+verdict(r)+"</td><td>"+motion(r,"mujoco")+"</td><td>"+motion(r,"jax2d")+"</td><td>"+
+     (r.score?fmt(r.score.decisions,0):"Pending")+"</td>";
+   tr.querySelector("button").onclick=()=>{level.value=r.name;inspect();level.focus()};
+  }
+  level.disabled=!items.length;
+  const preferred=items.find(r=>r.name===old)||items.find(r=>r.name==="s/h4_thrust_aim")||items.find(r=>r.frames)||items[0];
+  if(preferred)level.value=preferred.name;
+  $("deviceCount").textContent="Compare levels ("+items.length+")";
+  inspect();
+ }
+ level.onchange=inspect;filter.onchange=listLevels;listLevels();
+}
+</script>
+</body></html>

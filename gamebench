@@ -1,0 +1,78 @@
+#!/bin/bash
+# Mac entrypoint. Host privileges and Modal credentials stay outside dev.
+set -euo pipefail
+cd "$(dirname "$0")"
+
+# The learner has no uploader or account credentials. Only a successful host
+# command can request a backup for its own completed local run.
+backup_cpu_result() {
+  [[ ${PLAYGRAD_WANDB:-0} == 1 ]] || return 0
+  local command=$1 folder=""
+  shift
+  while (( $# )); do
+    case "$1" in
+      -h|--h|--he|--hel|--help) return 0 ;;
+      --o|--ou|--out|--o=*|--ou=*|--out=*|--run|--run=*)
+        # Evaluations with --out are independent GPU receipt replays.
+        [[ $command == train || $1 == --run* ]] || return 0
+        if [[ $1 == *=* ]]; then
+          folder=${1#*=}
+        else
+          shift
+          folder=${1:-}
+        fi ;;
+    esac
+    shift
+  done
+  [[ -n $folder ]] || return 0
+  folder=${folder#/work/}
+  while [[ $folder == ./* ]]; do folder=${folder#./}; done
+  if [[ ( $folder != runs/* && $folder != reports/* ) || /$folder/ == */../* ||
+        ! -f "$folder/terminal.json" || ! -f "$folder/evaluation.json" ]]; then
+    echo "W&B backup skipped. Expected a completed CPU run under runs/ or reports/." >&2
+    return 0
+  fi
+  if ! bash scripts/wandb.sh --local-dir "$folder" --sync >&2; then
+    printf 'W&B backup failed. Local results are intact. Retry with bash scripts/wandb.sh --local-dir %q --sync\n' "$folder" >&2
+  fi
+}
+
+if [[ ${1:-} == train || ${1:-} == evaluate ]]; then
+  env -u WANDB_API_KEY docker compose run --rm dev gamebench "$@"
+  backup_cpu_result "$@"
+  exit 0
+fi
+if [[ ${1:-} != submit ]]; then
+  opts=()
+  if [[ ${1:-} == play ]]; then opts+=(--service-ports); fi
+  exec docker compose run --rm "${opts[@]}" dev gamebench "$@"
+fi
+shift
+plan="" bundle="" id="" cap="" execute=""
+while [[ $# -gt 0 ]]; do
+  case "$1" in
+    --plan) plan=$2; shift 2 ;;
+    --bundle) bundle=$2; shift 2 ;;
+    --id) id=$2; shift 2 ;;
+    --max-usd) cap=$2; shift 2 ;;
+    --execute) execute=1; shift ;;
+    *) echo "Unknown argument $1" >&2; exit 2 ;;
+  esac
+done
+[[ "$plan" =~ ^[a-zA-Z0-9_./-]+$ && "$bundle" =~ ^[a-zA-Z0-9_./-]*$ ]] || exit 2
+if [[ -n "$execute" && -z "$cap" ]]; then echo "Supply --max-usd" >&2; exit 2; fi
+# Resolve before mounting the read-only credentials volume. Never run plan text as shell code.
+resolved=$(docker compose run --rm -T dev python -c '
+from pathlib import Path
+from playgrad.journal import selection
+from sys import argv
+root, cache = selection(Path(argv[1]), Path(argv[2]) if argv[2] else None)
+for path in (root,cache,Path(argv[1])):
+    path.resolve().relative_to(Path.cwd())
+print(root, cache)
+' "$plan" "$bundle")
+read -r root cache <<< "$resolved"
+export PLAYGRAD_PREBUILT="$cache"
+if [[ -z "$execute" ]]; then exec bash scripts/modal.sh "$root" "$plan"; fi
+if [[ -z "$id" ]]; then id=job-$(shasum -a 256 "$plan" | cut -c1-20); fi
+exec bash scripts/modal.sh "$root" "$plan" --execute --id "$id" --max-usd "$cap"

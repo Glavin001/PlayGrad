@@ -1,0 +1,33 @@
+# Same H4 networks, observation statistics, critic and noise as the ∇PO pilot.
+base = "small.toml"
+
+[task]
+family = "playgrad_cuda"
+env = "thrust"
+
+[learner]
+num_envs = 32
+
+[learner.window]
+horizon = 4
+max_episode_steps = 256
+remat = true
+cot_clip = 3.0
+truncation_value = "next"
+restart_value = false
+
+# One direct gradient of the window return. No action target optimization.
+[learner.targets]
+enabled = false
+
+[learner.optim]
+lr = 0.0002
+global_clip = 1.0
+elem_clip = 0.1
+halt_grad_norm = 1e8
+
+[run]
+updates = 64
+ckpt_every = 32
+full_ckpt_every = 32
+log_every = 1

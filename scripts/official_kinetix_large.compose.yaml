@@ -1,0 +1,5 @@
+services:
+  dev:
+    cpus: 4
+    mem_limit: 7g
+    network_mode: none

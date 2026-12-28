@@ -1,0 +1,1034 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PlayGrad • Local inspector</title>
+<style>
+:root{font:15px/1.45 Arial,sans-serif;color:#151e37;background:#f1f4fa;--muted:#52617b;--line:#d6deec;--accent:#5540d3;--mono:ui-monospace,monospace}
+*{box-sizing:border-box}body{margin:0}header,section,aside{background:white;border:1px solid var(--line)}
+header{padding:16px 4vw;border-width:0 0 1px}header strong{font-size:21px;letter-spacing:-.8px;margin-right:14px}header svg{background:var(--accent);border-radius:7px;margin-right:10px;vertical-align:-6px}
+header span,small,p{color:var(--muted)}header span{font-size:14px}main{max-width:1340px;margin:26px auto;padding:0 3vw}
+section,aside{border-radius:16px;min-width:0;padding:20px}article{display:grid;grid-template-columns:minmax(0,1fr) 304px;gap:18px;align-items:start}
+h1{margin:0 0 3px;letter-spacing:-1px;font-size:30px}h2{font-size:15px;margin:0 0 12px}
+.row{display:flex;align-items:center;flex-wrap:wrap;gap:8px}.push{margin-left:auto}.title{margin-bottom:20px}
+code,output{font-family:var(--mono);font-size:13px;color:var(--muted)}
+button,input,select{background:white;border:1px solid #c8d2e2;padding:8px 11px;font:inherit;font-size:14px;color:inherit;border-radius:8px}
+button,select,input[type=range]{cursor:pointer}button{font-weight:550}button:hover{background:#f2efff;border-color:#a99dec}
+button:disabled{opacity:.5;cursor:default}button.primary{background:var(--accent);color:white;border:1px solid var(--accent);min-width:92px}
+input[type=range]{flex:1;min-width:70px;accent-color:var(--accent);padding:0}input[type=number]{width:120px}
+#stage{border-radius:10px;background:#0c1529;overflow:hidden;position:relative;margin-bottom:17px}
+canvas{display:block;max-width:100%;width:100%;margin:auto;touch-action:none;outline-offset:-4px;cursor:crosshair}
+#stage.square canvas{width:min(100%,56vh,620px)}
+#status{border-radius:5px;color:#3726a0;background:#f1efff;padding:6px 10px;font:600 13px Arial,sans-serif}
+#timeline{margin:8px 0 15px}aside>div,details{padding:16px 0;border-top:1px solid var(--line)}aside>div:first-child{padding-top:0;border:0}
+p{margin:8px 0 0;font-size:14px}label{font-size:14px}dl{display:grid;grid-template-columns:1fr auto;gap:6px;margin:0;font-size:14px}dt{color:var(--muted)}dd{margin:0;font:14px/1.5 var(--mono)}
+pre{font:12px var(--mono);max-height:300px;overflow:auto}summary{cursor:pointer;font-size:14px}
+#effect{margin:14px 0 0;padding:16px;background:#f5f4ff;border-radius:10px}#effect h2{margin:0}
+#effectValues{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:12px}
+#effectValues div{padding:12px;background:white;border-radius:8px;overflow-wrap:anywhere}
+#effectValues code{display:block;color:var(--accent);margin:6px 0}
+#effectValues dl{grid-template-columns:auto minmax(0,1fr);margin:10px 0 0}#effectValues dd{text-align:right}
+#policy{max-width:min(100%,272px)}#against{max-width:100%}#delta{font-weight:bold;color:var(--accent)}
+#reference{background:#f5f7fb;border-radius:10px;padding:14px;margin-top:12px}
+#reference h2{margin:0}#reference p{font-size:13px}
+#returns{display:block;width:100%;height:86px;margin:8px 0}
+#returns polyline,#returns line{fill:none;stroke-width:2;vector-effect:non-scaling-stroke}
+#returns line{stroke:#a6b2c7;stroke-width:1;stroke-dasharray:4 3}
+#refScore,#localScore{font-size:14px;font-weight:bold}#refScore{color:#06726d}#localScore{color:var(--accent)}
+@media(max-width:650px){#effectValues{grid-template-columns:1fr}}
+#error{color:#ab2443}#branches{max-width:155px}#task{overflow-wrap:anywhere}
+#game{max-width:min(90vw,262px)}.binding{display:flex;align-items:center;gap:8px;width:100%}
+.binding output{min-width:53px;text-align:right}.binding input{width:80px}#last{overflow-wrap:anywhere}
+#limitations{font-size:13px;color:#884409}
+#controls button[aria-pressed=true]{background:#5540d3;border-color:#5540d3;color:white}
+@media(max-width:960px){article{grid-template-columns:100%}main{padding:0 2vw}section,aside{padding:12px}}
+</style>
+</head>
+<body>
+<header><strong><svg width="28" height="28" aria-hidden="true"><path d="M6 7H22L14 22Z" stroke="white" stroke-width="2.5" fill="none" stroke-linejoin="round"/></svg>PlayGrad</strong><span>Local inspector</span></header>
+<main>
+<div class="row title"><div><h1 id="name">Loading…</h1><code id="task"></code></div>
+<div class="row push">
+<label for="game">Task</label><select id="game">
+<option value="player1/base_3d_aim">Target range</option>
+<option value="player1/base_2d_aim">Precision gallery</option>
+<option value="player1/base_2d_ui_crafting">Workshop</option>
+<optgroup label="Player-1 · 2D" id="twod"></optgroup>
+<optgroup label="Player-1 · 3D" id="threed"></optgroup>
+<option value="kinetix/s/h4_thrust_aim">Thrust aim</option>
+<optgroup label="Experimental Kinetix levels" id="levels"></optgroup>
+</select>
+<label for="seed">Seed</label><input type="number" required min="0" max="4294967295" id="seed" value="42"><button id="reset">Reset</button></div></div>
+<article>
+<section>
+<div id="stage"><canvas tabindex="0" aria-label="Game viewport"></canvas></div>
+<div class="row"><button id="play" class="primary">Play</button><button id="step">Step</button><button id="replay">Replay</button>
+<select id="policy" aria-label="Agent checkpoint" hidden></select>
+<button id="agent" title="Run the saved policy from frame zero">Run agent</button>
+<button id="resumeAgent" title="Keep this timeline and let the saved policy take over on a fork">Agent from here</button>
+<span id="status" class="push" role="status">Loading</span></div>
+<div class="row" id="timeline"><input type="range" min="0" max="0" value="0" id="frame" aria-label="Frame"><output id="position"></output></div>
+<div class="row"><select id="branches" aria-label="Branch"></select><button id="fork">Fork here</button><button id="compare">Compare moves</button>
+<div class="push row"><select id="physics" aria-label="Kinetix physics" title="Change physics and restart" hidden>
+<option value="mujoco_cpu">MuJoCo</option><option value="mujoco_cpu_planar">MuJoCo + planar</option>
+</select><select id="camera" aria-label="Kinetix camera" hidden>
+<option value="0">Inspector</option><option value="1">Native RGB · 500</option>
+<option value="4">Training RGB · 125</option>
+</select><button id="png">Save PNG</button><button id="trace">Export trace</button></div></div>
+<div class="row"><button id="archive" title="Save all timelines as one checked ZIP">Save branches</button>
+<button id="restore" title="Verify and restore a ZIP from this task and simulator">Open branches</button>
+<input id="sessionFile" hidden type="file" accept=".zip,application/zip">
+<output id="archiveStatus" role="status"></output></div>
+<div id="reference" hidden>
+<div class="row"><h2 id="sourceTask"></h2><button id="fixed" class="push">Replay original inputs</button></div>
+<p id="sourceInfo"></p>
+<svg id="returns" role="img" aria-label="Cumulative reward by decision for the original recording and this local branch" viewBox="0 0 640 86" preserveAspectRatio="none">
+<line id="baseline" x1="0" x2="640"/><polyline id="localCurve" stroke="#5540d3"/><polyline id="refCurve" stroke="#06726d" stroke-dasharray="5 4"/>
+<line id="marker" y1="0" y2="86"/></svg>
+<div class="row"><span id="refScore"></span><span class="push" id="localScore"></span></div>
+<p id="difference"></p>
+</div>
+<div id="effect" aria-live="polite" hidden>
+<div class="row"><h2>Change one input</h2><label class="push" for="against">Compare with</label><select id="against"></select></div>
+<p id="explanation"></p><div id="effectValues"></div><p id="delta"></p><p id="effectNote"></p></div>
+<p role="alert" id="error"></p>
+</section>
+<aside>
+<div><h2>Controls</h2><div class="row" id="controls"></div><p id="help"></p><p id="pilot"></p>
+<details id="limitations" hidden><summary>Experimental physics</summary><p></p></details></div>
+<div><h2>Measurements</h2><dl id="metrics"></dl></div>
+<div><h2>Last input</h2><code id="last"></code><p>Drag the timeline to pause. Use Agent from here to continue on a fork, or change one input, step once and compare moves.</p></div>
+<details><summary>Snapshot JSON</summary><pre id="snapshot"></pre></details>
+</aside>
+</article>
+</main>
+<script>
+'use strict';
+const $=id=>document.getElementById(id), canvas=document.querySelector('canvas'), ctx=canvas.getContext('2d');
+const publicFrame=canvas.dataset.public==='true';
+let task,scene,pilot,mode,seed,branches=[],branch=0,index=0,playing=false,busy=false,epoch=0;
+const stateHashes=new WeakMap(),actorHashes=new WeakMap();
+let origins=[];
+let queue=[],regions=[],held=false,agentMode=false,reference=null;
+const heldKeys=new Set(), latched=new Set(), keyButtons=new Map();
+const playerGame=()=>mode==='twod'||mode==='threed';
+const playerInfo={
+  base_2d_drive_lane_collect:['Lane collector','Steer with A and D to collect the gold coins.',['a','d']],
+  base_2d_arcade_planar:['Cross dock','Use WASD to collect coins in the warehouse.'],
+  base_2d_aim_arena:['Twin hangars','Move with WASD. Click to shoot, Shift-click to aim or right-click for a burst. Walls block shots.'],
+  base_2d_drive_planar_wasd:['Circuit sprint','Use WASD to steer across the gold checkpoints in order.'],
+  base_2d_platform:['Ridge run','Move with A and D. Jump with Space or W. Hold Shift to sprint.',['a','d','space','shift']],
+  base_3d_drive_lane:['Lane chase','Steer with A and D to collect coins.',['a','d']],
+  base_3d_drive:['Road rally','Steer with A and D. Accelerate with W and brake with S.'],
+  base_3d_movement:['Wayfinder','Move with WASD and drag to look around. Find the next goal.'],
+  base_3d_navigate_chase:['Pursuit','Move with WASD and drag to turn the camera. Catch the moving target.'],
+  base_3d_combat_arena:['Combat arena','Move with WASD, jump with Space, drag to aim, click to fire and use E to reload.'],
+  base_3d_melee_arena:['Melee arena','Move with WASD, drag to aim and click to attack. Use Space to dodge.'],
+  base_3d_duel:['Duel','Move with WASD, drag to aim and dodge with Space. Toggle Hold attack on for two steps, then off to thrust.'],
+  base_3d_duel_precision:['Precision duel','Move with WASD, drag to aim and click to attack. Use Space to dodge.']
+};
+function highlight(){
+  for(const [key,button] of keyButtons)
+    button.setAttribute('aria-pressed',String(latched.has(key)||heldKeys.has(key)));
+}
+function controls(id){
+  const [,help,keys]=playerInfo[id];
+  const attack=/duel|3d_.*arena/.test(id);
+  const actions=keys||['w','a','s','d',...(attack?['space',...(id==='base_3d_combat_arena'?['e']:[]),'fire']:[])];
+  for(const key of actions){
+    const button=document.createElement('button');
+    button.textContent=({space:'Space',shift:'Shift',fire:'Hold attack'})[key]||key.toUpperCase();
+    button.onclick=()=>{if(!latched.delete(key))latched.add(key);highlight()};
+    keyButtons.set(key,button);
+    $('controls').append(button);
+  }
+  highlight();
+  $('help').textContent=help+' Press keys for a single 200 ms step or hold them during Play. Toggle buttons to combine inputs before stepping.';
+}
+function gameAction(){
+  const keys=new Set([...latched,...heldKeys]);
+  const a={duration_ms:200};
+  if(keys.delete('fire'))a.mouse_hold={button:'left'};
+  a.key_hold=[...keys];
+  return a;
+}
+const frames=()=>branches[branch], current=()=>frames()[index].state;
+const ended=s=>s.terminated||s.truncated;
+const num=n=>Number(n).toFixed(3);
+async function request(path,body){
+  const r=await fetch(path,body?{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({task,...body})}:{});
+  if(!r.ok){
+    const error=await r.json();
+    if(error.levels){
+      addLevels(error.levels);
+      $('game').value=new URLSearchParams(location.search).get('task');
+      $('game').disabled=false;
+      $('name').textContent='Level unavailable';
+    }
+    throw Error(error.error || r.statusText);
+  }
+  const result=await r.json(),hash=r.headers.get('X-PlayGrad-State');
+  if(hash)stateHashes.set(result,hash);
+  const actor=r.headers.get('X-PlayGrad-Actor');
+  if(actor&&result.action)actorHashes.set(result.action,actor);
+  if(actor&&result.commands)for(const a of result.commands)actorHashes.set(a,actor);
+  return result;
+}
+function stop(){
+  playing=false;agentMode=false;
+  $('play').textContent='Play';
+}
+function fail(e){stop();$('error').textContent=e.message}
+function pause(){stop();epoch++;busy=false;queue=[];if(frames())draw()}
+function addBranch(rows){
+  origins.push({parent:branches.length?branch:null,at:rows.length-1});
+  branch=branches.length;
+  branches.push(rows);
+  $('branches').add(new Option(branch?'Fork '+branch:'Original',branch));
+  $('branches').value=branch;
+}
+async function reset(){
+  if(!$('seed').reportValidity())return;
+  heldKeys.clear();latched.clear();highlight();
+  pause();$('error').textContent='';
+  const rev=epoch, newSeed=Number($('seed').value);
+  busy=true;
+  try{
+    const s=await request('/reset',{seed:newSeed,backend:scene?$('physics').value:undefined});
+    if(epoch!==rev)return;
+    seed=newSeed;index=0;branches=[];origins=[];$('branches').replaceChildren();
+    $('archiveStatus').textContent='';
+    addBranch([{state:s,action:null}]);draw();
+  }catch(e){fail(e)}finally{if(epoch===rev)busy=false}
+}
+function fork(){
+  pause();addBranch(frames().slice(0,index+1));draw();
+}
+function defaultAction(){
+  if(playerGame())return gameAction();
+  if(mode==='thrust')return [0,0,0,0,held?1:Number($('power').value)/100,0];
+  if(mode==='level')return Array.from(document.querySelectorAll('.binding input'),slider=>Number(slider.value)/100);
+  if(mode==='aim'||mode==='gallery')return [0,0,0];
+  return {kind:'wait'};
+}
+async function advance(action,fromAgent=false,recorded=false){
+  if(agentMode&&!fromAgent)return;
+  if(!frames()||ended(current()))return;
+  if(busy){
+    const last=queue.at(-1);
+    if(mode==='aim'&&action&&!action[2]&&last&&!last[2]
+        &&Math.abs(action[0]+last[0])<=1000&&Math.abs(action[1]+last[1])<=1000){
+      last[0]+=action[0];last[1]+=action[1];
+    }else if(action&&queue.length<64)queue.push(action);
+    return;
+  }
+  if(index<frames().length-1)fork();
+  busy=true;
+  const rev=epoch;
+  if(typeof action==='function')action=action(current());
+  action=action||defaultAction();
+  try{
+    const state=await request('/step',{state:current(),action});
+    if(epoch!==rev)return;
+    frames().push({state,action,source:recorded?'recorded':fromAgent?'agent':'manual',...(fromAgent&&$('policy').value?{policy:$('policy').value}:{})});index++;
+    if(ended(state))stop();
+    draw();
+  }catch(e){fail(e)}finally{
+    if(epoch===rev){busy=false;if(queue.length)advance(queue.shift())}
+  }
+}
+function run(replay,agent=false,here=false,recorded=false){
+  pause();
+  $('error').textContent='';
+  const rev=epoch;
+  if(replay||agent&&!here)index=0;
+  const startFrame=index;
+  if(agent&&frames().length>1){
+    addBranch(frames().slice(0,index+1));
+    $('branches').selectedOptions[0].textContent=recorded?'Inputs '+branch:'Agent '+branch+' · from '+index;
+  }else if(agent&&reference)$('branches').selectedOptions[0].textContent=(recorded?'Inputs ':'Agent ')+branch;
+  agentMode=agent;
+  playing=true;$('play').textContent='Pause';
+  const period=scene?1000/30:agent?470:200;
+  async function tick(){
+    if(rev!==epoch||!playing)return;
+    const start=performance.now();
+    if(agent){
+      try{
+        const policy=$('policy').value||'demo';
+        const action=recorded?reference.commands[index]:policy==='rgb'?await visualMove():(
+          await request('/agent',{state:current(),policy})).action;
+        if(rev!==epoch)return;
+        if(action===null){
+          stop();
+          if(index===startFrame)$('error').textContent=mode==='craft'?
+            'The workshop pilot handles one grid recipe. Try seed 42.':'This pilot has already finished. Choose an earlier frame.';
+        }else{
+          await advance(action,true,recorded);
+          if(rev!==epoch)return;
+          if(recorded){
+            if(index>=reference.commands.length)stop();
+          }else if(policy.startsWith('player-')||policy==='local-ppo'){
+            if(index-startFrame>=16)stop();
+          }else if(policy==='rgb'){
+            if(index-startFrame>=(mode==='gallery'?4:256))stop();
+          }else if(current().shots||current().completed||index>=256)stop();
+        }
+      }catch(e){if(rev===epoch)fail(e)}
+    }else if(index<frames().length-1)index++;
+    else if(!replay && !ended(current()))await advance();
+    if(rev!==epoch)return;
+    if(ended(current())||(replay&&index===frames().length-1))stop();
+    draw();
+    if(cameraRequest)await cameraRequest.ready;
+    if(playing&&rev===epoch)setTimeout(tick,Math.max(0,period-(performance.now()-start)));
+  }
+  draw();setTimeout(tick,period);
+}
+function rect(x,y,w,h,color,r=0){ctx.fillStyle=color;ctx.beginPath();ctx.roundRect(x,y,w,h,r);ctx.fill()}
+function circle(x,y,r,color){ctx.fillStyle=color;ctx.beginPath();ctx.arc(x,y,r,0,Math.PI*2);ctx.fill()}
+function line(x,y,x2,y2,color,w=1){
+  ctx.strokeStyle=color;ctx.lineWidth=w;ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x2,y2);ctx.stroke();
+}
+function label(t,x,y,size=20,color='#f5f7ff',align='left'){
+  ctx.fillStyle=color;ctx.font='600 '+size+'px Arial,sans-serif';ctx.textAlign=align;ctx.textBaseline='middle';ctx.fillText(t,x,y);
+}
+function backdrop(w,h){
+  const g=ctx.createLinearGradient(0,0,0,h);g.addColorStop(0,'#223958');g.addColorStop(1,'#101c34');rect(0,0,w,h,g);
+}
+function thrust(s){
+  backdrop(500,500);
+  for(let i=0;i<=500;i+=25){
+    line(i,0,i,500,'#ffffff0c');line(0,i,500,i,'#ffffff0c');
+  }
+  const poses=[];
+  for(const b of [...scene.polygon,...scene.circle]){
+    if(!b.active)continue;
+    const i=scene.moving.indexOf(b.id)*3;
+    const [x,y,a]=poses[b.id]=i>=0?s.q.slice(i,i+3):[...b.position,b.rotation];
+    const color=['#536687','#32cb94','#4e9aff','#ff655e'][b.role];
+    ctx.save();ctx.translate(x*100,500-y*100);ctx.rotate(-a);
+    if(b.id<scene.polygon.length){
+      ctx.beginPath();
+      for(const [vx,vy] of b.vertices.slice(0,b.n_vertices))ctx.lineTo(vx*100,-vy*100);
+      ctx.closePath();ctx.fillStyle=color;ctx.fill();
+      if(mode==='thrust'&&b.role===1){
+        const power=frames()[index].action?.[4]||0;
+        if(power>0){
+          ctx.fillStyle='#ffb44d';ctx.beginPath();ctx.moveTo(32,-8);ctx.lineTo(36+power*30,0);ctx.lineTo(32,8);ctx.fill();
+        }
+        label('←',0,-2,27,'#103b3c','center');
+      }
+    }else if(mode==='level'){
+      // Leave full role colors visible on small wheels. The radial line
+      // tracks orientation in the body's frame, as in the native renderer.
+      const r=b.radius*100;
+      circle(0,0,r,color);
+      line(0,0,0,-r,'#0c1529',2);
+    }else{
+      const r=b.radius*100;circle(0,0,r,color);circle(0,0,r*.7,'#18243b55');
+      line(0,-r*.7,0,-r*.94,'#ffffff99',2);
+      ctx.rotate(a);
+      if(b.role===2){
+        line(-9,0,-3,6,'white',3);line(-4,6,9,-7,'white',3);
+      }else if(b.role===3){
+        line(-8,-8,8,8,'white',3);line(-8,8,8,-8,'white',3);
+      }
+    }
+    ctx.restore();
+  }
+  if(mode==='level'){
+    function anchor(id,[u,v]){
+      const [x,y,a]=poses[id];
+      ctx.save();ctx.translate(x*100,500-y*100);ctx.rotate(-a);ctx.translate(u*100,-v*100);
+    }
+    for(const j of scene.joint){
+      if(!j.active||!poses[j.a_index])continue;
+      anchor(j.a_index,j.a_relative_pos);
+      if(publicFrame){
+        // Compact joints are colored points. Numbered badges in the
+        // interactive viewer would obscure thin links on the RGB path.
+        const colors=['#ffde54','#a7f392','#96c4ff','#ff8cae'];
+        circle(0,0,3,j.motor_on&&!j.is_fixed_joint?colors[j.motor_binding]:'#b0c5df');
+        ctx.restore();continue;
+      }
+      circle(0,0,8,'#0c1529');ctx.rotate(poses[j.a_index][2]);
+      if(j.motor_on&&!j.is_fixed_joint)label(j.motor_binding+1,0,0,11,'#ffdc93','center');
+      else circle(0,0,3,'#b0c5df');
+      ctx.restore();
+    }
+    for(const t of scene.thruster){
+      if(!t.active||!poses[t.object_index])continue;
+      anchor(t.object_index,t.relative_position);ctx.rotate(-t.rotation);
+      const a=frames()[index].action?.[4+t.thruster_binding]||0;
+      const color=t.thruster_binding?'#ef98ff':'#ffb649';
+      if(a>0)line(-6,0,-6-a*24,0,color,6);
+      ctx.beginPath();ctx.moveTo(10,0);ctx.lineTo(-6,-6);ctx.lineTo(-6,6);ctx.closePath();
+      ctx.fillStyle=color;ctx.fill();ctx.lineWidth=1;ctx.strokeStyle='#0c1529';ctx.stroke();ctx.restore();
+    }
+  }
+  return thrustMetrics(s);
+}
+function thrustMetrics(s){
+  return {'Time (s)':num(s.step/30),'Return':num(s.score),'Reward':num(s.reward),
+          'Contacts':s.contacts.length,...(mode==='thrust'?{'X velocity':num(s.v[0])}:{})};
+}
+function bullseye(x,y,r,color){
+  circle(x,y,r+4,'#0b1931');circle(x,y,r,color);circle(x,y,r*.68,'#fff5e2');circle(x,y,r*.38,color);
+}
+function gallery(s,hideScore=publicFrame){
+  backdrop(canvas.width,canvas.height);
+  for(const [x,y,w,h] of s.bays){
+    rect(x+6,y+8,w,h,'#10182c88',10);
+    rect(x-3,y-3,w+6,h+6,'#557894',10);
+    rect(x,y,w,h,'#162842',8);
+    for(let col=x+21;col<x+w-12;col+=21)
+      for(let row=y+21;row<y+h-12;row+=21)
+        circle(col,row,1.4,'#355076');
+    for(const u of [x+10,x+w-10])
+      for(const v of [y+10,y+h-10])circle(u,v,2.5,'#557894');
+  }
+  bullseye(...s.target,s.radius,'#ff822b');
+  const [x,y]=s.cursor;
+  circle(x,y,3,'#80ffdb');
+  for(const d of [-1,1]){
+    line(x+d*7,y,x+d*16,y,'#80ffdb',3);
+    line(x,y+d*7,x,y+d*16,'#80ffdb',3);
+  }
+  if(!hideScore){
+    label(s.hits+' hits   /   '+s.shots+' shots',25,30,19);
+    label('Score  '+num(s.score),canvas.width-25,30,19,'white','right');
+  }
+  return {'Time (s)':num(s.ticks/60),Hits:s.hits,Shots:s.shots,Score:num(s.score),Reward:num(s.reward)};
+}
+function aim(s){
+  const [x,y,r]=s.projection, [yaw,pitch]=s.view;
+  backdrop(960,540);
+  const h=270+Math.tan(pitch)*386,offset=480-386*yaw;
+  rect(0,h,960,1000,'#23324b');
+  for(let i=-30;i<31;i++){
+    const center=offset+110*i;
+    line(center,h-130,center,h,'#384e6c',3);
+    line(center,h,center+(center-480)*6,h+600,'#425574',1);
+  }
+  for(const d of [0,12,32,66,122,216,374,642])line(0,h+d,960,h+d,'#405778',2);
+  line(0,h-130,960,h-130,'#6c93b9',3);line(0,h-126,960,h-126,'#3c5976',2);
+  if(r>0&&x>-r&&x<960+r&&y>-r&&y<540+r){
+    bullseye(x,y,r,'#ff634f');
+  }
+  for(const w of [5,2]){
+    const c=w===5?'#14182e':'#80ffdb';
+    for(const d of [-1,1]){
+      line(480+d*6,270,480+d*18,270,c,w);line(480,270+d*6,480,270+d*18,c,w);
+    }
+  }
+  circle(480,270,2,'#fff');
+  if(!publicFrame)label(s.hits+' hits   /   '+s.shots+' shots',25,30,17);
+  return {'Time (s)':num(s.ticks/60),Hits:s.hits,Shots:s.shots,'Yaw (rad)':num(yaw),'Pitch (rad)':num(pitch)};
+}
+function item(id){return id.replace(/^smelt_|^equip_/,'').replaceAll('_',' ')}
+function craft(s){
+  backdrop(1280,720);regions=[];
+  label('Request   /   '+item(s.request),36,39,30,'#9ff3cf');
+  if(!publicFrame)label('Round '+s.round+'    ·    Score '+Number(s.score.toFixed(2)),1244,39,23,'white','right');
+  function tile(kind,index,x,y,stack,title='',w=82,h=78,active=false){
+    regions.push({x,y,w,h,kind,index});
+    rect(x,y,w,h,active?'#6954dc':stack?'#496685':'#304665',8);
+    const name=stack?item(stack.item):title;
+    if(name){
+      const words=name.replace('cobblestone','cobble stone').replace('chestplate','chest plate').split(' ');
+      const size=Math.min(19,(w-8)/(.58*Math.max(...words.map(t=>t.length))));
+      words.forEach((word,i)=>label(word,x+w/2,y+h/2+(i-(words.length-1)/2)*size-(stack?6:0),size,
+        stack||active?'white':'#c6d5eb','center'));
+      if(stack)label('×'+stack.count,x+w-7,y+h-12,16,'#adffdf','right');
+    }
+  }
+  // Keep the separate recipe-matching observation used by the frozen student.
+  if(publicFrame&&canvas.dataset.book==='true'){
+    s.book.forEach((id,i)=>tile('book_entry',i,858+(i%3)*131,75+Math.floor(i/3)*101,
+                                null,item(id),125,95));
+    rect(854,577,133,101,'#101c34');
+    tile('title',0,858,580,null,item(s.request),125,95);
+  }else{
+    // Logical 1280 x 720 slot positions follow craft.regions, including
+    // the shift of the whole station when the recipe book opens.
+    const layout=s.template||'bench_left', upper=layout==='inventory_upper';
+    const right=layout==='book_right', open=s.book_open;
+    const x=open?(right?91:595):layout==='bench_left'?237:layout==='bench_right'?472:338;
+    const dy=upper?308:0, inv=upper?110:390;
+    const n=s.grid_size, small=n===2, furnace=s.mode==='furnace';
+    rect(x-17,88,638,616,'#101b31',18);
+    rect(x-15,90,634,612,'#253956',16);
+    label('Inventory',x,inv-13,16,'#bccee3');
+    if(s.mode==='equipment'){
+      ['Head','Chest','Legs','Feet','Offhand'].forEach((name,i)=>{
+        const u=i===4?x+274:x,v=dy+(i===4?312:110+i*67);
+        tile('equipment',i,u,v,s.equipment[i],name,67,67);
+      });
+      label('Equipment',x+111,dy+177,28,'#9ff3cf');
+      label('Select an item and then its slot',x+111,dy+221,19,'#bccee3');
+    }else{
+      const base=dy+(small?172:206);
+      if(furnace){
+        tile('furnace_input',0,x+154,dy+144,s.furnace_input,'Input',67,67);
+        tile('furnace_fuel',0,x+154,dy+245,s.furnace_fuel,'Fuel',67,67);
+        label('Smelting',x+254,dy+201,19);
+        rect(x+254,dy+229,125,12,'#152337',4);
+        rect(x+254,dy+229,125*s.progress/1200,12,'#ffb958',4);
+      }else{
+        const gx=x+(small?288:87);
+        s.grid.forEach((v,i)=>tile('craft',i,gx+(i%n)*67,dy+138+Math.floor(i/n)*67,v,'',67,67));
+        label('Crafting',gx,dy+117,18,'#bccee3');
+        label('→',x+(small?473:352),base+33,36,'white','center');
+      }
+      tile('output',0,x+(small?538:428),base,s.output,'Output',67,67,true);
+      tile('book_toggle',0,x+(small?364:0),dy+(small?301:206),null,open?'Close book':'Recipe book',67,67,true);
+      if(open){
+        const bx=right?660:0;
+        rect(bx+114,88,454,616,'#101b31',16);
+        label('Recipes',bx+140,121,23,'#9ff3cf');
+        const categories=furnace?['All','Items','Food']:['All','Tools','Gear'];
+        categories.forEach((c,i)=>tile('book_category',i,bx+64,144+54*i,null,c,48,48,s.category===i));
+        const visible=s.book.filter(id=>{
+          if(!s.category)return true;
+          if(furnace)return ['smelt_baked_potato','smelt_cooked_beef'].includes(id)===(s.category===2);
+          return /_(pickaxe|shovel|sword|axe)$/.test(id)||id==='shield'||(s.category===2&&id==='iron_helmet');
+        });
+        visible.forEach((id,i)=>tile('book_entry',i,bx+140+i%5*82,206+Math.floor(i/5)*82,
+                                     null,item(id),74,74,!publicFrame&&id===s.request));
+      }
+    }
+    s.inventory.forEach((v,i)=>tile('inventory',i,x+i%9*67,inv+(i>=27?213:Math.floor(i/9)*67),v,'',67,67));
+    const held=s.cursor?item(s.cursor.item)+' ×'+s.cursor.count:'Empty';
+    label('Holding   /   '+held,638,39,19,'#cfdeea');
+  }
+  return {'Time (s)':num(s.ticks/60),Completed:s.completed,Invalid:s.invalid,Reward:num(s.reward),
+          ...(s.reason?{Reason:s.reason.replaceAll('_',' ')}:{})};
+}
+function drawPlayer(s){
+  const render=mode==='twod'?render2D:render3D;
+  render(canvas,s,s.game);
+  const metrics={'Time (s)':num(s.ticks/60),Score:num(s.score),Reward:num(s.reward)};
+  for(const key of ['missed','shots','hits','damage','damage_taken','magazine_ammo','respawns','collisions','lap']){
+    if(typeof s[key]==='number')metrics[key[0].toUpperCase()+key.slice(1).replaceAll('_',' ')]=s[key];
+  }
+  return metrics;
+}
+let cameraRequest=null;
+async function cameraImage(token){
+  const {state,downscale}=token;
+  $('png').disabled=true;
+  delete canvas.dataset.timestamp;
+  try{
+    const data=await request('/camera',{state:{q:state.q,v:state.v,step:state.step},downscale});
+    if(cameraRequest!==token)return;
+    const image=new Image();
+    image.src='data:image/png;base64,'+data.png;
+    await image.decode();
+    if(cameraRequest!==token)return;
+    canvas.width=image.width;canvas.height=image.height;
+    canvas.style.imageRendering=downscale===4?'pixelated':'auto';
+    ctx.drawImage(image,0,0);
+    canvas.dataset.timestamp=data.timestamp_s;
+    $('png').disabled=false;
+  }catch(e){if(cameraRequest===token){cameraRequest=null;fail(e)}}
+}
+function draw(){
+  const s=current(), action=frames()[index].action;
+  const scale=Number($('camera').value);
+  let metrics;
+  if(scene && scale){
+    if(cameraRequest?.state!==s||cameraRequest.downscale!==scale){
+      cameraRequest={state:s,downscale:scale};
+      cameraRequest.ready=cameraImage(cameraRequest);
+    }
+    metrics=thrustMetrics(s);
+  }else{
+    if(scene){
+      cameraRequest=null;
+      if(canvas.width!==500){canvas.width=canvas.height=500}
+      delete canvas.dataset.timestamp;
+      canvas.style.imageRendering='auto';
+      $('png').disabled=false;
+    }
+    metrics=mode==='gallery'?gallery(s,$('policy').value==='rgb'):
+      ({thrust,aim,craft,level:thrust,twod:drawPlayer,threed:drawPlayer})[mode](s);
+  }
+  $('metrics').replaceChildren();
+  for(const [key,v] of Object.entries(metrics)){
+    const k=document.createElement('dt'),value=document.createElement('dd');
+    k.textContent=key;value.textContent=v;$('metrics').append(k,value);
+  }
+  $('compare').disabled=playing;
+  $('effect').hidden=true;
+  $('frame').max=frames().length-1;$('frame').value=index;
+  $('position').textContent=index+' / '+(frames().length-1);
+  $('status').textContent=s.truncated?'Time limit':s.terminated?(s.event===1?'Goal':'Hazard'):agentMode?'Agent running':playing?'Running':'Paused';
+  $('agent').disabled=$('policy').disabled=playing;
+  $('resumeAgent').disabled=playing||!index||ended(s);
+  $('reference').hidden=!reference;
+  if(reference)drawReference();
+  $('camera').disabled=$('policy').value==='rgb';
+  $('snapshot').textContent=JSON.stringify(s,null,2);
+  $('last').textContent=action?JSON.stringify(action):'Reset';
+  $('step').disabled=ended(s);$('play').disabled=ended(s);$('replay').disabled=frames().length<2;
+}
+function drawReference(){
+  const {commands,scores,final}=reference;
+  const rows=frames(),row=rows[index];
+  const remote=[0,...scores],local=rows.map(item=>item.state.score);
+  const last=Math.max(final.steps,rows.length-1);
+  const low=Math.min(...local,...remote),span=Math.max(.00001,Math.max(...local,...remote)-low);
+  const x=i=>640*i/last,y=v=>81-76*(v-low)/span;
+  function line(id,values){
+    $(id).setAttribute('points',values.map((v,i)=>x(i)+','+y(v)).join(' '));
+  }
+  line('refCurve',remote);line('localCurve',local);
+  for(const end of ['1','2']){
+    $('marker').setAttribute('x'+end,x(index));
+    $('baseline').setAttribute('y'+end,y(0));
+  }
+  $('fixed').disabled=playing;
+  const forced=row.source==='recorded';
+  if(forced&&agentMode)$('status').textContent='Replaying inputs';
+  const mode=row.policy&&row.policy!==$('policy').value?'Other policy':
+    forced?'Fixed inputs':row.source==='agent'?'Agent':row.action?'Manual':'Reset';
+  $('refScore').textContent='Kinetix · '+(index>final.steps?'ended':remote[index].toFixed(5));
+  $('localScore').textContent=mode+' · '+$('physics').selectedOptions[0].textContent+' · '+local[index].toFixed(5);
+  let detail='Cumulative reward by decision. Scrub the timeline to inspect each command.';
+  if(index>final.steps)detail='No original input remains at this decision.';
+  else if(index){
+    const delta=Math.max(...row.action.map((a,i)=>Math.abs(a-commands[index-1][i])));
+    const bound=(v,i)=>i<4?Math.max(-1,Math.min(v,1)):Math.max(0,Math.min(v,1));
+    const active=Math.max(0,...reference.active.map(i=>Math.abs(bound(row.action[i],i)-bound(commands[index-1][i],i))));
+    detail='Decision '+index+' · Max raw difference '+delta.toPrecision(4)+
+      ' · Max active control difference '+active.toPrecision(4)+
+      ' · Return difference '+Number((local[index]-remote[index]).toFixed(5)).toFixed(5);
+    if(forced&&index===final.steps&&!ended(current()))detail+=' · Inputs ended before local termination.';
+  }
+  $('difference').textContent=detail;
+}
+// Only raw RGB bytes cross the visual-policy boundary. Camera, controls and
+// inspector snapshots stay on the simulation side of that boundary.
+const pixelCache=new WeakMap();
+function packedRGB(image,w,h){
+  const buffer=document.createElement('canvas');
+  buffer.width=w;buffer.height=h;
+  const pen=buffer.getContext('2d');
+  pen.imageSmoothingQuality='high';
+  pen.drawImage(image,0,0,w,h);
+  const pixels=pen.getImageData(0,0,w,h).data;
+  let bytes='';
+  for(let i=0;i<pixels.length;i+=4)bytes+=String.fromCharCode(pixels[i],pixels[i+1],pixels[i+2]);
+  return btoa(bytes);
+}
+async function thrustFrame(state){
+  if(!pixelCache.has(state)){
+    // The visible camera supplies the current frame. Earlier manual frames
+    // on a newly selected fork might never have been viewed at training size.
+    const token=cameraRequest;
+    let image;
+    if(token?.state===state&&token.downscale===4){
+      await token.ready;
+      if(cameraRequest!==token)throw Error('Camera changed');
+      image=canvas;
+    }else{
+      const {q,v,step}=state;
+      const data=await request('/camera',{state:{q,v,step},downscale:4});
+      image=new Image();image.src='data:image/png;base64,'+data.png;
+      await image.decode();
+    }
+    pixelCache.set(state,packedRGB(image,125,125));
+  }
+  return pixelCache.get(state);
+}
+async function visualMove(){
+  const rows=frames().slice(0,index+1);
+  if(mode==='thrust'){
+    // Reset plus a five-decision lag, exactly as in the standalone actor.
+    const context=rows.length>7?[rows[0],...rows.slice(-6)]:rows;
+    const rgb=await Promise.all(context.map(row=>thrustFrame(row.state)));
+    return (await request('/agent',{policy:'rgb',rgb})).action;
+  }
+  const rgb=[packedRGB(canvas,224,126)];
+  const {action}=await request('/agent',{policy:'rgb',rgb});
+  // Adapt absolute clicks to the simulator's relative controls. Reconstruct
+  // the pointer using only the reset convention and previous inputs.
+  const position=[500,500];
+  for(const {action:a} of rows.slice(1)){
+    for(let i=0;i<2;i++)position[i]=Math.max(0,Math.min(1000,position[i]+a[i]));
+  }
+  const click=[action[0]-position[0],action[1]-position[1],action[2]];
+  actorHashes.set(click,actorHashes.get(action));
+  return click;
+}
+function addLevels(levels){
+  for(const id of levels)$('levels').append(new Option(id.slice('kinetix/'.length),id));
+  $('levels').hidden=!levels.length;
+}
+async function configure(levels,games){
+  addLevels(levels);
+  const group=id=>id.startsWith('base_2d_')?'twod':'threed';
+  const id=task.split('/')[1];
+  for(const game of games){
+    const name=game.split('/')[1];
+    $(group(name)).append(new Option(playerInfo[name][0],game));
+  }
+  mode={
+    'kinetix/s/h4_thrust_aim':'thrust',
+    'player1/base_3d_aim':'aim',
+    'player1/base_2d_aim':'gallery',
+    'player1/base_2d_ui_crafting':'craft'
+  }[task]||(games.includes(task)?group(id):'level');
+  $('task').textContent=task;
+  $('game').value=task;
+  $('resumeAgent').hidden=$('agent').hidden=$('pilot').hidden=!pilot;
+  $('policy').onchange=()=>{
+    const url=new URL(location.href);
+    url.searchParams.set('task',task);
+    url.searchParams.set('policy',$('policy').value);
+    history.replaceState(null,'',url);
+    explain().catch(fail);
+  };
+  await explain();
+  if(playerGame()){
+    $('name').textContent=playerInfo[id][0];
+    const [w,h]=id==='base_3d_movement'?[822,463]:mode==='threed'?[960,540]:id==='base_2d_drive_planar_wasd'?[1600,900]:[1138,640];
+    canvas.width=w;canvas.height=h;
+    controls(id);
+    return new Promise((resolve,reject)=>{
+      const script=document.createElement('script');
+      script.src='/'+mode+'.js';script.onload=resolve;
+      script.onerror=()=>reject(Error('Game renderer unavailable. Try another task.'));
+      document.head.append(script);
+    });
+  }
+  async function explain(){
+    const policy=$('policy').value;
+    reference=null;
+    if(policy==='rgb'&&scene)$('camera').value='4';
+    if(frames())pause();
+    if(policy.startsWith('transfer-')){
+      $('pilot').textContent='Run agent uses the final NablaPO actor with local symbolic observations. Replay original inputs applies recorded commands from frame zero in the selected CPU simulator. Hardware labels refer to training.';
+      const data=await request('/reference',{policy});
+      if($('policy').value!==policy)return;
+      reference=data;
+      const same=task==='kinetix/'+data.training;
+      $('sourceTask').textContent=data.label+' · '+(same?'Training level':'Transfer');
+      $('sourceInfo').textContent='Trained on '+data.training+' · '+data.width+' inputs · '+data.shared.length+
+        ' of '+data.active.length+' active controls shared · Original Kinetix · '+data.final.event+
+        ' at decision '+data.final.steps+'.';
+      if(frames())draw();
+      return;
+    }
+    if(policy==='rgb'){
+      $('pilot').textContent='RGB only. The same 2,115-parameter model plays both tasks. '+(scene?
+        'Uses 125 × 125 frames and five decisions of visual history.':
+        'Uses 224 × 126 frames without the score. Takes four turns.')+' Agent from here preserves the earlier inputs.';
+      return;
+    }
+    const shared=policy.startsWith('player-')||policy==='local-ppo';
+    $('pilot').textContent=pilot?'Run agent starts the saved policy at frame zero. '+(shared ?
+      'This CPU pilot uses game state and native rewards. Playback covers up to 16 decisions.' : ({
+    level:'The saved policy reads pose and velocity. Native checkpoints use the Kinetix reward. The demo uses a progress objective.',
+    gallery:'It takes one shot using the screen offset.',
+    aim:'It takes one shot using angular error.',craft:'It selects one grid recipe.',thrust:'Each checkpoint controls thrust at every decision. Native runs use the Kinetix reward. The demo uses an alignment objective.'
+  })[mode]):'';
+  }
+  const [name,w,h,help]={
+    level:[task.split('/').at(-1).replaceAll('_',' '),500,500,
+      'Adjust motors in either direction and thrust from 0 to 100%. Numbered joints indicate motor bindings. Orange and pink arrows show thrust 1 and 2. Unused inputs have no effect.'],
+    thrust:['Thrust aim',500,500,'Take the green block to blue. Avoid red. Set the thrust before pressing Play, or hold Space for full thrust.'],
+    aim:['Target range',960,540,'Drag to aim. Click or press Space to fire. Use the arrow keys for small adjustments.'],
+    gallery:['Precision gallery',1138,640,'Click the orange target. A center hit earns a precision bonus. Shift-click to move the cursor, Space to fire, or right-click for a 200 ms burst.'],
+    craft:['Workshop',1280,720,'Click to move a stack. Right-click to split or place one. Use the recipe book to autofill, then click Output.']
+  }[mode];
+  canvas.width=w;canvas.height=h;
+  $('physics').hidden=$('camera').hidden=!scene;
+  if(scene){
+    const planar=new URLSearchParams(location.search).get('physics')==='planar';
+    $('physics').value=planar?'mujoco_cpu_planar':'mujoco_cpu';
+    $('physics').onchange=()=>{
+      pause();
+      const url=new URL(location.href);
+      if($('physics').value==='mujoco_cpu_planar')url.searchParams.set('physics','planar');
+      else url.searchParams.delete('physics');
+      location.assign(url);
+    };
+    if(planar){
+      scene.limitations=['MuJoCo computes free motion. JAX resolves planar joints and contacts. The first move compiles locally.'];
+      $('limitations').hidden=false;
+      $('limitations').querySelector('p').textContent=scene.limitations[0];
+    }
+  }
+  $('camera').onchange=()=>{
+    pause();$('error').textContent='';
+    $('help').textContent=mode==='level'&&Number($('camera').value)?
+      'Adjust motors in either direction and thrust from 0 to 100%. Yellow, magenta, cyan and orange mark bindings 1 through 4. Switch to Inspector for numbered controls.':help;
+  };
+  $('name').textContent=name;$('help').textContent=help;
+  if(mode==='level'){
+    $('stage').className='square';
+    $('limitations').hidden=false;
+    $('limitations').querySelector('p').textContent=scene.limitations.join(' ');
+    for(let i=0;i<6;i++){
+      const name=i<4?'Motor '+(i+1):'Thrust '+(i-3);
+      const row=document.createElement('label'),slider=document.createElement('input'),value=document.createElement('output');
+      row.className='binding';slider.type='range';slider.min=i<4?-100:0;slider.max=100;slider.value=0;
+      slider.oninput=()=>value.textContent=slider.value+'%';slider.oninput();
+      row.append(name,slider,value);$('controls').append(row);
+    }
+  }
+  if(mode==='thrust'){
+    $('stage').className='square';
+    $('controls').innerHTML='<label for="power">Thrust</label><input type="range" min="0" max="100" value="25" id="power"><output id="amount">25%</output>';
+    $('power').oninput=()=>{$('amount').textContent=$('power').value+'%'};
+    $('seed').disabled=true;
+  }
+}
+let drag;
+canvas.onpointerdown=e=>{
+  if(!frames())return;
+  const b=canvas.getBoundingClientRect();
+  if(mode==='twod'&&current().cursor){
+    const x=(e.clientX-b.left)/b.width,y=(e.clientY-b.top)/b.height;
+    const a=gameAction();
+    if(!e.shiftKey)a[e.button===2?'mouse_hold':'mouse_click']={button:'left'};
+    advance(s=>({...a,mouse:{mode:'relative',dx:1000*(x-s.cursor[0]/canvas.width),dy:1000*(y-s.cursor[1]/canvas.height)}}));
+  }
+  if(mode==='gallery'){
+    const x=(e.clientX-b.left)/b.width, y=(e.clientY-b.top)/b.height;
+    const fire=e.shiftKey?0:e.button===2?2:1;
+    const delta=v=>Math.min(1000,Math.max(-1000,1000*v));
+    // Resolve after queued decisions so every delta uses the latest game cursor.
+    advance(s=>[delta(x-s.cursor[0]/canvas.width),delta(y-s.cursor[1]/canvas.height),fire]);
+  }
+  if(mode==='craft'){
+    const x=(e.clientX-b.left)/b.width*canvas.width, y=(e.clientY-b.top)/b.height*canvas.height;
+    const r=regions.findLast(o=>x>=o.x&&x<=o.x+o.w&&y>=o.y&&y<=o.y+o.h);
+    if(r)advance({kind:r.kind,index:r.index,button:e.button===2?'right':'left'});
+  }
+  if(mode==='aim'||mode==='threed'&&!task.includes('_drive')){
+    drag={x:e.clientX,y:e.clientY};canvas.setPointerCapture(e.pointerId);
+  }
+};
+canvas.onpointermove=e=>{
+  if(!drag||mode==='threed')return;
+  const b=canvas.getBoundingClientRect(),dx=e.clientX-drag.x,dy=e.clientY-drag.y;
+  if(Math.abs(dx)+Math.abs(dy)<2)return;
+  drag={x:e.clientX,y:e.clientY,moved:true};
+  const move=(v,size)=>Math.max(-1000,Math.min(1000,1000*v/size));
+  advance([move(dx,b.width),move(dy,b.height),0]);
+};
+canvas.onpointerup=e=>{
+  if(!drag)return;
+  if(mode==='threed'){
+    const b=canvas.getBoundingClientRect(),dx=e.clientX-drag.x,dy=e.clientY-drag.y;
+    const move=v=>Math.max(-1000,Math.min(1000,1000*v));
+    const a=gameAction();
+    if(Math.abs(dx)+Math.abs(dy)<2)a.mouse_click={button:'left'};
+    else a.mouse={mode:'relative',dx:move(dx/b.width),dy:move(dy/b.height)};
+    advance(a);
+  }else if(!drag.moved)advance([0,0,1]);
+  drag=null;
+};
+canvas.onpointercancel=()=>drag=null;
+canvas.oncontextmenu=e=>e.preventDefault();
+function keyName(e){
+  return ({ArrowLeft:'a',ArrowRight:'d',ArrowUp:'w',ArrowDown:'s',Space:'space',
+           ShiftLeft:'shift',ShiftRight:'shift'})[e.code]||e.code.replace(/^Key/,'').toLowerCase();
+}
+window.onkeydown=e=>{
+  if(['INPUT','SELECT'].includes(e.target.tagName))return;
+  if(playerGame()){
+    const key=keyName(e);
+    if(!keyButtons.has(key)||e.metaKey||e.ctrlKey||e.altKey)return;
+    e.preventDefault();heldKeys.add(key);highlight();
+    if(!playing&&!e.repeat&&key!=='shift')advance(gameAction());
+    return;
+  }
+  if(e.code==='Space'){
+    e.preventDefault();
+    if(mode==='thrust')held=true;
+    if((mode==='aim'||mode==='gallery')&&!e.repeat)advance([0,0,1]);
+  }
+  const d={ArrowLeft:[-10,0,0],ArrowRight:[10,0,0],ArrowUp:[0,-10,0],ArrowDown:[0,10,0]}[e.code];
+  if((mode==='aim'||mode==='gallery')&&d){e.preventDefault();advance(d)}
+};
+window.onkeyup=e=>{if(e.code==='Space')held=false;heldKeys.delete(keyName(e));highlight()};
+window.onblur=()=>{held=false;drag=null;heldKeys.clear();highlight();if(playing)pause()};
+$('play').onclick=()=>playing?pause():run(false);
+$('agent').onclick=()=>run(false,true);
+$('resumeAgent').onclick=()=>run(false,true,true);
+$('fixed').onclick=()=>run(false,true,false,true);
+$('game').onchange=e=>{pause();location.search='?task='+encodeURIComponent(e.target.value)+(e.target.value.startsWith('kinetix/')&&$('physics').value==='mujoco_cpu_planar'?'&physics=planar':'')};
+$('step').onclick=()=>{pause();advance()};
+$('replay').onclick=()=>run(true);
+$('frame').oninput=e=>{index=Number(e.target.value);pause()};
+$('fork').onclick=fork;
+function comparisonCard(title,action,r,slopes){
+  const card=document.createElement('div');
+  const name=document.createElement('strong'),code=document.createElement('code');
+  name.textContent=title;
+  code.textContent=JSON.stringify(action,(_,v)=>typeof v==='number'?Number(v.toPrecision(5)):v);
+  const table=document.createElement('dl');
+  const line=(label,value)=>{
+    const k=document.createElement('dt'),v=document.createElement('dd');
+    k.textContent=label;v.textContent=value;table.append(k,v);
+  };
+  line('Return',r.reward.toFixed(5));
+  line('Outcome',r.outcome+' ('+r.steps+')');
+  for(const s of slopes){
+    line(s.control+' slope',s.status==='stable'?s.derivative.toPrecision(4):s.status);
+  }
+  card.append(name,code,table);
+  if(r.events.length){
+    const events=document.createElement('p');events.textContent=r.events.join('  /  ');card.append(events);
+  }
+  return card;
+}
+async function compareMoves(choice){
+  pause();
+  const rev=epoch, row=frames()[index];
+  const parent=index?frames()[index-1]:row;
+  const action=index?row.action:defaultAction();
+  const select=$('against');
+  select.replaceChildren();
+  const seen=new Set([row]);
+  if(index)branches.forEach((b,i)=>{
+    if(b[index-1]===parent&&b[index]&&!seen.has(b[index])){
+      seen.add(b[index]);
+      select.add(new Option($('branches').options[i].textContent,i));
+    }
+  });
+  select.add(new Option('Wait','wait'));
+  if(choice!==undefined)select.value=choice;
+  const sibling=branches[select.value];
+  const alternative=sibling?sibling[index].action:null;
+  $('compare').disabled=true;
+  try{
+    const result=await request('/compare',{state:parent.state,action,alternative});
+    if(epoch!==rev||row!==frames()[index])return;
+    const selected=index?'Move '+index+' · '+$('branches').selectedOptions[0].textContent:'Current inputs';
+    $('effectValues').replaceChildren(
+      comparisonCard(selected,action,result.selected,result.slopes),
+      comparisonCard(select.selectedOptions[0].textContent,result.alternative,result.comparison,result.other_slopes)
+    );
+    $('delta').textContent='Return difference  '+(result.delta>0?'+':'')+result.delta.toFixed(5);
+    $('explanation').textContent='Both start at frame '+Math.max(0,index-1)+
+      ' and wait after one input for up to four decisions in total.'+
+      (result.changed?' Contact or event histories first differ on decision '+result.first_change+'.':'');
+    const measured=result.slopes.length||result.other_slopes.length;
+    $('effectNote').textContent=(measured?result.method+'. ':'')+result.measurement+
+      (measured?'. Discrete events have no reported gradient.':'');
+    $('effect').hidden=false;
+  }catch(e){if(rev===epoch)fail(e)}finally{if(rev===epoch)$('compare').disabled=false}
+}
+$('compare').onclick=()=>compareMoves();
+$('against').onchange=e=>compareMoves(e.target.value);
+$('branches').onchange=e=>{branch=Number(e.target.value);index=frames().length-1;pause()};
+$('reset').onclick=reset;
+function save(url,ext){
+  const a=document.createElement('a');a.href=url;a.download=mode+'-'+seed+'-'+branch+'-'+index+'.'+ext;a.click();
+}
+$('png').onclick=()=>save(canvas.toDataURL('image/png'),'png');
+$('trace').onclick=()=>{
+  const blob=new Blob([JSON.stringify({task,seed,branch,index,frames:frames()})],{type:'application/json'});
+  const url=URL.createObjectURL(blob);save(url,'json');setTimeout(()=>URL.revokeObjectURL(url),5000);
+};
+function sessionTree(){
+  return {seed,branch,index,backend:scene?$('physics').value:null,
+    policy:$('policy').value||null,camera:Number($('camera').value),
+    root:stateHashes.get(branches[0][0].state),
+    branches:branches.map((rows,i)=>({
+      ...origins[i],name:$('branches').options[i].textContent,
+      steps:rows.slice(origins[i].at+1).map(({state,...row})=>({...row,
+        sha256:stateHashes.get(state),policy_sha256:actorHashes.get(row.action)}))
+    }))};
+}
+function restoreTree(session){
+  const tree=[],root={state:session.root,action:null};
+  const labels=[],links=[];
+  stateHashes.set(session.root,session.root_sha256);
+  for(const {name,parent,at,steps} of session.branches){
+    const prefix=parent===null?[root]:tree[parent].slice(0,at+1);
+    labels.push(new Option(name,tree.length));links.push({parent,at});
+    for(const {sha256,policy_sha256,...row} of steps){
+      if(policy_sha256)actorHashes.set(row.action,policy_sha256);
+      stateHashes.set(row.state,sha256);prefix.push(row);
+    }
+    tree.push(prefix);
+  }
+  heldKeys.clear();latched.clear();highlight();
+  branches=tree;origins=links;
+  ({branch,index,seed}=session);
+  $('seed').value=seed;
+  $('branches').replaceChildren(...labels);$('branches').value=branch;
+  $('camera').value=session.camera;
+  $('policy').value=session.policy||'';
+  $('policy').dispatchEvent(new Event('change'));
+  draw();
+}
+async function archiveOperation(file){
+  pause();$('error').textContent='';
+  const rev=epoch;
+  $('archive').disabled=$('restore').disabled=true;
+  $('archiveStatus').textContent='Verifying decisions…';
+  try{
+    let summary;
+    if(file){
+      if(file.size>8*1024*1024)throw Error('Archive exceeds 8 MiB');
+      const zip=await new Promise((resolve,reject)=>{
+        const reader=new FileReader();
+        reader.onerror=()=>reject(reader.error);
+        reader.onload=()=>resolve(reader.result.split(',')[1]);
+        reader.readAsDataURL(file);
+      });
+      const data=await request('/restore',{zip,backend:scene?$('physics').value:null});
+      if(epoch!==rev)return;
+      summary=data.summary;
+      restoreTree(data.session);
+    }else{
+      const data=await request('/archive',sessionTree());
+      if(epoch!==rev)return;
+      summary=data.summary;
+      const bytes=Uint8Array.from(atob(data.zip),c=>c.charCodeAt(0));
+      const url=URL.createObjectURL(new Blob([bytes],{type:'application/zip'}));
+      save(url,'zip');setTimeout(()=>URL.revokeObjectURL(url),5000);
+    }
+    $('archiveStatus').textContent=(file?'Opened':'Saved')+' · '+summary.branches+' branches · '+summary.decisions+' decisions verified';
+  }catch(e){if(epoch===rev)fail(e)}finally{
+    $('archive').disabled=$('restore').disabled=false;
+    if($('archiveStatus').textContent==='Verifying decisions…')$('archiveStatus').textContent='';
+  }
+}
+$('archive').onclick=()=>archiveOperation();
+$('restore').onclick=()=>{pause();$('sessionFile').click()};
+$('sessionFile').onchange=e=>{
+  const file=e.target.files[0];e.target.value='';
+  if(file)archiveOperation(file);
+};
+(async()=>{
+  document.querySelectorAll('button,select,input').forEach(el=>el.disabled=true);
+  const description=await request('/task'+location.search);
+  ({task,scene,pilot}=description);
+  const ema=document.createElement('optgroup');
+  ema.label='NablaPO · final EMA · seed 0';
+  for(const [value,label] of Object.entries(description.choices)){
+    (value.startsWith('transfer-')?ema:$('policy')).append(new Option(label,value));
+  }
+  if(ema.children.length)$('policy').append(ema);
+  const policy=new URLSearchParams(location.search).get('policy');
+  if(policy&&Object.hasOwn(description.choices,policy))$('policy').value=policy;
+  $('policy').hidden=!$('policy').options.length;
+  $('game').disabled=false;
+  await configure(description.levels,description.games);await reset();
+  $('game').disabled=false;
+  if(frames()){
+    document.querySelectorAll('button,select,input').forEach(el=>el.disabled=false);
+    $('seed').disabled=!!scene;draw();
+  }
+})().catch(fail);
+</script>
+</body>
+</html>

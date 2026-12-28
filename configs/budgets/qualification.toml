@@ -1,0 +1,8 @@
+# Independent, opt-in diagnostics. This file never authorizes a submission.
+gpu = "L4"
+max_run_seconds = 600
+work_seconds = 540
+max_models = 4
+max_seconds_per_model = 100
+max_calls_per_job = 1
+retries = 0

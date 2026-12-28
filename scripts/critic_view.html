@@ -1,0 +1,66 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>PlayGrad · Exploratory critic replay</title>
+<style>
+:root{color-scheme:dark;--mint:#65ebbd;--amber:#ffbc74;--muted:#a6bdce}
+*{box-sizing:border-box}body{background:#0b1421;color:#f1f7fe;font:16px/1.5 system-ui,sans-serif;margin:0}
+main{max-width:1000px;margin:0 auto;padding:28px 5vw 60px}
+header,nav,.row{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+small,footer,p{color:var(--muted)}h1{font-size:clamp(26px,4vw,42px);margin:16px 0 0;letter-spacing:-.04em}
+h2{font-size:18px;margin:15px 0 5px}b{color:var(--mint)}p{margin:4px 0 16px}
+section{border-top:1px solid #304157;padding:10px 0}button{border-radius:7px;border:1px solid #3e5771;background:#152437;color:inherit;padding:8px 13px;cursor:pointer}
+button:hover{background:#2a415a}input{accent-color:var(--mint);width:100%;cursor:pointer}
+canvas{display:block;cursor:crosshair;width:100%;height:153px;touch-action:pan-y}
+#map{height:106px}strong{font-size:24px;font-variant-numeric:tabular-nums}
+nav{position:sticky;top:0;background:#0b1421;padding:10px 0;z-index:1}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:13px}
+.grid span{display:block;color:var(--muted);font-size:14px}footer{font-size:14px}
+</style>
+<main><header><b>PLAYGRAD / EXPLORATORY REPLAY</b><small>h4_thrust_aim · Seed 92 · Native reward</small></header>
+<h1>When does the policy lose its aim?</h1>
+<p>This custom PlayGrad pilot used NablaPO in NablaEngine on one task. Every saved actor plays the same 32 development starts in original Kinetix without exploration noise.</p>
+<nav><div>Update <strong id="idx"></strong> <small id="steps"></small></div>
+<div><button id="prev" aria-label="Previous update">←</button> <button data-i="128">128</button> <button data-i="160">160</button> <button data-i="256">Final</button> <button id="next" aria-label="Next update">→</button></div>
+<input id="slider" aria-label="Training update" type="range" min="0" max="256" value="128"></nav>
+<section><div class="grid" id="native"></div>
+<h2><b>Wins</b> and <span style="color:var(--amber)">saturated opening actions</span></h2>
+<canvas id="curve" aria-label="Native wins and saturated opening actions, zero to 32"></canvas>
+<div class="row"><small>Initial policy</small><small>32,768 decisions</small><small>65,536 decisions</small></div>
+<h2>One row per starting gap</h2>
+<p>Shortest gap at top. Green marks a goal, orange a hazard, and slate a timeout.</p>
+<canvas id="map" aria-label="Outcomes across 32 starting gaps"></canvas><small id="hover">Point at a row for its outcome.</small></section>
+<section><h2>Training window</h2><p>Each update sees eight decisions in 32 ongoing worlds. Training wins and fresh-start wins can differ.</p>
+<div class="grid" id="windowStats"></div>
+<canvas id="ages" aria-label="Early exposure, zero to 256 training decisions"></canvas>
+<div class="row"><small>Decisions in each episode’s first 26 steps · 0 to 256</small><small id="grad"></small></div>
+</section><footer>The critic fit is measured on its own bootstrapped training targets. The two output changes divide the shift in mean raw opening action between weights and observation normalization, sharing their interaction equally. Effort sums squared thrust. This is one exploratory run. The starts are development cases.</footer></main>
+<script>
+const data=/*DATA*/;
+const el=id=>document.getElementById(id), slider=el('slider'), mint='#65ebbd',amber='#ffbc74';
+function chart(id,series,max,i){
+ const c=el(id),d=devicePixelRatio||1,w=c.width=Math.round(c.clientWidth*d),h=c.height=Math.round(c.clientHeight*d),ctx=c.getContext('2d');
+ const x=k=>(k+.5)*w/data.length;
+ if(series){
+  ctx.strokeStyle='#253549';for(let j=0;j<5;j++){ctx.beginPath();ctx.moveTo(0,j*h/4);ctx.lineTo(w,j*h/4);ctx.stroke()}
+  for(const [key,color] of series){
+   ctx.strokeStyle=color;ctx.lineWidth=1.75*d;ctx.beginPath();
+   data.forEach((v,k)=>{if(v[key]!=null)ctx.lineTo(x(k),h-3-(h-6)*v[key]/max)});ctx.stroke()
+  }
+ }else data.forEach((v,k)=>v.events.forEach((e,j)=>{
+  ctx.fillStyle=e===1?mint:e===-1?amber:'#26374c';ctx.fillRect(k*w/data.length,j*h/32,w/data.length+.7,h/32+.5)
+ }));
+ ctx.strokeStyle='#fff';ctx.lineWidth=d;ctx.beginPath();ctx.moveTo(x(i),0);ctx.lineTo(x(i),h);ctx.stroke()
+}
+const fmt=(v,n=3)=>v==null?'—':v.toFixed(n);
+function grid(id,pairs){el(id).innerHTML=pairs.map(([name,val])=>'<div><span>'+name+'</span><strong>'+val+'</strong></div>').join('')}
+function show(value){
+ slider.value=value;const i=+slider.value,v=data[i];el('idx').textContent=i;el('steps').textContent=' / '+(i*256).toLocaleString()+' decisions';
+ grid('native',[['Wins',v.wins+' / 32'],['Mean score',fmt(v.score)],['Opening thrust',fmt(100*v.thrust,1)+'%'],['Mean effort',fmt(v.effort,2)]]);
+ grid('windowStats',[['Training wins',v.train??'—'],['Opening decisions',v.age??'—'],['Post-fit statistic',fmt(v.fit)],['Weight change',fmt(v.weight,4)],['Normalizer change',fmt(v.norm,4)]]);
+ el('grad').textContent='Regression gradient norms  '+v.gradients.map(x=>fmt(x,4)).join(' · ');
+ chart('curve',[['sat',amber],['wins',mint]],32,i);chart('map',null,32,i);chart('ages',[['age','#90bfff']],256,i)
+}
+slider.oninput=()=>show(slider.value);el('prev').onclick=()=>show(+slider.value-1);el('next').onclick=()=>show(+slider.value+1);
+document.querySelectorAll('[data-i]').forEach(b=>b.onclick=()=>show(+b.dataset.i));
+document.querySelectorAll('canvas').forEach(c=>{const idx=e=>Math.min(256,Math.max(0,Math.floor(e.offsetX/c.clientWidth*257)));c.onclick=e=>show(idx(e));c.onpointermove=e=>{const i=idx(e);if(e.buttons===1)show(i);if(c.id==='map'){const j=Math.max(0,Math.min(31,Math.floor(32*e.offsetY/c.clientHeight)));el('hover').textContent='Update '+i+' · gap '+data[i].gaps[j]+' · '+({'1':'goal','0':'timeout','-1':'hazard'})[data[i].events[j]]}}});
+window.onresize=()=>show(slider.value);show(128)
+</script></html>

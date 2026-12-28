@@ -1,0 +1,6 @@
+services:
+  dev:
+    cpus: 1
+    cpuset: "0"
+    mem_limit: 4g
+    network_mode: none

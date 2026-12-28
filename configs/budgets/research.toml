@@ -1,0 +1,6 @@
+gpu = "L4"
+max_run_seconds = 600
+work_seconds = 540
+max_calls_per_job = 1
+retries = 0
+resume = false
