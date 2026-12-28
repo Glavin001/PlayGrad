@@ -1,6 +1,6 @@
-"""Goal and hazard are two boxes hinged together, falling from the ceiling to the green floor. The goal must land first, so it must hang below the hazard.
+"""Goal and hazard are two balls hinged together, falling from the ceiling to the green floor. The goal must land first, so it must hang below the hazard.
 
-In the air nothing twists the pair as a whole: when the motor turns one box, the other turns back so that the total angular momentum stays the same.
+In the air nothing twists the pair as a whole: when the motor turns one ball, the other turns back so that the total angular momentum stays the same.
 Each hinge angle therefore belongs to one orientation of the pair. Work out that curve from the present state, take the hinge angle that puts the goal
 lowest under the hazard, turn the motor to it and hold it there until the landing."""
 import math
@@ -28,9 +28,9 @@ def shares(goal_angle, hazard_angle, level):
 
 
 def clearance(goal_angle, hazard_angle, level):
-    """How far the hazard's lowest corner is above the goal's lowest corner."""
+    """How far the hazard's lowest point is above the goal's lowest point."""
     between = shares(goal_angle, hazard_angle, level)[2]
-    return between[1] + turned(hazard_angle, level.body(HAZARD).corners)[:, 1].min() - turned(goal_angle, level.body(GOAL).corners)[:, 1].min()
+    return between[1] - level.body(HAZARD).radius + level.body(GOAL).radius
 
 
 def best_turn(goal_angle, hazard_angle, level, p):

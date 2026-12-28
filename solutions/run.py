@@ -17,6 +17,7 @@ motor and thruster power, by 0.9, 0.95, 1.05 and 1.1. A case whose random openin
 import argparse
 import importlib
 import json
+import traceback
 from pathlib import Path
 from types import SimpleNamespace
 
@@ -219,7 +220,11 @@ def main():
         if a.describe:
             print(name, Layout(name), sep="\n")
             continue
-        r = play(name, a.ours, a.trace, a.picture)
+        try:
+            r = play(name, a.ours, a.trace, a.picture)
+        except Exception as e:  # one broken controller must not hide the results of the others
+            traceback.print_exc()
+            r = dict(level=name, ok=False, error=repr(e))
         bad += not r["ok"]
         print(json.dumps(r), flush=True)
     raise SystemExit(bool(bad))
