@@ -90,9 +90,9 @@ def _labels(teacher, b, rows, moves):
     out = []
     for s in b.unpack(rows):
         k = s.key()
-        if k not in teacher.asked:
-            teacher.asked[k] = [teacher.after(s, m) for m in moves]
-        out.append(teacher.asked[k])
+        if k not in teacher.judged:
+            teacher.judged[k] = [teacher.after(s, m) for m in moves]
+        out.append(teacher.judged[k])
     return np.array(out, np.float32)
 
 
@@ -177,7 +177,8 @@ def teach(program, budget=1_000_000, seed=0, student=None, teacher=None, losses=
         # each distinct state once
         raw = np.concatenate([v.reshape(len(v), -1).astype(np.float64) for v in flat.values()], 1)
         _, once = np.unique(raw, axis=0, return_index=True)
-        once = [i for i in np.sort(once) if (h := raw[i].tobytes()) not in known and not known.add(h)]
+        once = [i for i in np.sort(once) if raw[i].tobytes() not in known]
+        known.update(raw[i].tobytes() for i in once)
         if once:
             new = {k: v[once] for k, v in flat.items()}
             steps = _labels(judge, b, new, moves)

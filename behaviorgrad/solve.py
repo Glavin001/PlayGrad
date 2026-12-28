@@ -32,7 +32,7 @@ class Teacher:
 
     def __init__(self, program):
         self.task, self.cost = task(program), 0  # cost: simulated moves
-        self.asked = {}
+        self.asked, self.judged = {}, {}  # steps to win by state, and after every option by state
 
     def after(self, state, move):
         """Steps to win if this move is made now, this one included."""

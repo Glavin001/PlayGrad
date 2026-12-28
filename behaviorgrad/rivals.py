@@ -5,6 +5,7 @@ import random
 from typing import NamedTuple
 
 from .number import Num, Pick, Tape, plain
+from .program import Many
 
 CLOSE = 1e-8
 
@@ -38,7 +39,7 @@ def _wrap(f, inputs, along=None, side=0):
     for k, kind in f.kinds.items():
         if k not in inputs:
             raise TypeError(f"{f.__name__} needs {k}")
-        n = kind.wrap(inputs[k], k)
+        n = (Many(kind.kind, len(inputs[k])) if isinstance(kind, Many) else kind).wrap(inputs[k], k)  # a rule takes a row of any length
         for name, one in ((f"{k}[{i}]", m) for i, m in enumerate(n)) if isinstance(n, list) else ((k, n),):
             if isinstance(one, Num) and isinstance(one.v, int) and not one.whole:
                 one.v = Fraction(one.v)

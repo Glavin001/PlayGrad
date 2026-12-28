@@ -57,7 +57,7 @@ taught = bg.teach(MakeTool)       # wins 100% of games, taught by an exact solut
 bg.play(MakeTool, taught.choose)
 ```
 
-A plain `goal(s)` in the game is enough when there are no stages. `lost(s)`, `see(s)` (what the student sees), `coach(s)` (a controller you already have) and `limit` are optional.
+A plain `goal(s)` in the game is enough when there are no stages. `lost(s)`, `see(s)` (what the student sees), `coach(s)` (a controller you already have), `setup(s)` (first values that depend on each other) and `limit` are optional.
 
 ## The language
 

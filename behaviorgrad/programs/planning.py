@@ -8,6 +8,7 @@ def reserve(change: bg.Many(bg.Count(-5, 5), 4)):
     for c in change:
         stock = stock + c
         if stock < low: low = stock
+        bg.step(stock=stock, low=low)
     return -low
 
 

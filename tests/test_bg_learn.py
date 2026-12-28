@@ -55,6 +55,19 @@ def test_the_grid_agrees_with_an_exact_solution():
         assert g.steps(s) == pytest.approx(far, abs=.01)
 
 
+def test_a_student_learns_from_a_coach():
+    """Discrete and continuous. The coach is asked about every option, then plays on from there."""
+    class Coached(MakeTool):
+        def coach(s):
+            if s.ore < 2: return "mine"
+            return "build" if s.handle >= 1 else "carve" if s.plank >= 2 else "cut" if s.log >= 1 else "chop"
+    class Driven(RunUp):
+        def coach(s): return -1. if s.stage == "back_away" else 1.
+    for program in (Coached, Driven):
+        taught = bg.teach(program, teacher=bg.Coach(program), budget=400_000)
+        assert taught.wins == 1 and taught.teacher == "the author's coach"
+
+
 def test_a_grid_refuses_dice():
     class Windy(bg.Game):
         x = bg.Real(-1, 1, start=0.)

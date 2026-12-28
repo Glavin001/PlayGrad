@@ -12,11 +12,12 @@ from behaviorgrad.programs.addition import Adder
 from behaviorgrad.programs.delivery import Deliver
 from behaviorgrad.programs.jump import Cross
 from behaviorgrad.programs.planning import reserve, route
+from behaviorgrad.programs.recipes import Book
 from behaviorgrad.programs.run_up import JustGo, RunUp
 from behaviorgrad.programs.scheduling import batch_time
 from behaviorgrad.programs.workshop import MakeTool
 
-GAMES = MakeTool, Deliver, Adder, RunUp, Cross
+GAMES = MakeTool, Deliver, Adder, RunUp, Cross, Book
 PART = dict(saw=24, forge=18, assembly=6)
 RIGHT = dict(gate="both", machine="sawmill")
 
@@ -247,3 +248,16 @@ def test_a_slope_through_a_batch_is_the_slope_of_the_rules():
     h = 1e-4
     near = [t.ahead(t.step(s, t.move("push", force=.2 + d))) for d in (-h, h)]
     assert float(slope) == pytest.approx((near[1] - near[0]) / 2 / h, rel=1e-3)
+
+
+def test_first_values_can_depend_on_each_other():
+    """Every recipe book starts with enough raw material, and without the spare piece one less is not enough."""
+    t, rng, short = bg.task(Book), random.Random(0), 0
+    for _ in range(40):
+        s = t.start(rng, length=rng.randint(2, 3))
+        assert bg.solve(t, [s]).steps(s) < math.inf
+        if not s.spare:
+            less = s.copy()
+            less.have[0] -= 1
+            short += bg.solve(t, [less]).steps(less) == math.inf
+    assert short > 5

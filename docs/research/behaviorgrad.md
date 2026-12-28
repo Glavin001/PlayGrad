@@ -1,0 +1,62 @@
+# Does the language teach, and does it leave the method open?
+
+The questions, arms and rules below were written and committed before the runs. The results follow after each part.
+
+A signal is good if it passes three tests:
+
+1. **It is learnable.** A student that gets it does better at equal cost, on problems it has never seen.
+2. **It is not prescriptive.** It accepts every correct method, also those the author did not think of.
+3. **It teaches the relationships.** The student respects them on inputs it has never seen, and can use them in another order than it was taught.
+
+## Part 1. Do derived signals teach something general?
+
+**Task.** [Recipe books](../../behaviorgrad/programs/recipes.py). Every game has a new book of things made from one another, with just enough raw material. Making too much of anything can lose the game long before the end. Training uses books of 2 to 4 things.
+
+**Test.** 200 unseen books of 2 to 4 things, and 200 books of 5 or 6 things. Training never uses the fifth of all books that the test draws from. The test keeps only books in which a game can be lost. A game counts as won within 1.2 times the fewest possible moves, rounded up. The student always plays its favourite move. The main measure is the mean of both panels.
+
+**Student.** One small recurrent network for all arms. It reads the book from the last thing to the first and back with the same weights for every thing.
+
+| Arm | Learns from |
+|---|---|
+| win | PPO, rewarded for the win |
+| progress | PPO, plus a hand-written potential: the furthest thing in stock |
+| derived reward | PPO, plus `1 - steps to win / most steps` from solving each book |
+| copy | One perfect game per book |
+| copy, solving free | The same, but only the moves of the perfect games are paid for |
+| any win in time | States the student gets into, every move that still wins in time. The least prescriptive signal: it only rejects moves that make the test fail |
+| best only | The same states, all best moves |
+| all | The same states: best moves, cost of every mistake, what is allowed, steps to win |
+| all but one | Each of the four left out in turn |
+
+**Cost.** One simulated move is one unit, and the moves needed to solve a book count. Copying and judging stop after the round in which they pass 10,000, in practice at about 15,000. The PPO arms get 300,000, about twenty times more, and their score along the way is recorded, so both equal cost and long training can be compared.
+
+**Tuning.** On seeds 100 to 103 (PPO: 100 and 101) at the full budget. Copying and judging tried learning rates .003 and .01, PPO .0003, .001 and .003. Every arm uses its own best rate.
+
+**Runs.** Seeds 0 to 47 for copying and judging. The plan said five, but tuning runs of one arm differ by up to 35 points between seeds. Seeds 0 to 4 for PPO.
+
+**Decision rule.** A signal stays in the default only if leaving it out costs at least 5 points, with a paired 95% interval above zero. If several fail, the one that costs least is removed first and the rest are tested again without it. This repeats until every signal left passes, or only one is left.
+
+## Part 2. Does an open signal teach a better method than the author's steps?
+
+**Task.** [How much stock is needed at the start](../../behaviorgrad/programs/planning.py) so that a row of changes from -5 to 5 never runs out. The author wrote a loop from left to right. The problem can also be solved in parallel, because stretches can be joined in any grouping. The language finds this out itself: `bg.meaning` says that `stock` and `low` are facts about a stretch and that they are enough.
+
+**Student that joins.** A small network that turns two pieces into one. What it remembers about a piece is up to it. Trained on rows of 2 to 8. Tested on 1,000 new rows of 8, 32 and 128, reading one by one, and in parallel (all neighbours at once, 7 rounds for 128).
+
+| Arm | Reads in training | Is told |
+|---|---|---|
+| in order, answers | Left to right | The answer |
+| in order, author's steps | Left to right | The answer, and stock and low after every change, as the author's loop has them |
+| any order, answers | Random groupings | The answer |
+| any order, slopes | Random groupings | The answer, and its slope along every change |
+| any order, facts | Random groupings | The answer, and stock and low of every stretch it happens to form |
+| any order, both | Random groupings | All of these |
+
+The main measure is the share of rows of 128 answered exactly, each arm in its better way of reading.
+
+**Student that attends.** An ordinary attention network that sees all 16 changes at once. It is told the answer only, the slopes too, the facts too (stock and low after every change, known by the last layer), or the facts on the author's schedule (each layer has to hold the state of the loop as it stands at that moment, a quarter of the row further). The last two teach the same facts. Only the schedule is prescribed. The main measure is the share of 4,000 new rows answered exactly.
+
+**Tuning.** Learning rates .001, .003 and .01 on seeds 100 and 101. Every arm uses its own best rate.
+
+**Runs.** Seeds 0 to 9, all arms with the same number of updates and rows.
+
+**What would count.** "Open signals are better than the author's steps" only if any order, facts beats in order, author's steps with a paired 95% interval above zero. "Slopes help" and "facts help" only if they beat answers with the same reading in the same way. "Prescribing the schedule hurts" only if facts beat facts on the author's schedule in the same way.

@@ -24,7 +24,7 @@ from typing import NamedTuple
 from .number import Num, Pick, Refused, Tape, closest, every, lack, library, nearest, plain
 
 WIN, LOSE = "WIN", "LOSE"
-PLAIN = "start", "coach", "see", "goal", "lost", "game", "limit"
+PLAIN = "start", "setup", "coach", "see", "goal", "lost", "game", "limit"
 
 
 # What values can be
@@ -137,7 +137,7 @@ class Thing(Kind):
 # What an author writes
 
 class Game:
-    """State fields and actions. May define goal(s), lost(s), see(s), coach(s) and limit."""
+    """State fields and actions. May define goal(s), lost(s), see(s), coach(s), limit, and setup(s) for first values that depend on each other."""
 
 
 class Machine:
@@ -218,7 +218,7 @@ class Task:
         self.fields = {k: v for k, v in parts.items() if isinstance(v, Kind)}
         self.actions = {k: v for k, v in _members(game).items() if getattr(v, "is_action", False)}
         special = {k: getattr(program, k, None) or getattr(game, k, None) for k in PLAIN}
-        self.see, self.coach, self.limit = special["see"], special["coach"], special["limit"]
+        self.see, self.coach, self.limit, self.setup = (special[k] for k in ("see", "coach", "limit", "setup"))
         if machine:
             self.rules = {k: v for k, v in _members(machine).items() if inspect.isfunction(v) and k not in PLAIN and k[0] != "_"}
         elif special["goal"]:
@@ -260,7 +260,9 @@ class Task:
         if given:
             raise ValueError(f"{self.name} has no {', '.join(given)}")
         s._stage = self.stages[0]
-        return s
+        if self.setup:
+            self.setup(s)
+        return self._settle(s)
 
     def starts(self, most=20000):
         """Every possible first state, or None."""
