@@ -690,8 +690,8 @@ calling seven of them impossible or almost certainly impossible. Its plots are v
   The loader had this fault from the first public commit (2024-11-06), so no public version has ever played the ten levels as designed. Until March 2025 the right values were at least in the files.
   PlayGrad copies the current files faithfully. The argument that `h8`, `h11` and `h16` cannot be won **as currently shipped** still holds.
   My density explanation was beside the point: the density is the same in both versions.
-- **The other three can be won.** Their files differ from the paper's only in the left wall, 5 cm further out then. "Almost certainly impossible" was wrong for
-  `l/hard_beam_balance` and `l/hard_cartpole_wheels`. The search was too weak for them.
+- **The other three are reported as solved in the paper.** Their files differ from the paper's only in the left wall, 5 cm further out then. I first concluded from this that they can be won
+  and that my search was too weak. That is withdrawn for `l/hard_beam_balance` and `l/hard_cartpole_wheels`: see "Two levels are balancing tasks" below.
 - **`l/h4_cartpole`, one of the four trained games, is also affected:** designed with gravity 2.2, played at 9.81 here and in every public Kinetix version. All comparisons in this journal used 9.81 for both methods, so they
   stand among themselves. They should not be set against the paper's Cartpole curve. The other affected levels are `h5`, `h7`, `h14` and `h17`.
 - **The paper's PPO as a reference for the other three trained games** (same gravity): HalfCheetah-Hard first at 90% after 47M, Hopper-Hard at best 27% and
@@ -735,6 +735,10 @@ Many levels start with bodies that slightly overlap. The two games push them apa
 - The other five: `s/h9_explode_then_thrust_over` 0.35 units and 1.5 rad apart, `l/car_swing_around` 0.07 and 0.40 rad, `l/h0_angrybirds` 0.06, `l/chain_lander` 0.06, `s/h0_weak_thrust` 0.035.
 
 `s/h9` starts with bodies deep inside each other on purpose ("explode"), so the games really differ there. PlayGrad was measured with its CPU stand-in, not with NablaEngine.
+
+**Joint stops cost slightly different amounts of energy.** `l/h15_swing_up`, the same controller in both games: angles and energy agree within 0.6% over the first swing. Then the loose elbow hits
+its 45-degree stop hard, and the original loses about 0.2 more of 6.4. It then creeps over the top instead of sweeping over it, so it needs 133 decisions instead of 107. A single push followed by
+free swinging agrees within 1.6% of the energy after 145 decisions. This is a difference in contact-like events, not a wrong mass, motor or gravity.
 
 ### Two levels are balancing tasks, not levels to win
 
@@ -790,7 +794,7 @@ first moves away from the goal ("away", in units of an arena 5 wide). Numbers: [
   No expectation for `l/h6_lorry`.
 - Cost: at most 0.97 USD for round one, about 0.6 expected, plus at most 0.10 to compile four engines on CPU. Every container stops within ten minutes.
 
-### Round one, seed 1: Walker won, the four others never
+### Round one: Walker won, the four others never
 
 Original Kinetix, 20M decisions. Each run has 244 saved policies, Walker 237 because its training was cut at 19.3M by the time limit.
 
@@ -806,6 +810,12 @@ Original Kinetix, 20M decisions. Each run has 244 saved policies, Walker 237 bec
 - **The reward does not make the detour a bad deal, it only hides it.** It pays 0.1 per unit of distance and 1 for the goal, so the detour of Car-Ramp costs 0.04 and winning earns more than 1. No saved policy wins
   in any test attempt, noisy ones included, so the learner probably never saw the goal reward. Its window is 8 decisions; the hand-written run-up and jump take 73 to 75.
   Hypothesis, not tested: this is a failure to find the win, not to learn it.
+- **Walker easy, all seeds:** sustained wins at 1.9M, 1.3M and 1.0M decisions, median 1.3M, at the first winning save each time. Every one of the last 20 saves wins, and the goal is reached in
+  70 to 75 decisions. The paper's PPO reaches at most 12% in 100M. With `l/mjc_walker` and `l/mjc_hopper`, that makes three walking and hopping levels that its PPO fails and NablaPO wins with nine of nine seeds.
+- **`l/h6_lorry` is almost a lottery as authored.** The goal is a strip in the deadly floor and stands out by 0.00037 units. Touching both in the same physics step is a loss, and a ball that falls
+  from the lorry moves about 0.035 per step. So it wins only when a step happens to end inside that sliver: from 1.5% of tried heights in PlayGrad and 1.4% in the original. Four of 164 ball drops from
+  the lorry won. No hand-written controller was found (0 of 17), and no way to lower the ball slowly. This is in Kinetix's own file, not our port. It fits the paper's 0% and ours,
+  and says nothing about either learner, so the level should not count in comparisons. No other fixed goal is this flush: the next is `l/hard_lunar_lander`, 0.025 above its floor. The level is not edited.
 - Round two is not run. Three of its four levels have detours as large or larger, so it would mostly spend money on the same answer.
 
 ## Spend ledger
@@ -821,8 +831,9 @@ Original Kinetix, 20M decisions. Each run has 244 saved policies, Walker 237 bec
 | 2026-12-28 | PPO comparison, 12 PPO runs, two speed runs, scoring | about 2.3 |
 | 2026-12-28 | Walker and Hopper, 12 PPO runs and one repeat, two speed runs, scoring | about 2.0 |
 | 2026-12-28 | Action-noise test, five scoring containers | about 0.6 |
+| 2026-12-28 | The levels where PPO does worst: seven training runs and four engines compiled | about 1.4 |
 | 2026-12-28 | Level check: searches, panel in two simulators, compilation | about 3.4 |
-| | **Total since the authorization, from the metered change in the workspace** | **about 18.4 of 20** |
+| | **Total since the authorization, from the metered change in the workspace** | **about 19.6 of 20** |
 
 The owner authorized 20 USD of further Modal spend on 2026-12-28, counted from the image build row.
 Ten containers launched before the ten-minute limit was known ran up to 20 minutes. Every later one stayed under ten.

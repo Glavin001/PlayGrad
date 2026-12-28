@@ -9,6 +9,8 @@ DOCS = Path(__file__).parents[1] / "docs"
 # Medians over three seeds, from "PPO comparison" in stability-journal.md: training decisions until reliable wins in original Kinetix
 BOTH = {"l/h4_cartpole": ("won, 6.3M", "won, 2.6M"), "l/mjc_half_cheetah": ("won, 5.2M", "won, 0.6M"),
         "l/mjc_walker": ("won, 11.5M", "won, 3.0M"), "l/mjc_hopper": ("not won in 20M", "won, 3.0M")}
+# From "NablaEngine + NablaPO on the levels where PPO does worst" in stability-journal.md
+WORST = {"l/mjc_walker_easy": "won, 1.3M", **{n: "never won in 20M (one seed)" for n in ("l/h15_swing_up", "l/car_swing_around", "l/h2_car_ramp", "l/h6_lorry")}}
 EARLIER = "s/h4_thrust_aim", "s/h2_one_wheel_car", "m/arm_left"
 
 
@@ -23,14 +25,17 @@ def main():
     step, paper = paper["interactions_per_point"] / 1e6, paper["levels"]
     names = sorted(levels, key=lambda n: ("sml".index(n[0]), n))
     can = [n for n in names if levels[n]["original"]]
-    assert set(BOTH) | set(EARLIER) <= set(can) and set(paper) == set(levels)
-    rows = ["| Level | Name in the paper | Paper's PPO: best solve rate, first at 90% or more | Won here in original Kinetix | Our PPO in original Kinetix | NablaEngine + NablaPO |",
-            "|---|---|---|---|---|---|"]
+    solved = {f"{p.stem[0]}/{p.stem[2:]}": "BALANCE = True" in p.read_text() for p in (DOCS.parent / "solutions").glob("[sml]_*.py")}
+    hand = [n for n in names if solved.get(n) is False]
+    assert set(BOTH) | set(EARLIER) | set(WORST) <= set(can) and set(paper) == set(levels)
+    rows = ["| Level | Name in the paper | Paper's PPO: best solve rate, first at 90% or more | Won here in original Kinetix | Hand-written controller | Our PPO in original Kinetix | NablaEngine + NablaPO |",
+            "|---|---|---|---|---|---|---|"]
     for n in names:
         rate = [x or 0 for x in paper[n]["solve_rate"]]
         first = next((f", {i * step:.0f}M" for i, x in enumerate(rate) if x >= .9), "")
-        a, b = BOTH.get(n, ("not run", "only small tests before the fix" if n in EARLIER else "not run"))
-        rows.append(f"| `{n}`{' (g)' if n in PAPER_GRAVITY else ''} | {paper[n]['paper_name']} | {max(rate):.0%}{first} | {'yes' if n in can else 'not found'} | {a} | {b} |")
+        a, b = BOTH.get(n, ("not run", WORST.get(n, "only small tests before the fix" if n in EARLIER else "not run")))
+        c = {None: "not yet", True: "balances only", False: "yes"}[solved.get(n)] if n != "l/h6_lorry" else "none found: a win is about 1.5% luck"
+        rows.append(f"| `{n}`{' (g)' if n in PAPER_GRAVITY else ''} | {paper[n]['paper_name']} | {max(rate):.0%}{first} | {'yes' if n in can else 'not found'} | {c} | {a} | {b} |")
     never = [n for n in names if not any(paper[n]["solve_rate"][1:])]
     (DOCS / "level-status.md").write_text(f"""# Every level: can it be won, and which results exist
 
@@ -40,11 +45,13 @@ Made by `scripts/level_status.py`.
   (`scripts/paper_curves.py`, `docs/paper-ppo.json`) and are means over the seeds, every {step:.1f}M decisions. Their set-up differs from ours: transformer network,
   a list of objects as observation, discrete buttons. It is a published reference, not a matched comparison.
 - **Won here:** a stored list of commands reaches the goal in original Kinetix at the version this study uses. "Not found" means that a search did not find one. It does not mean impossible.
-- **Ours:** decisions until the policy wins reliably in original Kinetix, median of three seeds.
+- **Hand-written controller:** `solutions/` has one that reacts to the state and wins the start and most of 16 varied games, in both simulators. "Balances only": the goal is, or may be,
+  out of reach, and the controller lasts to the end without losing. "Not yet" says nothing about the level.
+- **Ours:** decisions until the policy wins reliably in original Kinetix, median of three seeds unless noted.
 - **(g):** this level was designed with weaker gravity: {', '.join(f'`{n}` {g}' for n, g in PAPER_GRAVITY.items())}. A bug in Kinetix's loader makes every
   level run at 9.81. The paper's result almost certainly belongs to the designed gravity, so it cannot be compared with ours.
 
-{len(can)} of {len(levels)} levels were won here. {len(BOTH)} have both of our training results. The paper's PPO never won {len(never)}: {', '.join(f'`{n}`' for n in never)}.
+{len(can)} of {len(levels)} levels were won here. {len(hand)} have a hand-written controller that wins. {len(BOTH)} have both of our training results. The paper's PPO never won {len(never)}: {', '.join(f'`{n}`' for n in never)}.
 
 {chr(10).join(rows)}
 
