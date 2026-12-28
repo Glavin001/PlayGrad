@@ -26,7 +26,7 @@ def _dice(b, rows, options):
 class Tries(Teacher):
     """plans: how many are tried for every option, in each of `rounds` rounds. Each round draws around the best plans of the one before.
     pieces: a plan holds its controls still for a while, which makes long moves in one direction likely."""
-    kind = "estimated"
+    kind, complete = "estimated", False
 
     def __init__(self, program, plans=128, rounds=4, pieces=8, settings=None, seed=0):
         super().__init__(program)

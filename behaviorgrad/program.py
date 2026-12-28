@@ -284,6 +284,14 @@ class Task:
             kinds[k].check(plain(v))
         return Move(name, tuple(args.items()))
 
+    def said(self, answer):
+        """What a coach may answer: "chop", ("place", dict(at=2)), a Move, or for continuous controls their values. As a Move, or as pairs of control and value."""
+        if self.controls:
+            if isinstance(answer, Move):
+                return answer.args
+            return list(answer.items() if isinstance(answer, dict) else zip(self.controls, answer if isinstance(answer, (list, tuple)) else [answer]))
+        return self.move(answer[0], **answer[1]) if type(answer) is tuple else self.move(answer)
+
     def settings(self, n=5):
         """The moves, or for continuous controls a grid of moves with n values per control."""
         if not self.controls:

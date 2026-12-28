@@ -60,3 +60,24 @@ The main measure is the share of rows of 128 answered exactly, each arm in its b
 **Runs.** Seeds 0 to 9, all arms with the same number of updates and rows.
 
 **What would count.** "Open signals are better than the author's steps" only if any order, facts beats in order, author's steps with a paired 95% interval above zero. "Slopes help" and "facts help" only if they beat answers with the same reading in the same way. "Prescribing the schedule hurts" only if facts beat facts on the author's schedule in the same way.
+
+## Part 3. How firmly should a student be held to the known method?
+
+**Question.** The author knows one way that works. It may be poor, and there may be better ones that nobody has listed. Is it better to teach that method, to use it as a hint and let go, or to show only what counts as right?
+
+| Guide | What the student is told |
+|---|---|
+| method | At every moment the author's move is the only right one |
+| relax | Every option is judged by the best way known so far. That starts with the author's way. The student's own way joins as soon as it wins |
+| true | Only the result. It learns from its own wins and nothing else |
+
+**Worlds.** None of the guides sees an exact solution.
+
+- *sort five, sort six*: [write an algorithm](../../behaviorgrad/programs/sorting.py). Each move adds one compare-and-swap step. The goal says only that every input ends up sorted. The author knows bubble sort: 10 and 15 steps. The fewest possible are 9 and 12.
+- *gate*: [a sledge in two dimensions](../../behaviorgrad/programs/gate.py) that has to back away, line up with a gate and break through. The author's way always works and needs 44 to 48 moves. Random play won 0 of 300 games.
+
+**Budget.** The same number of simulated moves in each world for all guides, judging included: 300,000, 1,000,000 and 60 million. A run may stop earlier when its wins no longer get shorter.
+
+**Runs.** Seeds 10 to 19. Seeds 0, 1, 100 and 101 were used while building. Sorting is judged on its one start, the gate on 200 new starts.
+
+**What would count.** "Letting go beats the method" in a world only if relax needs fewer steps than method, with a paired 95% interval that excludes zero. "The hint is needed" only if relax wins more games than true, by at least 5 points and with an interval above zero.

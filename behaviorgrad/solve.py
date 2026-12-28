@@ -29,6 +29,7 @@ def _steps(worth): return math.inf if worth <= 1e-12 else max(0., math.log(worth
 
 class Teacher:
     kind = "exact"
+    complete = True  # looks at every way to win, not only at some known ones
 
     def __init__(self, program):
         self.task, self.cost = task(program), 0  # cost: simulated moves
@@ -209,38 +210,38 @@ class Search(Teacher):
 
 
 class Coach(Teacher):
-    """What each option leads to if the author's controller plays on from there."""
-    kind = "estimated"
+    """What each option leads to if a known way of playing goes on from there: the author's coach, and any other function from a state to a move.
+    With several ways each option is judged by the one that wins soonest, so no single one is the model to copy."""
+    kind, complete = "estimated", False
 
-    def __init__(self, program, most=1000):
+    def __init__(self, program, *ways, most=1000):
         super().__init__(program)
-        if not self.task.coach:
+        self.ways = [w for w in (self.task.coach, *ways) if w]
+        if not self.ways:
             raise TooLarge(f"{self.task.name} has no coach")
         self.most = self.task.limit or most
 
-    def move(self, state):
-        said = self.task.coach(state)
-        if self.task.controls:
-            name, = self.task.actions
-            args = said if isinstance(said, dict) else dict(zip(self.task.controls, said if isinstance(said, (list, tuple)) else [said]))
-            return self.task.move(name, **args)
-        return self.task.move(said) if isinstance(said, (str, tuple)) else self.task.move(*said)
+    def move(self, state, way=None):
+        said = self.task.said((way or self.ways[0])(state))
+        return self.task.move(*self.task.actions, **dict(said)) if self.task.controls else said
 
-    def steps(self, state):
-        line = []
+    def steps(self, state): return min(self._along(i, state) for i in range(len(self.ways)))
+
+    def _along(self, i, state):
+        line, asked = [], self.asked.setdefault(i, {})
         while state.stage not in (WIN, LOSE) and len(line) < self.most:
-            if state.key() in self.asked:
+            if state.key() in asked:
                 break
-            _, ways = self.task.outcomes(state, self.move(state))
+            _, ways = self.task.outcomes(state, self.move(state, self.ways[i]))
             if len(ways) > 1:
                 raise TooLarge(f"{self.task.name} uses bg.chance, so one game with the coach does not tell its value")
             line.append((state.key(), ways[0][1]))
             state = ways[0][2]
             self.cost += 1
-        far = 0 if state.stage == WIN else self.asked.get(state.key(), math.inf)
+        far = 0 if state.stage == WIN else asked.get(state.key(), math.inf)
         for k, cost in reversed(line):
             far += cost
-            self.asked[k] = far
+            asked[k] = far
         return far
 
 

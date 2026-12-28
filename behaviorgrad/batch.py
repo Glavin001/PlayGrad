@@ -61,6 +61,24 @@ class Batch:
             states.append(s)
         return states
 
+    def player(self, way):
+        """A coach, or any function from a state to a move, for a whole batch. Gives numbers of moves, or controls."""
+        t = self.task
+
+        def number(said):
+            if t.controls:
+                return jnp.stack([jnp.clip(jnp.float32(plain(v)), t.controls[k].low, t.controls[k].high) for k, v in t.said(said)])
+            return jnp.int32(t.moves.index(t.said(said)))
+        none = jnp.zeros(len(t.controls)) if t.controls else jnp.int32(0)
+
+        def one(row):
+            out = none
+            for i, stage in enumerate(t.stages):
+                paths = every(lambda: way(self._wrap(row, stage)))
+                out = jnp.where(row["stage"] == i, _choose(paths, lambda p: number(p.result)), out)
+            return out
+        return jax.vmap(one)
+
     # One row
 
     def _wrap(self, row, stage=None):

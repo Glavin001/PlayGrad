@@ -82,6 +82,33 @@ class Taught(NamedTuple):
         return f"wins {self.wins:.0%} of games, taught by {self.teacher}. Cost: " + ", ".join(f"{v:,} {k}" for k, v in self.cost.items())
 
 
+def _onwards(b, options, limit):
+    """after(play, s, key): steps to win after every option, if `play` makes all moves from there. play: a batch of states -> moves"""
+    def after(play, s, key):
+        m, n = len(options), len(s["stage"])
+        s, paid = b.step_and_cost({k: jnp.repeat(v, m, 0) for k, v in s.items()}, jnp.tile(options, (n,) + (1,) * (options.ndim - 1)), jax.random.split(key, n * m))
+
+        def move(c, _):
+            s, paid = c
+            new, more = b.step_and_cost(s, play(s), jax.random.split(key, n * m))
+            return (new, paid + more), None
+        (s, paid), _ = jax.lax.scan(move, (s, paid), None, limit)
+        return jnp.where(s["stage"] == b.win, paid, jnp.inf).reshape(n, m)
+    return after
+
+
+def _in_batches(teacher, b, options, limit, rows):
+    """The known ways of a coach as compiled code. None if they branch too often for that. Then plain Python plays them."""
+    try:
+        plays = [b.player(w) for w in teacher.ways]
+        for p in plays:
+            jax.eval_shape(p, rows)
+    except (RuntimeError, TypeError):
+        return None
+    after = _onwards(b, options, limit)
+    return jax.jit(lambda s: jnp.min(jnp.stack([after(p, s, jax.random.key(0)) for p in plays]), 0))
+
+
 def _labels(teacher, b, rows, moves):
     """Steps to win after every option, for a batch of states."""
     if isinstance(teacher, (Grid, Tries)):
@@ -122,12 +149,29 @@ def _pick_teacher(t, cells):
         return None  # solve what the student meets, start by start
 
 
-def teach(program, budget=None, seed=0, student=None, teacher=None, losses=("best", "regret"), games=64, updates=20, rows=256, rate=3e-3, cells=20_000, until=1., verbose=False):
-    """Teach until the student wins `until` of its games twice in a row, or until `budget` moves have been simulated. Solving counts too."""
+GUIDES = "relax", "true", "method"
+
+
+def teach(program, budget=None, seed=0, student=None, teacher=None, ways=(), guide="relax", losses=("best", "regret"), games=64, updates=20, rows=256, rate=3e-3, cells=20_000, until=1., verbose=False):
+    """Teach until the student wins `until` of its games twice in a row, or until `budget` moves have been simulated. Solving counts too.
+    Where nobody knows the best way, go on while its wins still get shorter. Returns the best student that was seen on the way.
+
+    guide says how much of the known method the student is held to:
+        "relax"   every option is judged by the best way known so far: a solver, the author's coach, other `ways`, and the student's own. All equally good options count as right.
+        "true"    only the result counts. No known way is shown, the student learns from its own wins alone.
+        "method"  do as the author does: one move is right. For procedures that have to be followed.
+    ways: more known ways to win, as functions from a state to a move."""
+    if guide not in GUIDES:
+        raise ValueError(f"guide is one of {', '.join(GUIDES)}")
     t, b = task(program), batch(program)
-    teacher = teacher or _pick_teacher(t, cells)
+    if guide == "true":
+        teacher = None
+    elif teacher is None:
+        teacher = Coach(t, *ways) if ways or guide == "method" and t.coach else _pick_teacher(t, cells)
     budget = budget or (1_000_000_000 if isinstance(teacher, Tries) else 1_000_000)  # trying out needs many moves, but they are cheap
     if teacher and teacher.kind == "surrogate":
+        if guide == "method":
+            raise ValueError(f"{t.name} has no method to follow. Give it a coach")
         return _through_time(t, b, budget, seed, student, games, rate, until, verbose)
     moves = getattr(teacher, "moves", None) or t.settings()
     options = jnp.array([[float(v) for _, v in m.args] for m in moves]) if t.controls else jnp.arange(len(moves))
@@ -138,6 +182,11 @@ def teach(program, budget=None, seed=0, student=None, teacher=None, losses=("bes
     params = student.init(key, b.see(first))
     opt = optax.chain(optax.clip_by_global_norm(1.), optax.adam(rate))
     held = opt.init(params)
+    dice = _dice(b, first, options)
+    if guide == "true" and dice:
+        raise ValueError(f"{t.name} uses bg.chance, and one lucky win proves nothing. Use another guide")
+    # Some teachers look at every way to win. Where one only knows some, the student's own way joins them
+    own = guide == "true" or guide == "relax" and teacher is not None and not teacher.complete and not dice
 
     @functools.partial(jax.jit, static_argnums=3)
     def run(params, s, key, best):
@@ -145,10 +194,14 @@ def teach(program, budget=None, seed=0, student=None, teacher=None, losses=("bes
             a, c = jax.random.split(key)
             scores = student.apply(params, b.see(s))
             pick = scores.argmax(1) if best else jax.random.categorical(a, scores)
-            new, paid = b.step_and_cost(s, options[pick], jax.random.split(c, games))
+            new, paid = b.step_and_cost(s, options[pick], jax.random.split(c, len(pick)))
             return new, (s, pick, paid)
         end, seen = jax.lax.scan(move, s, jax.random.split(key, limit))
         return end, seen
+
+    onwards = _onwards(b, options, limit)
+    finish = jax.jit(lambda params, s: onwards(lambda s: options[student.apply(params, b.see(s)).argmax(1)], s, key))
+    known = _in_batches(teacher, b, options, limit, first) if isinstance(teacher, Coach) and not dice else None
 
     def loss(params, seen, steps):
         scores = student.apply(params, seen)
@@ -161,76 +214,132 @@ def teach(program, budget=None, seed=0, student=None, teacher=None, losses=("bes
         step, held = opt.update(grad, held)
         return optax.apply_updates(params, step), held, each
 
-    seen_all, steps_all, worth_all = None, None, None
-    surpass = (teacher.kind if teacher else "exact") != "exact" and not _dice(b, first, options)  # one lucky game would prove nothing
-    known, history, good = {}, [], 0  # known: where a state stands in the lessons
+    book, history, good, top, kept, since = _Book(), [], 0, (-1., 0.), params, 0
     while True:
         starts = [t.start(rng) for _ in range(games)]
-        key, k1, k2, k3 = jax.random.split(key, 4)
+        key, k1, k2 = jax.random.split(key, 3)
         s = b.pack(starts)
-        end, _ = run(params, s, k1, True)
-        wins = float((end["stage"] == b.win).mean())
+        end, (_, _, paid) = run(params, s, k1, True)
+        won = np.asarray(end["stage"]) == b.win
+        wins, long = float(won.mean()), float(np.asarray(paid).sum(0)[won].mean()) if won.any() else 0.  # after the win nothing is paid
         history.append((cost["moves simulated"], wins))
         if verbose:
-            print(f"{cost['moves simulated']:>10,} moves  {wins:.0%} won", flush=True)
-        good = good + 1 if wins >= until else 0
-        if good == 2 or cost["moves simulated"] >= budget:
+            print(f"{cost['moves simulated']:>10,} moves  {wins:.0%} won" + f" in {long:.1f} steps" * bool(won.any()), flush=True)
+        good, since = good + 1 if wins >= until else 0, since + 1
+        if wins > top[0] or wins == top[0] and long < .99 * top[1]:
+            top, kept, since = (wins, long), params, 0
+        if cost["moves simulated"] >= budget or (since >= PATIENCE and top[0] >= until if own else good == 2):
             break
-        judge = teacher or _fresh(t, starts)
-        before = 0 if teacher is None else judge.cost
         end, (seen, pick, paid) = run(params, s, k2, False)
         flat = {k: np.asarray(v).reshape(-1, *v.shape[2:]) for k, v in seen.items()}
         live = flat["stage"] < b.win
         cost["moves simulated"] += int(live.sum())
         flat = {k: v[live] for k, v in flat.items()}
-        # what the student really needed from each state to the win, with the option it took
+        # what the student really needed from each state to the win
         needed = np.where(np.asarray(end["stage"]) == b.win, np.cumsum((np.asarray(paid) * (np.asarray(seen["stage"]) < b.win))[::-1], 0)[::-1], np.inf).reshape(-1)[live]
         pick = np.asarray(pick).reshape(-1)[live]
-        # each distinct state once
-        raw = np.concatenate([v.reshape(len(v), -1).astype(np.float64) for v in flat.values()], 1)
-        _, once = np.unique(raw, axis=0, return_index=True)
-        once = [i for i in np.sort(once) if raw[i].tobytes() not in known]
-        if isinstance(teacher, Tries) and len(once) > 64:  # judging a state is the expensive part
-            once = rng.sample(once, 64)
-        known.update((raw[i].tobytes(), None) for i in once)
-        if once:
-            new = {k: v[once] for k, v in flat.items()}
-            steps = _labels(judge, b, new, moves)
-            cost["states judged"] += len(once)
-            cost["moves simulated"] += judge.cost - before
-            if surpass:
-                better = needed[once] < steps[np.arange(len(once)), pick[once]] - .5
-                steps[better, pick[once][better]] = needed[once][better]
-                cost["lessons improved by the student"] += int(better.sum())
-            useful = np.isfinite(steps).any(1)
-            known.update((raw[i].tobytes(), (0 if seen_all is None else len(seen_all)) + n) for n, i in enumerate(np.array(once)[useful]))
-            seen = _whole(b.see, new)[useful]
-            steps = steps[useful]
-            fresh = np.full(len(steps), 10.)
-            if seen_all is None:
-                seen_all, steps_all, worth_all = seen, steps, fresh
+        if guide == "true":  # a game that was not won teaches nothing
+            flat, pick, needed = {k: v[np.isfinite(needed)] for k, v in flat.items()}, pick[np.isfinite(needed)], needed[np.isfinite(needed)]
+            if not len(needed):
+                continue
+        new = book.fresh(flat)
+        if isinstance(teacher, Tries) and len(new) > 64:  # judging a state is the expensive part
+            new = rng.sample(new, 64)
+        if new:
+            some = {k: v[new] for k, v in flat.items()}
+            if guide == "true":
+                steps = np.full((len(new), len(moves)), np.inf, np.float32)
             else:
-                seen_all, steps_all, worth_all = np.concatenate([seen_all, seen]), np.concatenate([steps_all, steps]), np.concatenate([worth_all, fresh])
-        if seen_all is None or not len(seen_all):
+                judge = teacher or _fresh(t, starts)
+                before = 0 if teacher is None else judge.cost
+                steps = _whole(known, some) if known else _labels(judge, b, some, moves)
+                cost["moves simulated"] += int(np.where(np.isfinite(steps), steps, limit).sum()) * len(judge.ways) if known else judge.cost - before
+                if guide == "method":
+                    steps = _only(judge, b, some, moves, steps)
+            cost["states judged"] += len(new)
+            book.add(some, _whole(b.see, some), steps)
+        if own:
+            better = book.lower(book.find(flat), pick, needed)
+        if own and np.isfinite(needed).any():  # its own way counts once it wins
+            again = np.random.default_rng(rng.getrandbits(32)).integers(0, len(book), OWN)  # and what it would need now, after every option
+            far = np.asarray(finish(params, {k: jnp.asarray(v[again]) for k, v in book.rows.items()}))
+            cost["moves simulated"] += int(np.where(np.isfinite(far), far, limit).sum())
+            better += book.lower(np.repeat(again, len(moves)), np.tile(np.arange(len(moves)), OWN), far.reshape(-1))
+            cost["lessons improved by the student"] += better
+        useful = np.flatnonzero(np.isfinite(book.steps).any(1))
+        if not len(useful):
             continue
-        if surpass:  # the teacher only estimates. Where the student won faster, its own game is the new standard
-            for i in np.flatnonzero(np.isfinite(needed)):
-                at = known.get(raw[i].tobytes())
-                if at is not None and needed[i] < steps_all[at, pick[i]] - .5:
-                    steps_all[at, pick[i]] = needed[i]
-                    worth_all[at] = 10.
-                    cost["lessons improved by the student"] += 1
         draw = np.random.default_rng(rng.getrandbits(32))
         for _ in range(updates):  # practise what is still wrong more often
-            p = worth_all + .1 * worth_all.mean() + 1e-6
-            i = draw.choice(len(p), rows, p=p / p.sum())
-            params, held, each = update(params, held, seen_all[i], steps_all[i])
-            worth_all[i] = np.asarray(each)
+            p = book.worth[useful] + .1 * book.worth[useful].mean() + 1e-6
+            i = useful[draw.choice(len(p), rows, p=p / p.sum())]
+            params, held, each = update(params, held, book.seen[i], book.steps[i])
+            book.worth[i] = np.asarray(each)
             cost["updates"] += 1
 
     @jax.jit
     def score(params, s): return student.apply(params, b.see(s))[0]
-    return Taught(wins, lambda state: moves[int(score(params, b.pack([state])).argmax())], params, history, dict(cost), _name(teacher))
+    if not own:
+        top, kept = (wins, long), params
+    return Taught(top[0], lambda state: moves[int(score(kept, b.pack([state])).argmax())], kept, history, dict(cost), "its own wins" if guide == "true" else _name(teacher))
+
+
+OWN, PATIENCE = 64, 20  # states judged by the student's own way in each round, and rounds without a shorter way before it is done
+
+
+class _Book:
+    """Everything that was judged so far, each state once."""
+    def __init__(self):
+        self.at, self.rows, self.seen, self.steps, self.worth = {}, None, None, None, None
+
+    def __len__(self): return len(self.at)
+
+    def _keys(self, flat): return [r.tobytes() for r in np.concatenate([v.reshape(len(v), -1).astype(np.float64) for v in flat.values()], 1)]
+
+    def fresh(self, flat):
+        """Positions of the states that are not in the book yet"""
+        first = {}
+        for i, k in enumerate(self._keys(flat)):
+            if k not in self.at:
+                first.setdefault(k, i)
+        return list(first.values())
+
+    def find(self, flat): return np.array([self.at.get(k, -1) for k in self._keys(flat)])
+
+    def add(self, rows, seen, steps):
+        n = len(self.at)
+        self.at.update((k, n + i) for i, k in enumerate(self._keys(rows)))
+        worth, steps = np.full(len(steps), 10.), np.array(steps, np.float32)
+        if self.rows is None:
+            self.rows, self.seen, self.steps, self.worth = rows, seen, steps, worth
+        else:
+            self.rows = {k: np.concatenate([v, rows[k]]) for k, v in self.rows.items()}
+            self.seen, self.steps, self.worth = (np.concatenate(v) for v in ((self.seen, seen), (self.steps, steps), (self.worth, worth)))
+
+    def lower(self, at, option, steps):
+        """Where the student won faster than any known way, its game is the new standard."""
+        ok = (at >= 0) & np.isfinite(steps)
+        at, option, steps = at[ok], option[ok], steps[ok]
+        before = self.steps[at, option]
+        np.minimum.at(self.steps, (at, option), steps.astype(np.float32))
+        better = np.unique(np.stack([at, option], 1)[steps < before - .5], axis=0)
+        self.worth[better[:, 0]] = 10.
+        return len(better)
+
+
+def _closest(moves, move):
+    if move in moves:
+        return moves.index(move)
+    return min(range(len(moves)), key=lambda i: sum((float(a) - float(b)) ** 2 for (_, a), (_, b) in zip(moves[i].args, move.args)))
+
+
+def _only(judge, b, rows, moves, steps):
+    """The author's move as the only right one. Without an author, the first of the best."""
+    out = np.full_like(steps, np.inf)
+    for i, s in enumerate(b.unpack(rows)):
+        if np.isfinite(steps[i]).any():
+            out[i, _closest(moves, judge.move(s)) if isinstance(judge, Coach) else int(steps[i].argmin())] = 1
+    return out
 
 
 def _name(teacher):
