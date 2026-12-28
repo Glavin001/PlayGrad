@@ -27,8 +27,8 @@ def pick(mask, a, b):
 class Original:
     """Jax2D. One compilation serves every level of a size."""
 
-    def __init__(self):
-        self.envs = {}
+    def __init__(self, normal_density=False):
+        self.envs, self.normal_density = {}, normal_density
 
     def level(self, name):
         from kinetix.environment.env import make_kinetix_env
@@ -36,6 +36,10 @@ class Original:
         from kinetix.util.saving import load_from_json_file
         state, fixed, params = load_from_json_file(name)
         assert params.max_timesteps == LIMIT
+        if self.normal_density:  # not the authored level. Shows what the saved density does
+            def normal(body, density):
+                return body.replace(inverse_mass=body.inverse_mass * density, inverse_inertia=body.inverse_inertia * density)
+            state = state.replace(polygon=normal(state.polygon, state.polygon_densities), circle=normal(state.circle, state.circle_densities))
         if name[0] not in self.envs:
             self.envs[name[0]] = make_kinetix_env(ActionType.CONTINUOUS, ObservationType.SYMBOLIC_FLAT, None, params, fixed, auto_reset=False)
         used = np.zeros(6, bool)  # four motor and two thruster bindings
@@ -158,12 +162,13 @@ def main():
     p.add_argument("--tries", type=int, default=6)
     p.add_argument("--seconds", type=float, default=1e9, help="start no new try or level after this much time")
     p.add_argument("--no-panel", action="store_true")
+    p.add_argument("--normal-density", action="store_true", help="diagnosis only: edit the level so that every body has density 1")
     a = p.parse_args()
     from scripts.kinetix_matrix_policy import schedules
-    begin, made, sim, n = time.monotonic(), {}, Original() if a.simulator == "kinetix" else Nabla(), a.particles
+    begin, made, sim, n = time.monotonic(), {}, Original(a.normal_density) if a.simulator == "kinetix" else Nabla(), a.particles
     a.out.mkdir(parents=True, exist_ok=True)
     for name in a.levels:
-        t, row = time.monotonic(), dict(level=name, simulator=a.simulator, won=False, tries=0, closest=float("inf"))
+        t, row = time.monotonic(), dict(level=name, simulator=a.simulator, edited=a.normal_density, won=False, tries=0, closest=float("inf"))
         if t - begin > a.seconds:
             break
         path = a.out / name.replace("/", "-")

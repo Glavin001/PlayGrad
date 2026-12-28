@@ -55,12 +55,8 @@ def worker(commit, scene, jobs, updates, deadline):
         volume.commit()
         return
     if jobs[0][0] == "levels":  # ["levels", "kinetix" or "nabla", OUTPUT DIR, ARGUMENT, ...]: no training
-        simulator, out, *rest = jobs[0][1:]
-        python, path = ("kinetix", "/work:/work/upstream/Kinetix") if simulator == "kinetix" else ("playgrad", "/work")
-        names = [x for x in rest if "/" in x]
-        flags = [x for x in rest if x not in names]
-
-        def check(names):
+        def check(names, simulator, out, flags):
+            python, path = ("kinetix", "/work:/work/upstream/Kinetix") if simulator == "kinetix" else ("playgrad", "/work")
             left = deadline - 90 - (time.monotonic() - start)
             if left < 60:
                 return print("not started", *names, flush=True)
@@ -69,13 +65,16 @@ def worker(commit, scene, jobs, updates, deadline):
                 print(r.stdout[-20000:], r.stderr[-1500:] if r.returncode else "", flush=True)
             except subprocess.TimeoutExpired as e:  # finished levels are saved
                 print("deadline", *names, (e.stdout or b"")[-6000:], flush=True)
-        if simulator == "nabla":  # the engine holds one model per process
-            from concurrent.futures import ThreadPoolExecutor
-            env["XLA_PYTHON_CLIENT_PREALLOCATE"] = "false"
-            with ThreadPoolExecutor(3) as pool:
-                list(pool.map(lambda x: check([x]), names))
-        else:
-            check(names)
+        for _, simulator, out, *rest in jobs:
+            names = [x for x in rest if "/" in x]
+            flags = [x for x in rest if x not in names]
+            if simulator == "nabla":  # the engine holds one model per process
+                from concurrent.futures import ThreadPoolExecutor
+                env["XLA_PYTHON_CLIENT_PREALLOCATE"] = "false"
+                with ThreadPoolExecutor(3) as pool:
+                    list(pool.map(lambda x: check([x], simulator, out, flags), names))
+            else:
+                check(names, simulator, out, flags)
         volume.commit()
         return
     if jobs[0][0] == "noise":  # ["noise", "kinetix" or "nabla", OUTPUT, METHOD/SEED=RUN:UPDATE, ...]: evaluation only
