@@ -790,6 +790,24 @@ first moves away from the goal ("away", in units of an arena 5 wide). Numbers: [
   No expectation for `l/h6_lorry`.
 - Cost: at most 0.97 USD for round one, about 0.6 expected, plus at most 0.10 to compile four engines on CPU. Every container stops within ten minutes.
 
+### Round one, seed 1: Walker won, the four others never
+
+Original Kinetix, 20M decisions. Each run has 244 saved policies, Walker 237 because its training was cut at 19.3M by the time limit.
+
+| Level | Paper's PPO, best | Saved policies that win | Sustained win at |
+|---|---|---|---|
+| `l/mjc_walker_easy` | 12% | 211 of 237, all of the last 20 | 1.9M decisions |
+| `l/h15_swing_up` | 18% | 0 of 244 | never |
+| `l/car_swing_around` | 2% | 0 of 244 | never |
+| `l/h2_car_ramp` | 0% | 0 of 244 | never |
+| `l/h6_lorry` | 0% | 0 of 244 | never |
+
+- The expectation held for the four levels it covered. The three levels with a detour settle early on standing as near to the goal as they get, and stay there. So does Lorry.
+- **The reward does not make the detour a bad deal, it only hides it.** It pays 0.1 per unit of distance and 1 for the goal, so the detour of Car-Ramp costs 0.04 and winning earns more than 1. No saved policy wins
+  in any test attempt, noisy ones included, so the learner probably never saw the goal reward. Its window is 8 decisions; the hand-written run-up and jump take 73 to 75.
+  Hypothesis, not tested: this is a failure to find the win, not to learn it.
+- Round two is not run. Three of its four levels have detours as large or larger, so it would mostly spend money on the same answer.
+
 ## Spend ledger
 
 | Date | Item | USD |
