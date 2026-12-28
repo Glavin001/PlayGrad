@@ -95,6 +95,49 @@ Among the committed scripts, `scripts/precision_audit.py` compares gradient prec
   original Kinetix. Three seeds per arm can only screen. They cannot establish a small effect.
 - `upstream` seed 0 is repeated in another container to check that runs reproduce between machines.
 
+## 2026-12-28. Cartpole study: full-precision regression observations keep the solution
+
+Commit `7b834ef`, 4,880 updates, 244 saved EMA checkpoints per run, one noiseless canonical episode each in original
+Kinetix. Two of the 30 runs (`long-window` seeds 1 and 2) were not scored when this was written.
+
+| Arm | Seeds | Checkpoints that win, by seed (of 244) | Runs whose last checkpoint wins |
+|---|--:|---|--:|
+| `upstream` | 6 | 0, 7, 136, 86, 198, 102 | 1 of 6 |
+| `fp32-targets` | 6 | 221, 212, 205, 221, 207, 213 | 6 of 6 |
+| `sync-ema` | 3 | 2, 8, 130 | 0 of 3 |
+| `fp32-critic` | 3 | 51, 3, 1 | 0 of 3 |
+| `half-step` | 3 | 6, 47, 11 | 0 of 3 |
+| `frozen-norm` | 3 | 1, 1, 4 | 0 of 3 |
+| `long-window` | 1 | 9 | 0 of 1 |
+| `no-critic` | 3 | 0, 0, 0 | 0 of 3 |
+
+**Demonstrated, on this scene and length**
+- On the five seeds reserved for the test, `fp32-targets` wins at 87% of checkpoints and `upstream` at 43%. The
+  paired difference is 0.43, 95% t interval 0.06 to 0.81. All five pairs favor `fp32-targets`, the most extreme
+  outcome possible with five pairs (one-sided sign test p = 0.03).
+- The hazard ends at least 59% of late episodes in five of six `upstream` runs. In `fp32-targets` it ends none.
+- The change costs no measurable training time (201 to 212 s against 203 to 213 s).
+- The earlier project's failure, a win followed by a permanent loss, is the usual `upstream` outcome here.
+- Runs reproduce bit for bit across containers (`upstream` seed 0, all actor tensors).
+
+**Mechanism, supported but not proven**
+- `upstream` fits the actor at rounded observations, so its output there differs from its output at the real ones. This
+  gap grows from about 0.06 to between 1.0 and 2.3 raw action units in every `upstream` run. The share of samples whose
+  raw action lies outside the action box grows from under 6% to between 69% and 92%. With `fp32-targets` the gap is zero
+  by construction and that share stays below 2%.
+- `upstream` seed 4 kept its win and has the smallest gap of the six.
+- Proposed chain: the regression corrects the rounded inputs only, the output at real inputs drifts past the box, the
+  clip removes its gradient, and the policy cannot return. Not tested separately.
+
+**Negative results**
+- None of the other arms fixes the collapse. Three seeds cannot exclude small effects.
+- Frozen normalization at update 244 is worse. No run holds a win. This argues against normalizer drift as the cause.
+- Without any critic the eight-step window never wins. Its rewards alone do not reach the goal.
+- `fp32-critic` does not help, so the effect is not about precision in general.
+
+**Limits.** One scene, one canonical reset, a fifth of the released length. NablaEngine and Kinetix disagree on some
+checkpoints: `fp32-targets` wins at 155 to 208 in NablaEngine and 205 to 221 in Kinetix.
+
 ## Protocol of the next two steps, fixed before launch
 
 - **Full length, Cartpole.** 24,414 updates, the released length. `upstream` seeds 2 and 4, its two best short runs,
@@ -111,5 +154,6 @@ Among the committed scripts, `scripts/precision_audit.py` compares gradient prec
 | 2026-12-28 | Modal image build, CPU | about 0.01 |
 | 2026-12-28 | Pilot attempt 1, no GPU visible to JAX, nothing trained, 90 s | about 0.03 |
 | 2026-12-28 | Pilot attempt 2, one L4 for 16.6 min | about 0.31 |
+| 2026-12-28 | Cartpole study, 30 runs on ten L4, one container still scoring | about 3.15 |
 
 The owner authorized 20 USD of further Modal spend on 2026-12-28, counted from the image build row.
