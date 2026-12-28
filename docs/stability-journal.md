@@ -325,7 +325,21 @@ Three things have to meet. Two are in the released NablaPO 0.1.1 and one is in o
    not. 532 of those are zero, which rounds exactly. Of the other 112, 48 change when rounded, for example 5.2 to 5.1875.
    After division that is a median shift of 4.5 and more than the clip of 10 for the largest.
 
-NablaPO's own benchmark tasks use each original task's observation vector. Whether any of them meets condition 3 is untested.
+NablaPO's own benchmark tasks use each original task's observation vector. An independent review measured four DeepMind
+Control tasks under random actions: Cartpole swing-up, Cheetah run, Hopper hop and Walker run have 5 to 24 inputs and none
+is constant. So they do not meet condition 3. No training comparison was run there, and Brax was not measured.
+
+**World size is not the cause.** The review was asked whether our scenes are too small. Rounding error is relative, so size
+cancels for inputs that vary. Recomputed here on the recorded Cartpole states, error after normalization (L2):
+
+| All inputs multiplied by | 1/16 | 1 | 10 | 16 |
+|---|--:|--:|--:|--:|
+| From the 644 constant inputs | 24.2 | 46.7 | 57.0 | 62.4 |
+| From the 35 varying inputs | 0.13 | 0.13 | 0.14 | 0.13 |
+
+**What remains open.** The review finds nearly the same input error on HalfCheetah (43.6) as on Cartpole (46.7), from
+random-action rollouts. The action gap still differs, so input error alone does not predict which game collapses. The
+review also corrects one reading above: in real training the amplification starts after the first update, not later.
 
 ## Spend ledger
 
