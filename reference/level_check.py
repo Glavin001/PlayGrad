@@ -221,17 +221,18 @@ def main():
                     commands[:len(played)] = played
                     found.append(commands)
                 if found:
-                    event, steps, _ = outcomes(np.stack(found))
+                    event, steps, xy = outcomes(np.stack(found))
                     row["replayed"] = f"{int((event == 1).sum())} of {len(found)}"
                     if (event == 1).any():
                         best = int(np.where(event == 1, steps, LIMIT + 1).argmin())
-                        row.update(won=True, decisions=int(steps[best]), commands=found[best][:steps[best]].tolist())
+                        row.update(won=True, decisions=int(steps[best]), commands=found[best][:steps[best]].tolist(),
+                                   path=np.round(xy[best][:steps[best]][:, np.asarray(sim.look(start, data)[3][0])], 3).tolist())
                         break
         except Exception as e:  # one level must not stop the others
             row["error"] = repr(e)[-600:]
         row["seconds"] = round(time.monotonic() - t, 1)
         path.with_suffix(".json").write_text(json.dumps(row))
-        print(json.dumps({k: (v.count(1) if k == "panel" else v) for k, v in row.items() if k not in ("commands", "panel_steps")}), flush=True)
+        print(json.dumps({k: (v.count(1) if k == "panel" else v) for k, v in row.items() if k not in ("commands", "path", "panel_steps")}), flush=True)
 
 
 if __name__ == "__main__":
