@@ -224,6 +224,52 @@ dropped, for all policies alike. Report goals per run. Compare arms by seed, on 
 scenes seeds 1 to 3. Some starts may be unwinnable, so only differences between arms carry meaning. This tests small
 departures from one layout. It does not test new layouts.
 
+## 2026-12-28. New seeds on Hopper, Walker and HalfCheetah
+
+Commit `a32e80b`, 4,880 updates, EMA policy, noiseless canonical episode in original Kinetix, wins out of 244
+checkpoints. Seeds 1 to 3, fixed before launch.
+
+| Scene | `upstream` | `fp32-targets` | Mean difference | Last 61 checkpoints, `upstream` | Last 61, `fp32-targets` |
+|---|---|---|--:|---|---|
+| Hopper | 204, 0, 178 | 198, 207, 205 | +0.31 | 61, 0, 61 | 61, 61, 61 |
+| Walker | 165, 199, 171 | 230, 206, 197 | +0.13 | 58, 53, 49 | 61, 61, 60 |
+| HalfCheetah | 204, 160, 203 | 227, 231, 237 | +0.17 | 61, 50, 59 | 61, 61, 61 |
+
+- `fp32-targets` is ahead in eight of nine pairs. The exception is Hopper seed 1, by six checkpoints.
+- With `fp32-targets` every run on every scene solves the game and holds it: 548 of 549 checkpoints in the last quarter
+  against 452 of 549.
+- The permanent collapse is a Cartpole result. Elsewhere `upstream` flickers (Walker, HalfCheetah) or, on Hopper seeds 0
+  and 2, never finds a win.
+- Three seeds per scene. The differences are consistent in direction. Their sizes are uncertain.
+- These learned Hopper wins are the first on record in this project, for both arms.
+
+## 2026-12-28. Unseen starts
+
+Last saved EMA policy of each run, handed control after 1 to 16 random commands, original Kinetix, no noise. Goals out of
+256 starts, 251 on HalfCheetah, where five end during the random commands.
+
+| Scene | Seeds | `upstream` | `fp32-targets` | Share of starts won |
+|---|---|---|---|---|
+| Cartpole | 1 to 5 | 0, 0, 1, 54, 4 | 200, 204, 203, 202, 202 | 5% against 79% |
+| Hopper | 1 to 3 | 246, 0, 241 | 255, 254, 253 | 63% against 99% |
+| Walker | 1 to 3 | 255, 164, 188 | 250, 254, 255 | 79% against 99% |
+| HalfCheetah | 1 to 3 | 233, 198, 216 | 249, 245, 243 | 86% against 98% |
+
+- `fp32-targets` is ahead in 13 of 14 pairs. The exception is Walker seed 1, 250 against 255.
+- `rounded-policy` on Cartpole, seeds 0 to 2: 198, 201, 204, like `fp32-targets`.
+- At full length on Cartpole, `fp32-targets` seeds 1 and 2 win 177 and 204, `upstream` seeds 2 and 4 win none. Seed 1 won 200
+  at update 4,860, so longer training made it somewhat less robust.
+- About a fifth of the Cartpole starts defeat every policy tested. Some may be unwinnable.
+- These starts are small departures from one layout. They say nothing about new layouts or other scenes.
+
+## Conclusion so far
+
+NablaPO 0.1.1 acts on exact observations and fits the actor to bfloat16 copies. On these four Kinetix scenes that mismatch
+costs success and stability, and on Cartpole it is the cause of the lasting collapse. Storing the copies in float32, a
+change of two lines, removes it at no measured cost in time. Open: how the mismatch turns into a collapse, whether it
+matters on tasks with few constant observations such as DMC and Brax, and how the repaired learner compares with PPO
+and SHAC.
+
 ## Spend ledger
 
 | Date | Item | USD |
@@ -232,6 +278,9 @@ departures from one layout. It does not test new layouts.
 | 2026-12-28 | Modal image build, CPU | about 0.01 |
 | 2026-12-28 | Pilot attempt 1, no GPU visible to JAX, nothing trained, 90 s | about 0.03 |
 | 2026-12-28 | Pilot attempt 2, one L4 for 16.6 min | about 0.31 |
-| 2026-12-28 | Cartpole study, 30 runs on ten L4, one container still scoring | about 3.15 |
+| 2026-12-28 | Cartpole study, 30 runs | about 3.3 |
+| 2026-12-28 | Full-length Cartpole, seed-0 screens, `rounded-policy`, 18 new-seed runs, unseen starts | about 6.7 |
+| | **Total since the authorization, from the metered change in the workspace** | **about 10.3 of 20** |
 
 The owner authorized 20 USD of further Modal spend on 2026-12-28, counted from the image build row.
+Ten containers launched before the ten-minute limit was known ran up to 20 minutes. Every later one stayed under ten.
