@@ -28,14 +28,17 @@ def load(path, name):
 
 
 def act(p, obs, rounded=False):
-    """The released NumPy inference in fp32: normalize, SiLU MLP, clip. rounded: bfloat16 observations."""
+    """The policy's own command in fp32: normalize, SiLU MLP. rounded: bfloat16 observations.
+
+    Not limited to [-1, 1]. The game limits it, and in training the noise comes before that limit. Until 2026-12-29 this function limited the command
+    first, so added noise could only weaken a full command, and noisy scores of policies with commands beyond the limit were too low."""
     if rounded:
         obs = jax.lax.reduce_precision(obs, 8, 7)
     x = jnp.clip((obs - p["norm"][0]) / jnp.sqrt(p["norm"][1] + 1e-8), -10., 10.)
     for w, b in p["net"][:-1]:
         x = jax.nn.silu(x @ w + b)
     w, b = p["net"][-1]
-    return jnp.clip(x @ w + b, -1., 1.)
+    return x @ w + b
 
 
 def make(scene, noise, copies, rounded=False, policy=None):

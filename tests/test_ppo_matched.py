@@ -102,7 +102,7 @@ def probe():
     obs = state.last_obs
     with native_ppo_bridge.flax_trace_api():
         _, pi, value = state.train_state.apply_fn(state.train_state.params, state.hstate, (ppo_matched.normalize(state.extra["rms"], obs, 1e-8)[None], state.last_done[None]))
-    np.testing.assert_allclose(act(p["live"], obs), jnp.clip(pi.mean()[0], -1, 1), atol=1e-5)
+    np.testing.assert_allclose(act(p["live"], obs), pi.mean()[0], atol=1e-5)
     np.testing.assert_allclose(pi.stddev(), .2, rtol=1e-6)
     assert jnp.isfinite(value).all() and not np.array_equal(p["live"]["net"][0][0], p["actor"]["net"][0][0])
     print("ok")

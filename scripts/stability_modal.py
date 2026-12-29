@@ -77,6 +77,21 @@ def worker(commit, scene, jobs, updates, deadline):
                 check(names, simulator, out, flags)
         volume.commit()
         return
+    if jobs[0][0] == "engine":  # ["engine", OUTPUT DIR, LEVEL, ...]: the engine's steps and slopes, no training
+        from concurrent.futures import ThreadPoolExecutor
+        env["XLA_PYTHON_CLIENT_PREALLOCATE"] = "false"
+
+        def probe(name):
+            t = time.monotonic()
+            try:
+                r = call("playgrad", "-m", "reference.engine_probe", "play", jobs[0][1], name, reserve=20)
+                print(name, round(time.monotonic() - t), "s", r.stdout[-300:], r.stderr[-1500:] if r.returncode else "", flush=True)
+            except subprocess.TimeoutExpired:
+                print("deadline", name, flush=True)
+        with ThreadPoolExecutor(3) as pool:  # the engine holds one model per process
+            list(pool.map(probe, jobs[0][2:]))
+        volume.commit()
+        return
     if jobs[0][0] == "noise":  # ["noise", "kinetix" or "nabla", OUTPUT, METHOD/SEED=RUN:UPDATE, ...]: evaluation only
         simulator, out, *runs = jobs[0][1:]
         python, path = ("kinetix", "/work:/work/upstream/Kinetix") if simulator == "kinetix" else ("playgrad", "/work")

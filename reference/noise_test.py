@@ -1,8 +1,9 @@
 """Replay saved policies from the canonical start at several action-noise levels. Protocol: docs/stability-journal.md.
 
 python -m reference.noise_test kinetix|nabla SCENE OUT.json NAME=RUN:UPDATE...     NAME is METHOD/SEED
-Every policy's deterministic action (NablaPO's output, PPO's mean) is limited to [-1, 1], then sigma * nudge is added. Attempt i meets the
-same nudges for every policy, method, simulator and, up to sigma, every level. The game itself limits the sum again, as in training.
+sigma * nudge is added to every policy's deterministic action (NablaPO's output, PPO's mean), and the game limits the sum, as in training. Attempt i meets the
+same nudges for every policy, method, simulator and, up to sigma, every level.
+docs/noise-test.json was made with the action limited to [-1, 1] before the noise as well, which training does not do (journal, 2026-12-29).
 `nabla` needs the learner environment and a GPU.
 """
 import argparse
@@ -37,7 +38,7 @@ def kinetix(scene, action):
     def play(p, sigma, nudges):  # nudges: (step, attempt, 6)
         def body(c, z):
             def one(obs, state, live, z, s):
-                o, n, r, done, info = env.step(key, state, jnp.clip(action(p, obs), -1., 1.) + s * z, params)
+                o, n, r, done, info = env.step(key, state, action(p, obs) + s * z, params)
                 keep = lambda x, y: jnp.where(live, x, y)  # noqa: E731
                 return (keep(o, obs), jax.tree.map(keep, n, state), live & ~done), (live & done & info["GoalR"], live & done & (r < -.5))
             return jax.vmap(one)(*c, z, sigma)
@@ -55,7 +56,7 @@ def nabla(scene, action):
     @jax.jit
     def play(p, sigma, nudges):
         def body(state, z):
-            a = jnp.clip(jax.vmap(lambda o: action(p, o))(jax.vmap(bridge.critic_obs)(state)), -1., 1.)
+            a = jax.vmap(lambda o: action(p, o))(jax.vmap(bridge.critic_obs)(state))
             return bridge.batch_step(state, a + sigma[:, None] * z), None  # finished rows stay as they ended
         end = jax.lax.scan(body, bridge.batch_reset(jax.random.PRNGKey(0), len(sigma)), nudges)[0]
         return end.scene.event > 0, (end.scene.event < 0) | end.invalid
