@@ -1026,6 +1026,26 @@ Seed 1, all 20M decisions. Original Kinetix, normal start: **0 of 244 policies w
   fixed instead of learned.
 - **Reading.** Sustained win: settings are enough to make NablaPO learn it, and single changes can then find which one. No win: with PPO's settings the way of improving the policy, or one of the differences left, is the obstacle.
 
+### Result of run 2: PPO's settings do not make NablaPO win either
+
+Seed 1. **Cut short:** the six-layer networks train more slowly, so the run hit its time limit after 18.5M of 20M decisions. The saved policies were scored afterwards on CPU. Original Kinetix, normal start: **0 of 227 policies win**, averaged or newest.
+Won training games stayed at 15 to 18%.
+
+| Policies taking over along the controller's run | Wins (#), hazard (x), neither (.) |
+|---|---|
+| Run 2, start of training | `.............xxxx##` |
+| Run 2, 1M decisions | `.............x#####` |
+| Run 2, 18.5M decisions (last) | `.............x#####` |
+| PPO with its own settings, 11.5M to 15.2M | `.............######` |
+| PPO with its own settings, 15.7M | `...################` |
+
+- **PPO's settings help only near the goal.** The last five points are learned within 1M decisions and hold, where noise .8 alone gives three. Nothing on the run-up is learned after that.
+- **The cap on a sample's slope is not the only obstacle:** it was off here.
+- **The failure looks different from run 1.** At 16M decisions the critic itself sees little on the run-up: .07 for nearly every command at decision 43, where run 1's critic gave full drive .66. So a critic that knows better than its policy is not
+  common to all failures. Which of the changed settings did this is unknown. (The probe discounts with .99, this run with .995. That does not explain a gap of this size.)
+- **Not settled:** PPO also stood still until 15.2M decisions, then jumped at 15.7M. This run went 2.8M past that point without a jump, so it is behind PPO, but a later jump is not excluded. One seed.
+- **Conclusion.** By the rule fixed before launch, the obstacle is the way NablaPO improves its policy or one of the differences left (activation, learning rates, data per update, learned noise). These runs do not separate those.
+
 ## Spend ledger
 
 | Date | Item | USD |
@@ -1045,7 +1065,8 @@ Seed 1, all 20M decisions. Original Kinetix, normal start: **0 of 244 policies w
 | 2026-12-29 | Car-Ramp, PPO with the same starts, one training run of 6 min. Scored on CPU | about 0.13 |
 | 2026-12-29 | Car-Ramp, PPO with NablaPO's settings, one training run of 3 min. From the run time, because other apps ran at once. Scored on CPU | about 0.07 |
 | 2026-12-29 | Car-Ramp, NablaPO with noise .8, one training run and its scoring, 9 min. From the run time | about 0.16 |
-| | **Total since the authorization, metered until 02:28 UTC on 2026-12-29, then by run time** | **about 20.1 of 20.4** |
+| 2026-12-29 | Car-Ramp, NablaPO with PPO's settings, one training run of 9 min, stopped by its time limit. From the run time. Scored on CPU | about 0.17 |
+| | **Total since the authorization, metered until 02:28 UTC on 2026-12-29, then by run time** | **about 20.3 of 20.4** |
 
 From 02:29 UTC on 2026-12-29 other apps (`many-programs-*`) ran in the same workspace, so its metered total no longer measures PlayGrad alone.
 
