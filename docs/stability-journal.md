@@ -1577,3 +1577,12 @@ Kinetix and PlayGrad both treat every body as free (x, y, angle) and hold jointe
 - So it is nearer to true physics and slightly further from the original. It does not help policies carry over.
 - 49 of the 50 levels with joints have no closed loop of joints and could be built so. `l/car_swing_around` has one loop.
 - Open: speed, quality of the slopes. Changing it would change the training physics, so earlier runs would not be comparable.
+
+**Trained policies on the true-hinge arm.** Every second saved policy of NablaPO and every sixth of PPO, counted from the last, normal start, no noise, CPU. All were trained on the spring version in NablaEngine:
+
+| Run | True hinges: wins, last ten | Springs (our MuJoCo version): wins, last ten |
+|---|---|---|
+| NablaPO 1, 2, 3 | 29, 25, 0 of 31. Last ten: 10, 10, 0 | 29, 26, 0 of 31. Last ten: 10, 10, 0 |
+| PPO 1, 2, 3 | 25, 21, 24 of 28. Last ten: 10, 10, 10 | 25, 21, 24 of 28. Last ten: 10, 10, 10 |
+
+What was learned with springs works with true hinges, with the first win at the same save in every run. So the springs did not teach a wrong motion, and NablaPO's seed 3 fails for another reason. How a run trained with true hinges learns was not tested.
