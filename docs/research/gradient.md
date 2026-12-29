@@ -103,7 +103,7 @@ Larger steps, up to always taking the best move, and two other loss functions di
 - **Settings:** learning rates 0.001, 0.003 and 0.01, for PPO also 8, 64 and 512 games per batch, chosen on seeds 100 to 102. Calculations: for every number of runs on its own. Books: A and B keep the settings that were tuned for them in the earlier study.
 - **Results** come from seeds 10 to 19. A run ends at the latest after 1,000,000 simulated moves, 20,000 updates or 10 minutes.
 - Students are tested whenever their moves or updates have grown by 2%. Calculations get 4,000 updates.
-- **Counted:** simulated moves, including those for listing states, updates and seconds. Three runs at a time on 4 processor cores.
+- **Counted:** simulated moves, including those for listing states, updates and seconds. The runs take one processor core each, 30 at a time on a rented machine with 32.
 
 **Predictions,** from the plan:
 

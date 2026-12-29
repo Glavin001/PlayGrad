@@ -15,6 +15,7 @@ Run from the repository root:
 """
 import json
 import math
+import os
 import random
 import statistics
 import subprocess
@@ -313,8 +314,9 @@ def blocks_table(path):
 
 # Many runs
 
-def every(path, jobs, at_once=3, how="run"):
-    """Runs all jobs in processes of their own and appends one line for each."""
+def every(path, jobs, at_once=int(os.environ.get("AT_ONCE", 3)), how="run"):
+    """Runs all jobs in processes of their own and appends one line for each. A job that fails is named, and the others go on."""
+    failed = 0
     running = []
     with open(path, "a") as out:
         while jobs or running:
@@ -327,9 +329,13 @@ def every(path, jobs, at_once=3, how="run"):
             running.remove(done)
             line = done.stdout.read()
             if done.returncode:
-                raise SystemExit(f"a run failed: {done.args}")
+                failed += 1
+                print(f"FAILED: {done.args[2:]}", file=sys.stderr, flush=True)
+                continue
             out.write(line)
             out.flush()
+    if failed:
+        raise SystemExit(f"{failed} runs failed")
 
 
 def read(path): return [json.loads(line) for line in open(path)]
