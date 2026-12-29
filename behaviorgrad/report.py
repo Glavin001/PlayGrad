@@ -203,7 +203,7 @@ def _rule(f, cases=256):
     if not r.jumps.all():
         out["change of the result that the gradient leaves out"] = f"{r.left_out:.1%}"
         if r.left_out > LEFT_OUT:
-            out["problems"].append(f"the result jumps, and no gradient contains a jump. bg.teach learns from results alone here, unless it is told guide='gradient'")
+            out["problems"].append("the result jumps against its slope, as a % b does. Added up along a line, the gradient is further from the real change than 0 is. bg.teach learns from results alone here, unless it is told guide='gradient'")
     for i, name in enumerate(r.names):
         s, no = slope[known[:, i], i], np.flatnonzero(~known[:, i])
         words = []

@@ -406,7 +406,7 @@ def middle(values): return f"{statistics.median(values):,.0f} ({min(values):,.0f
 
 def table(path):
     rows = read(path)
-    print("| World | Student | Setting | Runs that got to 95% | Simulated moves | Updates | Seconds | Games won at the end |\n|---|---|---|---:|---:|---:|---:|---:|")
+    print("| World | Student | Setting | Runs that finished | Simulated moves | Updates | Seconds | Games won at the end |\n|---|---|---|---:|---:|---:|---:|---:|")
     for world in dict.fromkeys(r["world"] for r in rows):
         by = {s: {r["seed"]: r for r in rows if (r["world"], r["student"]) == (world, s)} for s in STUDENTS}
         for who, runs in by.items():

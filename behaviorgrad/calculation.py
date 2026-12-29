@@ -198,13 +198,13 @@ class Calculator(NamedTuple):
         return f"off by {self.error:.3g} on average on new inputs (the results spread by {self.spread:.3g}), taught by {self.teacher}. Cost: " + ", ".join(f"{v:,} {k}" for k, v in self.cost.items())
 
 
-LEFT_OUT = .05  # if more than this part of the change of a result is missing from the gradient, results alone teach better. Measured in docs/research/gradient.md
+LEFT_OUT = 1.001  # above 100% the slope added up along a line is further from the real change of the result than 0 is. Results alone teach better then: docs/research/gradient.md
 HOW = dict(true="results", gradient="results and the gradient", method="results and the author's steps")
 
 
 def teach(f, runs=1000, seed=0, student=None, guide="relax", rate=None, updates=None, rows=256, weight=1., verbose=False, tests=4000):
     """Learn a calculation from `runs` runs of the program with random inputs.
-        "relax"     "gradient", or "true" if the result jumps so much that the gradient leaves out more than 5% of its change
+        "relax"     "gradient", or "true" if the gradient leaves out more than 100% of the change of the result, as with a % b
         "gradient"  loss = (student's result - result)^2 + weight * sum over inputs of (student's own gradient - gradient)^2
         "true"      only the first part
         "method"    the student also has to tell the steps that the author named with bg.step

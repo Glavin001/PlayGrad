@@ -85,7 +85,21 @@ taught = bg.teach(MakeTool, guide="gradient")
 bg.gradient(MakeTool, taught)                     # the gradient for the student as it is now
 ```
 
-**Use it when the student sees less than the solver.** In [`Doors`](../behaviorgrad/programs/doors.py) a prize is behind one of two doors, and a note says which. The best moves never include reading the note, because a player who knows everything does not need it. A student that learns best moves wins half of its games. A student that learns from the gradient reads the note and wins all. [The measurements](research/gradient.md).
+**Use it when the student sees less than the solver.** In [`Doors`](../behaviorgrad/programs/doors.py) a prize is behind one of two doors, and a note says which. The best moves never include reading the note, because a player who knows everything does not need it. A student that learns best moves wins half of its games. A student that learns from the gradient reads the note and wins all.
+
+What it takes to finish five tasks, median of 10 runs each ([all measurements](research/gradient.md#main-measurement)):
+
+| Task | Simulated moves: PPO, from rewards | Best moves | Gradient |
+|---|---:|---:|---:|
+| `Deliver`, a reward machine with chance | 2,456 | 1,402 | **140** |
+| `Doors` | 2,043 | never | **24** |
+| `Adder`, written addition | never | 206,026 | **204,000** |
+| `JustGo`, a cart that has to back away first | 3 of 10 runs | 112,164 | **99,405** |
+| Recipe books, a new one every game | 25,881 | 10,780 | **4,215** |
+
+- "Never" means in none of 10 runs within 1,000,000 simulated moves, 20,000 updates or 10 minutes.
+- **Fewer moves are not fewer seconds.** Every new gradient is calculated for all listed states. Books took 53 seconds with the gradient and 26 with best moves.
+- If the student sees everything and time counts, best moves are the better choice. They are the default.
 
 For a calculation, the gradient says how the result changes with every input:
 
@@ -101,7 +115,9 @@ result 6. One more of an input changes it by
 
 `bg.teach(trip, budget=50)` learns from 50 runs of the program, their results and their gradients. Whole numbers, flags and choices that run into `//`, `%`, a comparison or a position have no derivative there. `bg.gradient` then says `none` and names the line. [What every building block does](building-blocks.md).
 
-**No gradient contains a jump.** Where `a // b` goes from 2 to 3, the slope is 0 on both sides. `bg.report(rule)` calculates how much of the change of the result is missing from its gradient. If it is more than 5%, `bg.teach` learns from the results alone, unless you write `guide="gradient"`. [How this was measured](research/gradient.md#when-to-leave-the-gradient-out).
+**Many inputs need more than a few runs.** For the shortest way through 21 roads the gradient helped with 1,000 runs (error 0.32 against 0.58) and did harm with 50 (1.38 against 0.81, where 0.8 is a constant answer). Try `guide="true"` too if runs are few. And if runs cost nothing, take more of them: 22 times as many results taught better than the gradient at every size.
+
+**No gradient contains a jump.** Where `a // b` goes from 2 to 3, the slope is 0 on both sides. `bg.report(rule)` calculates how much of the change of the result is missing from its gradient. Up to 100% the gradient lowered the mean error in 67 of 71 programs of two blocks. Above 100%, as with `a % b`, results alone taught better in 6 of 6, so `bg.teach` leaves the gradient out there, unless you write `guide="gradient"`. [How this was measured](research/gradient.md#when-to-leave-the-gradient-out).
 
 | Program | How the gradient is calculated | Kind |
 |---|---|---|
@@ -188,7 +204,7 @@ A coach and tried plans only know some ways to win. There the student's own way 
 These choices were measured. They are why the defaults are what they are.
 
 - **Tell the student about every option.** One played game only says something about the moves that were made.
-- **A small gradient is not a useless one.** On a recipe with 20 moves the gradient of winning, as it reaches the student, is down to 0.00002 halfway. An earlier version of this page therefore called it too small to use. That was wrong: its direction is exact, only its size is small. `guide="gradient"` takes a step of the same size in every state. A lock that needs 24 right moves in a row has a win value of 0.00000000000004 for an untrained student, and it still learns to open it.
+- **A small gradient is not a useless one.** On a recipe with 20 moves the gradient of winning, as it reaches the student, is down to 0.00002 halfway. An earlier version of this page therefore called it too small to use. That was wrong: its direction is exact, only its size is small. `guide="gradient"` takes a step of the same size in every state. A lock that needs 24 right moves in a row has a win value of 0.00000000000004 for an untrained student, and it still learns to open it, if it sees every position as an input of its own. If it sees the position as one number, it needs a learning rate of 0.003 and thousands of updates.
 - **Judge a move as if the rest is played well.** So a mistake is charged to the move that made it.
 - **Never play equally good moves off against each other.**
 - **Teach all best moves, and what is allowed. Nothing more.** On unseen recipes these two signals did as well as all four together, or better. The number of steps to win made students worse, the cost of a mistake added nothing. [The study](research/behaviorgrad.md#part-1-do-derived-signals-teach-something-general).

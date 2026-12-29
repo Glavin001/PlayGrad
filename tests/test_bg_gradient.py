@@ -400,12 +400,15 @@ def test_what_the_gradient_leaves_out_is_what_jumps():
 
     @bg.rule
     def stairs(x: real): return 4 if x > 0 else 0
+
+    @bg.rule
+    def rest(x: bg.Real(0, 9)): return x % 2
     assert Rule(product).left_out < .001 and Rule(trip).left_out < .01  # it bends, but it does not jump
     assert Rule(stairs).left_out == pytest.approx(1) and .2 < Rule(step).left_out < .5
-    assert "results" == bg.teach(step, 50, updates=100).teacher and "results and the gradient" == bg.teach(trip, 50, updates=100).teacher
-    assert "results and the gradient" == bg.teach(step, 50, updates=100, guide="gradient").teacher
-    out = bg.report(step)
-    assert any("no gradient contains a jump" in p for p in out["problems"]) and bg.report(trip)["problems"] == []
+    assert Rule(rest).left_out > 2  # the slope is always 1, but x % 2 never gets above 2
+    assert "results" == bg.teach(rest, 50, updates=100).teacher and "results and the gradient" == bg.teach(step, 50, updates=100).teacher
+    assert "results and the gradient" == bg.teach(rest, 50, updates=100, guide="gradient").teacher
+    assert any("jumps against its slope" in p for p in bg.report(rest)["problems"]) and bg.report(step)["problems"] == bg.report(trip)["problems"] == []
 
 
 def test_the_gradient_teaches_a_calculation_with_fewer_runs():
