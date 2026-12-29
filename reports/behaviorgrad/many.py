@@ -20,7 +20,8 @@ FAMILIES = "resources", "jugs", "switches", "registers"
 FIELDS, OPTIONS, STATES = 7, 12, 200
 UPDATES, ROWS, GAMES, WIDTH, ROUNDS, HORIZON = 1600, 128, 64, 48, 6, 30
 ARMS = {"8 programs": ("judge", 8), "64 programs": ("judge", 64), "512 programs": ("judge", 512), "512, copy": ("copy", 512), "512, win": ("win", 512)}
-RATES = {}
+LONG = {"512 programs, 4x": ("judge", 512, 4 * UPDATES), "512, copy, 4x": ("copy", 512, 4 * UPDATES)}  # the second round
+RATES = {'8 programs': 0.001, '512 programs': 0.003, '512, copy': 0.003, '64 programs': 0.001, '512, win': 0.001}  # tuned on seeds 100 and 101
 
 
 # Programs, written by chance in the language itself
@@ -283,8 +284,8 @@ def run(folder, arm, seed, rate=None):
     import jax.numpy as jnp
     import numpy as np
     import optax
-    how, amount = ARMS[arm]
-    rate, began = rate or RATES[arm], time.time()
+    how, amount, total = (*(ARMS | LONG)[arm], UPDATES)[:3]
+    rate, began = rate or RATES[arm.removesuffix(", 4x")], time.time()
     held_out = FAMILIES[seed % 4]
     train = join([load(Path(folder) / "train", f) for f in FAMILIES if f != held_out], [amount // 3 + (i < amount % 3) for i in range(3)])
     known, new = [load(Path(folder) / "test", f) for f in FAMILIES if f != held_out], load(Path(folder) / "test", held_out)
@@ -294,7 +295,7 @@ def run(folder, arm, seed, rate=None):
     look, play, wins, best, first = tools(apply)
     key, draw = jax.random.key(seed), np.random.default_rng(seed)
     params = init(key)
-    opt = optax.chain(optax.clip_by_global_norm(1.), optax.adam(optax.cosine_decay_schedule(rate, UPDATES)))
+    opt = optax.chain(optax.clip_by_global_norm(1.), optax.adam(optax.cosine_decay_schedule(rate, total)))
     held, moves, updates = opt.init(params), 0, 0
 
     @jax.jit
@@ -318,7 +319,7 @@ def run(folder, arm, seed, rate=None):
             return (optax.apply_updates(c[0], step), held), None
         return jax.lax.scan(go, (params, held), order)[0]
     book = np.flatnonzero(train["one"]) if how == "copy" else np.zeros(0, int)
-    while updates < UPDATES:
+    while updates < total:
         starts = d["first"][draw.integers(0, len(d["first"]), GAMES)]
         if how == "copy":
             for _ in range(40):
@@ -352,7 +353,7 @@ def run(folder, arm, seed, rate=None):
     assert all(bool(jnp.isfinite(v).all()) for v in jax.tree.leaves(params)), "the student fell apart"
     result = dict(arm=arm, seed=seed, rate=rate, held_out=held_out, trained=round(100 * float(share(wins, params, d).mean()), 1),
                   unseen=round(100 * statistics.mean(float(share(wins, params, put(k)).mean()) for k in known), 1), new=round(100 * float(share(wins, params, put(new)).mean()), 1), moves=moves)
-    if arm == "512 programs" and seed < 100:  # not while tuning
+    if arm.startswith("512 programs") and seed < 100:  # not while tuning
         result["untrained"] = round(100 * float(share(wins, init(jax.random.key(seed + 1000)), put(new)).mean()), 1)
         result["adapt"] = {name: adapt(p, new, tools(apply)) for name, p in (("from many", params), ("from scratch", init(jax.random.key(seed + 1000))))}
     return result | dict(seconds=round(time.time() - began))
@@ -427,17 +428,25 @@ def table(path):
         arms.setdefault(r["arm"], {})[r["seed"]] = r
     def show(by, k): return f"{statistics.mean(r[k] for r in by.values()):.1f} ({min(r[k] for r in by.values()):.0f} to {max(r[k] for r in by.values()):.0f})"
     print("| Taught with | Runs | Programs it trained on | New programs, known families | New programs, new family |\n|---|---:|---:|---:|---:|")
-    for arm in ARMS:
+    for arm in ARMS | LONG:
         if arm in arms:
             print(f"| {arm} | {len(arms[arm])} | " + " | ".join(show(arms[arm], k) for k in ("trained", "unseen", "new")) + " |")
     print("\n| Comparison | New programs, known families | New programs, new family |\n|---|---|---|")
-    for a, b in (("512 programs", "8 programs"), ("512 programs", "64 programs"), ("512 programs", "512, copy"), ("512 programs", "512, win")):
+    for a, b in (("512 programs", "8 programs"), ("512 programs", "64 programs"), ("512 programs", "512, copy"), ("512 programs", "512, win"),
+                 ("512 programs, 4x", "512 programs"), ("512, copy, 4x", "512, copy"), ("512 programs, 4x", "512, copy, 4x")):
+        if not (a in arms and b in arms):
+            continue
         cells = []
         for k in ("unseen", "new"):
             d = [arms[a][s][k] - arms[b][s][k] for s in arms[a] if s in arms.get(b, {})]
             half = 2.365 * statistics.stdev(d) / math.sqrt(len(d))  # eight seeds
             cells.append(f"{statistics.mean(d):+.1f} ({statistics.mean(d) - half:+.1f} to {statistics.mean(d) + half:+.1f})")
         print(f"| {a} against {b} | " + " | ".join(cells) + " |")
+    for arm in ("512 programs", "512 programs, 4x"):
+        if arm in arms:
+            d = [statistics.mean(r["adapt"]["from many"]) - statistics.mean(r["adapt"]["from scratch"]) for r in arms[arm].values()]
+            half = 2.365 * statistics.stdev(d) / math.sqrt(len(d))
+            print(f"\n{arm}, updates to learn one new program against a beginner: {statistics.mean(d):+.1f} ({statistics.mean(d) - half:+.1f} to {statistics.mean(d) + half:+.1f})")
     print("\n| New family | Untrained | After many programs | Updates to learn one new program, from many | from scratch |\n|---|---:|---:|---:|---:|")
     for f in FAMILIES:
         by = [r for r in arms["512 programs"].values() if r["held_out"] == f]

@@ -57,3 +57,12 @@ Share of programs won with the student's favourite moves, within twice the fewes
 - "Judging every option generalises better" than copying, or than rewarding the win, only if the 512 arm beats it on the main measure in the same way.
 - "It learns a new program faster" only if the updates from many programs are fewer than from nothing, over the 8 runs, with a paired 95% interval that excludes zero.
 - The four families are also shown one by one, because a mean can hide a family where nothing carries over.
+
+## Second round: was it too little training?
+
+Written after 27 of the 40 runs above, before any run of this round. The student that judges every option won only about half of the programs it was training on. So its results on new programs may show too little training instead of a limit. It also learns about far more moments than the copying student: every state it meets, not one path per program.
+
+- **Arms:** 512 programs with all best moves, and 512 programs copied, each with 6,400 updates instead of 1,600. Everything else stays, also the rates.
+- **Runs:** the same seeds 0 to 7, so every long run is compared with its own short one.
+- **Too little training was the limit** if the longer runs win more new programs of known families, with a paired 95% interval above zero.
+- **Judging every option pays off with time** if the long judged student beats the long copying one in the same way. The main measure, new programs of a new family, is reported next to it.
