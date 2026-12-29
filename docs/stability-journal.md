@@ -1567,3 +1567,13 @@ Right is worth 13 times left, with a dip between them. NablaPO follows the slope
 At cap 3 the raw command is so far outside that no noise in this table points it to the right. This holds left for all eight decisions. A policy that turns right after one good push makes the dip easier to cross than this table says.
 
 **Reading.** One seed. The method is stuck in a local best, not blind: it has the better answer in its critic and never tries it. That PPO's larger noise is what saves PPO here is likely, not tested. The failed Swing-Up runs without help also push one way and hold still, which looks the same but was not checked.
+
+### Note: true hinges instead of springs between free bodies. Free CPU check, 2026-12-29
+
+Kinetix and PlayGrad both treat every body as free (x, y, angle) and hold jointed bodies together afterwards. PlayGrad does it with springs (MuJoCo `connect`). A tree of true hinges cannot open at all. Swing-Up's arm rebuilt that way, same masses, motor law, elbow stop and commands:
+
+- NablaEngine's model check accepts it (hinge at the body's origin, the ball merged into its rod). Not run on a GPU.
+- All four recorded runs win, as in our version and unlike the original. Mean ball distance after 100 decisions: .007 from the fine-step motion (springs: .107), but .469 from the original (springs: .364).
+- So it is nearer to true physics and slightly further from the original. It does not help policies carry over.
+- 49 of the 50 levels with joints have no closed loop of joints and could be built so. `l/car_swing_around` has one loop.
+- Open: speed, quality of the slopes. Changing it would change the training physics, so earlier runs would not be comparable.
