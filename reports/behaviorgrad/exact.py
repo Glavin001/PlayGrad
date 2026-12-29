@@ -484,7 +484,7 @@ def run(name, seed):
     began, rng = time.time(), np.random.default_rng(seed)
     (f, draw, _), (g, draw_other, _) = task(size), task(other)
     x, y = compiled(f).rows([plain(draw(rng)) for _ in range(RUNS)]), compiled(g).rows([plain(draw_other(rng)) for _ in range(MORE)])
-    taught = steps.teach(f, x, seed)
+    taught = steps.teach(f, x, seed, student=steps.Plain)
     out = dict(task=name, seed=seed, taught=size, seconds_teach=round(time.time() - began), sizes=[])
     exact = Exact(taught, x, [(g, y)])
     out |= dict(lines=exact.report, seconds=round(time.time() - began))

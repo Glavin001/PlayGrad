@@ -74,7 +74,7 @@ class One(Parts):
         near = -((at[..., None, :] - q["index"]) ** 2 * q["real"]).sum(-1) * jnp.exp(p["sharp"])
         return jax.nn.log_softmax(jnp.where(q["sees"][:, None, None], near + table @ q["table"].T, -1e9))
 
-    def calculate(self, p, line, where, read):
+    def calculate(self, p, line, where, read, told=None):
         z = self.sizes
         return self._ask(p, 1, line, self._where(line, where), jnp.zeros((1, 2 * FLAGS)), (read - z["read"][line]) / z["reads"][line])[..., -2] * z["gives"][line] + z["give"][line]
 

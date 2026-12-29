@@ -28,6 +28,13 @@ This is the test for items 1 and 2 of the [roadmap](../roadmap.md). The same cal
 
 **What was seen before.** The way of following names was tried out on these 14 versions with seeds 20 to 22. Seeds 100 to 109 were not used for that. In the trial all versions met item 1. The shortest way with `if` missed item 2 in 2 of 3 trainings (0.040, 0.056, 0.060).
 
+**Added before the runs, after the first commit of this protocol.**
+
+- *Why the shortest way with `if` missed item 2.* On 9 places there are roads over 6, 7 and 8 places. The longest road in training goes over 5. The student had to guess the factor `(j - i) ** .8` for them. Seed 20: with the right way put in for these roads only, the error went from 0.060 to 0.010. For the version with `min`, seed 21, from 0.029 to 0.008.
+- *What was changed.* The student is now told the fixed numbers in the formula of every option, here `(j - i) ** .8`, and can add up products of a number it read and a fixed number. That they have to be multiplied, and with which number, it has to learn. **This makes the test on larger inputs easier than before:** the student no longer has to find out `(j - i) ** .8` for longer roads. It only changes lines whose fixed numbers differ between options or steps. Among the 14 versions these are the shortest way and the tax.
+- *What was tried before this,* on seeds 20 to 22 only: nine other variants, two of them stopped after one seed. In each of them at least one training of `matrices` or of the shortest way had an error above 0.05 on larger inputs. The best one that does **not** tell the fixed numbers used products of any two numbers read. It brought the shortest way to 0.025 to 0.044, but `matrices` to 0.113.
+- *After the change,* seeds 20 to 22: the shortest way with `if` 0.0020 to 0.0048 on larger inputs, `matrices` as before, up to 0.047.
+
 **Command:**
 
 ```bash

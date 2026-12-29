@@ -40,8 +40,8 @@ def site():
     return (f.f_code.co_filename, f.f_lineno, f.f_lasti) if f else ("unknown", 0, 0)
 
 
-def follow(f, named):
-    """Run f and also say which of its `return` lines ended it. Two of them are two formulas, even if both only add."""
+def follow(f, named, run):
+    """run(named), which runs f, and also say which of the `return` lines of f ended it. Two of them are two formulas, even if both only add."""
     code, spot, before = inspect.unwrap(f).__code__, [("unknown", 0, 0)], sys.getprofile()
 
     def watch(frame, event, _):
@@ -49,7 +49,7 @@ def follow(f, named):
             spot[0] = code.co_filename, frame.f_lineno, frame.f_lasti
     sys.setprofile(watch)
     try:
-        return f(**named), spot[0]
+        return run(named), spot[0]
     finally:
         sys.setprofile(before)
 
@@ -89,10 +89,10 @@ def names(tree):
 
 
 class Cell:
-    """A number in memory. key: its name inside formulas. table and index: its place. guard: the answers to every `if` on the way here.
+    """A number in memory. key: its name inside formulas. table and index: its place. guard: the answers to every `if` on the way here that made two ways.
     nth: (table, how many tables this line had made before), if one line makes several, as in a loop. Then this number is the first part of the place.
     constant: its value if that stands in the code, such as first[0] = 0. It is there before the first step, like the inputs."""
-    __slots__ = "key", "table", "index", "guard", "value", "constant", "home", "smooth", "label", "nth"
+    __slots__ = "key", "table", "index", "guard", "value", "constant", "home", "smooth", "label", "nth", "spot"
 
     def __init__(self, key, table, index, guard, value, constant=None, home=True, smooth=True, label=None):
         self.key, self.table, self.index, self.guard, self.value, self.constant, self.home, self.smooth, self.label, self.nth = key, table, index, guard, value, constant, home, smooth, label, None
@@ -102,13 +102,14 @@ class Cell:
         if self.label:
             return self.label
         name, index = self.table.split(" ")[0], self.index
-        if not self.home:  # the result of a decision that was not written to a table: named after its line
+        if not self.home:  # the result of a decision that was not written to a place: named after its line
             name, index = f"{name.split('@')[0]} {self.table.split(' ')[1]}", index if index[-1] else index[:-1]
         return f"{name}[{','.join(map(str, index))}]" if index else name
 
 
 class Step:
-    """One decision. options: [(index, value, cells read)]. at: (the place in a table that it leads to, how often this line ran on the way there, how many steps came before on the way there). kind: min, max, fits (the smallest size counts), where, if or formula.
+    """One decision. options: [(index, value, cells read)]. at: (the whole numbers that its line works with, how often this line ran since the last number was written, how many steps came before since then).
+    If the names of the rule cannot be followed, the first of these is the place in a table that the step leads to. kind: min, max, fits (the smallest size counts), where, if or formula.
     by: for bg.where, the cell with left - right, the comparison, and whether it is between whole numbers."""
     __slots__ = "line", "text", "kind", "options", "cell", "guard", "at", "by", "sees", "said", "nth"
 
@@ -117,26 +118,30 @@ class Step:
 
 
 class Record:
-    """Hangs on a tape while a rule runs. enter(cell, value) may replace a value on its way into memory, which is how slopes between two decisions are taken."""
-    def __init__(self, enter=None):
-        self.enter = enter or (lambda cell, value: value)
+    """Hangs on a tape while a rule runs. enter(cell, value) may replace a value on its way into memory, which is how slopes between two decisions are taken.
+    follower: knows the names, loops and functions of the rule (names.py). Without it only a bg.table gives numbers a place."""
+    def __init__(self, enter=None, follower=None):
+        self.enter, self.follower, self.inputs = enter or (lambda cell, value: value), follower, set()
         self.cells, self.live, self.steps, self.asks, self.guard, self.times, self.waiting, self.result = {}, {}, [], [], (), Counter(), [], None
         self.tables = Counter()  # how many tables every line has made
 
     # memory
 
     def _add(self, cell):
-        self.cells[cell.key] = self.live[(cell.table, cell.nth, cell.index) if cell.home else cell.key] = cell
+        cell.spot = (cell.table, cell.nth, cell.index) if cell.home or self.follower else cell.key
+        self.cells[cell.key] = self.live[cell.spot] = cell
 
     def _settle(self, cell, table, index, nth):
-        """The result of a decision gets its place in a table. What was there before is gone."""
-        del self.live[cell.key]
-        cell.table, cell.index, cell.nth, cell.home = table, index, nth, True
-        self.live[table, nth, index] = cell
+        """The result of a decision gets its place. What was there before is gone."""
+        if self.live.get(cell.spot) is cell:
+            del self.live[cell.spot]
+        cell.table, cell.index, cell.nth, cell.home, cell.spot = table, index, nth, True, (table, nth, index)
+        self.live[cell.spot] = cell
 
     def input(self, key, table, index, value, smooth, label):
         """An input is in memory from the start."""
         self._add(Cell(key, table, index, (), value, None, True, smooth, label))
+        self.inputs.add(key)
 
     def write(self, table, index, value, spot=None, nth=None):
         """table[index] = value"""
@@ -160,7 +165,7 @@ class Record:
     def _place(self, index, nth=None):
         """Every decision since the last write was taken on the way to this place. So was its result, if it has no place of its own."""
         n = Counter()
-        for before, step in enumerate(self.waiting):
+        for before, step in enumerate(self.waiting if not self.follower else ()):
             step.at, step.nth = (tuple(index), n[step.line], before), nth
             if not step.cell.home:
                 step.cell.index, step.cell.nth = (*index, n[step.line]), nth
@@ -177,10 +182,13 @@ class Record:
         read = [(index, option, [self.cells[k] for k in names(option.tree) if k in self.cells]) for index, option in options]
         sees = set(self.live.values())
         if lost := next((c for _, _, cells in read for c in cells if c not in sees), None):
-            raise NoSteps(f"{text} reads {lost.name}, but something else was written there since. Keep the old number in another bg.table")
-        cell = Cell(f"{line}#{n}", line, (), self.guard, None, home=False)
+            raise NoSteps(f"{text} reads {lost.name}, but something else was written there since. Keep the old number under another name")
+        nth = sum(s.line == line for s in self.waiting)
+        cell = Cell(f"{line}#{n}", line, (*self.follower.place(), nth) if self.follower else (), self.guard, None, home=False)
         cell.value = self.enter(cell, result.v)
         step = Step(line, text, kind, read, cell, self.guard, by, sees)
+        if self.follower:
+            step.at = cell.index[:-1], nth, len(self.waiting)
         self._add(cell)
         self.steps.append(step)
         self.waiting.append(step)
@@ -193,8 +201,15 @@ class Record:
         else:
             n = Num(fact.n, 0, None, fact.whole, ("-",) + fact.tree[1:])
         n = self.step("if", [((), n)], n)
-        self.steps[-1].said = fact.say(True), fact.say(False), fact.op, fact.whole
+        self.steps[-1].said = self.say(fact, True), self.say(fact, False), fact.op, fact.whole
         return n, fact.op, fact.whole
+
+    def say(self, fact, answer):
+        """The comparison in words, with the names from the code: left <= 40"""
+        text = fact.say(answer)
+        for key in sorted((k for k in names(fact.tree) if k in self.cells and "#" in k), key=len, reverse=True):
+            text = text.replace(key, self.cells[key].name)
+        return text
 
     def ask(self, fact, answer):
         """The program branches here."""
@@ -267,6 +282,16 @@ class Table:
         if self.outside is None:
             raise KeyError(f"{self.name.split(' ')[0]}[{', '.join(map(str, index))}] was never written. For places outside, use bg.table(outside=bg.INF)")
         return self.outside
+
+    place = _index
+    def raw_get(self, place):
+        from .names import UNSET
+        return self.data.get(place, UNSET)
+
+    def raw(self, place, value):
+        """Without writing it down: while both sides of an `if` run"""
+        from .names import UNSET
+        self.data.pop(place) if value is UNSET else self.data.__setitem__(place, value)
 
     def __contains__(self, index): return self._index(index) in self.data
     def __len__(self): return len(self.data)

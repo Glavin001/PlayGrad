@@ -21,6 +21,7 @@ import optax
 from .batch import Differs, _choose, _feature
 from .check import spread
 from .number import TAPE, WORDS, Pick, Tape, every, lift, plain
+from .names import Follower
 from .program import Choice, Many
 from .reading import _names
 from .record import NoDecision, NoSteps
@@ -43,7 +44,7 @@ def _stopped(tree, found, inside=False):
 class Rule:
     """A bg.rule compiled: inputs as rows of numbers, one column for every number that goes in."""
     def __init__(self, f):
-        self.f, self.parts = f, spread(f.kinds, f.kinds)
+        self.f, self.parts, self.follower = f, spread(f.kinds, f.kinds), Follower(f)
         self.names = [k if i is None else f"{k}[{i}]" for k, i, _ in self.parts]
         self.jumps = np.array([isinstance(kind, Choice) or kind.whole for *_, kind in self.parts])  # whole numbers, flags and choices
         self.half = np.array([1. if isinstance(kind, Choice) or None in (kind.low, kind.high) else (kind.high - kind.low) / 2 for *_, kind in self.parts], np.float32)
@@ -65,9 +66,9 @@ class Rule:
         named = self.named_numbers(self._numbers(x))
 
         def run():
-            out = self.f(**named)
+            out = self.follower.run(named)
             return out, [(k, jnp.float32(v)) for k, v in TAPE.get().steps]
-        return every(run)
+        return self.follower.settled(lambda: every(run))
 
     def _run(self, x):
         """(result, whether it has a derivative for each number, named steps) for one row"""

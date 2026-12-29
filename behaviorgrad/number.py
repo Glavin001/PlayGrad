@@ -491,13 +491,34 @@ class Tape:
         TAPE.reset(self._token)
 
 
+class Same:
+    """Gives equal formulas the same key. A part that occurs in many places is looked at once. Hashing the formula itself would walk through it every time, and a loop of 20 rounds with an `if` can hold a part a million times."""
+    def __init__(self):
+        self.ids, self.codes, self.kept = {}, {}, []
+
+    def __call__(self, tree):
+        todo = [tree]
+        while todo:
+            t = todo[-1]
+            if not isinstance(t, tuple) or id(t) in self.ids:
+                todo.pop()
+            elif parts := [c for c in t if isinstance(c, tuple) and id(c) not in self.ids]:
+                todo += parts
+            else:
+                code = tuple(self.ids[id(c)] if isinstance(c, tuple) else c for c in t)
+                self.ids[id(t)] = ("part", self.codes.setdefault(code, len(self.codes)))
+                self.kept.append(t)  # an id is only good as long as its tuple is there
+                todo.pop()
+        return self.ids[id(tree)] if isinstance(tree, tuple) else tree
+
+
 class Script(Tape):
     """Gives the listed answers, then yes to everything new. `luck` limits this to dice, so that comparisons keep their true answer.
     With `dice`, a function from a position to a random number, a chance becomes one more comparison."""
     def __init__(self, answers, luck, dice, most=512):
         super().__init__()
         self.answers, self.luck, self.dice, self.known, self.thrown, self.most = list(answers), luck, dice, {}, 0, most
-        self.place = 0
+        self.place, self.same = 0, Same()
 
     def next(self):
         if self.place == len(self.answers):
@@ -510,13 +531,14 @@ class Script(Tape):
     def ask(self, fact):
         if self.luck:
             return super().ask(fact)
-        if fact.tree not in self.known:  # the same question gets the same answer
-            opposite = (WORDS[fact.op],) + fact.tree[1:]
-            self.known[fact.tree] = not self.known[opposite] if opposite in self.known else self.next()
-            self.asked.append((fact, self.known[fact.tree]))
+        question = self.same(fact.tree)
+        if question not in self.known:  # the same question gets the same answer
+            opposite = self.same((WORDS[fact.op],) + fact.tree[1:])
+            self.known[question] = not self.known[opposite] if opposite in self.known else self.next()
+            self.asked.append((fact, self.known[question]))
             if self.record:
-                self.record.ask(fact, self.known[fact.tree])
-        return self.known[fact.tree]
+                self.record.ask(fact, self.known[question])
+        return self.known[question]
 
     def chance(self, p):
         value = plain(p)

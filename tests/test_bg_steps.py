@@ -1,5 +1,6 @@
 """The record of every step of a calculation, and the student that is taught from it."""
 import math
+import types
 
 import numpy as np
 import pytest
@@ -115,12 +116,21 @@ def test_tables_keep_apart():
     assert [list(o.reads) for o in choice.options] == [["row[1,0]"], ["row[1,1]"]]
 
     @bg.rule
+    def kept(x: real):
+        t = bg.table()
+        t[0] = bg.min(x, 5)
+        old = t[0]  # a name has a place of its own, so the number is still there after the next line
+        t[0] = bg.max(x, 7)
+        return t[0] + old
+    assert steps.steps_of(kept).values(compiled(kept).rows([dict(x=3.)]))[4] == pytest.approx([10]) and not steps.obstacles(kept)
+
+    @bg.rule
     def lost(x: real):
         t = bg.table()
         t[0] = bg.min(x, 5)
-        old = t[0]
+        old = types.SimpleNamespace(number=t[0])  # nobody can tell where an object keeps it
         t[0] = bg.max(x, 7)
-        return t[0] + old
+        return t[0] + old.number
     with pytest.raises(bg.NoSteps, match="written there since"):
         steps.steps_of(lost)
     assert any("written there since" in p for p in bg.report(lost)["problems"])
@@ -188,7 +198,27 @@ def test_the_report_names_lines_that_cannot_be_learned():
     for f in (roads.shortest, roads.ways(10), matching.align, tables.project, tables.matrix_chain, fee, halve):
         assert not says(f)
     assert "best[" in says(tables.knapsack)[0] and "tables.py" in says(tables.knapsack)[0]
-    assert "earlier `if`s decide" in says(BLOCKS["python min and max"].f)[0]
+    assert not says(BLOCKS["python min and max"].f)
+
+    @bg.rule
+    def above(a: bg.Many(real, 4)):
+        got = []
+        for x in a:
+            if x > 10:
+                got.append(x)
+        return max(got, default=0)
+    said, = says(above)
+    assert "earlier `if`s decide" in said and "gets longer on one side only" in said and f"test_bg_steps.py:{above.__code__.co_firstlineno + 4} cannot become one step" in said
+
+
+def test_the_fixed_numbers_of_a_formula_are_told():
+    """(j - i) ** .8 stands in the program. The student gets the number, also for roads longer than any it was taught with, and learns what to do with it"""
+    small, large = steps.Desk(roads.shortest), steps.Desk(roads.ways(9), like=steps.Desk(roads.shortest))
+    for d, n in (small, 6), (large, 8):
+        q = {k: np.asarray(v) for k, v in d.parts.items()}
+        assert q["told"].shape[2] == 1 and np.unique(q["told"][q["ok"]].round(4)).tolist() == pytest.approx([k ** .8 for k in range(1, n + 1)], abs=1e-4)
+    assert steps._fixed(("+", ("*", "x", 3), ("/", ("-", "y", 2), 4))) == [3, 2, .25]
+    assert steps.Desk(matching.align).parts["told"].shape[2] == 0 or not np.ptp(np.asarray(steps.Desk(matching.align).parts["told"]), (0, 1)).any()
 
 
 # Games
