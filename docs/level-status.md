@@ -12,7 +12,7 @@ Made by `scripts/level_status.py`.
 - **(g):** the authors designed this level with weaker gravity: `l/h4_cartpole` 2.2, `l/h5_flappy_bird` 4.4, `l/h7_maze_1` 0, `l/h8_maze_2` 0, `l/h11_obstacle_avoidance` 1.6, `l/h12_platformer_1` 1.8, `l/h13_platformer_2` 1.8, `l/h14_simple_thruster` 0, `l/h16_thruster_goal` 4.4, `l/h17_unicycle` 1.2. A bug in Kinetix lost it and plays every
   level at 9.81. We restored it in both simulators (`playgrad/gravity.py`), so these levels differ from the public Kinetix. The columns "won here" and "controller" are at the restored gravity.
 
-70 of 74 levels were won here. 66 have a hand-written controller that wins. 4 have both of our training results. The paper's PPO never won 8: `s/h9_explode_then_thrust_over`, `l/grasp_hard`, `l/h2_car_ramp`, `l/h5_flappy_bird`, `l/h6_lorry`, `l/lever_puzzle`, `l/mjc_walker`, `l/rail`.
+70 of 74 levels were won here. 67 have a hand-written controller that wins. 4 have both of our training results. The paper's PPO never won 8: `s/h9_explode_then_thrust_over`, `l/grasp_hard`, `l/h2_car_ramp`, `l/h5_flappy_bird`, `l/h6_lorry`, `l/lever_puzzle`, `l/mjc_walker`, `l/rail`.
 
 | Level | Name in the paper | Paper's PPO: best solve rate, first at 90% or more | Won here in original Kinetix | Hand-written controller | Our PPO in original Kinetix | NablaEngine + NablaPO |
 |---|---|---|---|---|---|---|
@@ -80,7 +80,7 @@ Made by `scripts/level_status.py`.
 | `l/hard_cartpole_wheels` | L-Cartpole-Wheels-Hard | 100%, 5M | not found | balances only | not run | not run |
 | `l/hard_lunar_lander` | L-Lunar-Lander | 98%, 16M | yes | yes | not run | not run |
 | `l/hard_pinball` | L-Pinball | 99%, 21M | yes | yes | not run | not run |
-| `l/lever_puzzle` | L-Level-Puzzle | 0% | yes | not yet | not run | not run |
+| `l/lever_puzzle` | L-Level-Puzzle | 0% | yes | yes | not run | not run |
 | `l/mjc_half_cheetah` | L-MuJoCo-Half-Cheetah-Hard | 98%, 47M | yes | yes | won, 5.2M | won, 0.6M |
 | `l/mjc_half_cheetah_easy` | L-MuJoCo-Half-Cheetah | 98%, 79M | yes | yes | not run | not run |
 | `l/mjc_hopper` | L-MuJoCo-Hopper-Hard | 27% | yes | yes | not won in 20M | won, 3.0M |

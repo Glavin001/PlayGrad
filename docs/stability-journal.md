@@ -784,6 +784,8 @@ first moves away from the goal ("away", in units of an arena 5 wide). Numbers: [
 - **Six of the seven levels whose win moves away by 0.15 or more are levels that PPO fails, at 18% or less.** The exception is Pinball, where the ball falls away by itself.
 - The paper names `l/h2_car_ramp` as deceptive for this reason: the car must back up for a run-up and is punished for it. PPO never reached that goal in 1 billion decisions.
 - The other failures are not of this kind: walking (`l/mjc_walker`, `l/mjc_walker_easy`, and partly `l/mjc_hopper`) and exact handling (`l/h6_lorry`, `l/grasp_hard`).
+- To watch it: [replay/levels](replay/levels/index.html) plays every winning controller in original Kinetix, with the distance to the goal, and next to it the trained policy where there is one
+  (serve the folder over HTTP; recorded by `reference/record_solutions.py`).
 - Limits: a stored win is one way to win, not the shortest. Eight wins did not repeat in this program and are left out, among them all walkers and hoppers, Lorry and
   the hard Grasper. Their motion is so sensitive that rounding in a differently compiled program changes the end. This is a pattern over levels, not a proof of cause.
 
