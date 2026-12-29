@@ -1137,6 +1137,21 @@ Seed 1, all 20M decisions, commit 2bb0227. Original Kinetix, normal start, no no
 2. **Which change was needed:** the two arms that never won, with only the cap raised. `demo-starts-uncapped` (NablaPO's recipe, noise .2) and `demo-starts-noise-uncapped` (noise .8). Seed 1, 1,220 updates. A failure at 5M decisions does not exclude a later win.
 3. **No hint:** `normal-starts-ppo-uncapped`, seed 1, 20M decisions. Only this one can be compared with the paper's PPO. I expect it to fail, because from the normal start the car must first drive away from the goal, and nothing shows it why.
 
+### Result: slopes win sooner on all three seeds. Without the hint nothing is learned
+
+Commit 4794c78. Original Kinetix, normal start, no noise. First win of a saved policy (one every 20 updates), averaged policy, in decisions:
+
+| Seed | A, slopes | B, trial and error |
+|---|---|---|
+| 1 | .33M | 3.0M |
+| 2 | .25M | .98M |
+| 3 | 1.06M | never in 5M |
+
+- **By the rule fixed before launch, slopes help on this level:** A wins before B on all three seeds. Same window, critic, step size, targets and fit. Only the direction differs. B is NablaPO with PPO's kind of signal, not PPO itself.
+- **Not stable on every seed:** A's seed 2 wins from update 60 on and then loses the level again. The last five averaged policies, from 4.6M decisions on, all end in the hazard. Seeds 1 and 3 keep it to the end.
+- **No hint (`normal-starts-ppo-uncapped`, seed 1, 20M decisions): 0 of 41 scored policies win**, and no training game was won. As expected. So the level as Kinetix sets it is **not solved** by NablaPO. The winning runs all had the hint in training.
+- One launch of `demo-starts-uncapped` crashed on the GPU at its start (`CUDA_ERROR_ILLEGAL_ADDRESS`), cause unknown. The retry found the old folder and stopped. Launched again from this commit.
+
 ## Spend ledger
 
 | Date | Item | USD |
@@ -1158,7 +1173,8 @@ Seed 1, all 20M decisions, commit 2bb0227. Original Kinetix, normal start, no no
 | 2026-12-29 | Car-Ramp, NablaPO with noise .8, one training run and its scoring, 9 min. From the run time | about 0.16 |
 | 2026-12-29 | Car-Ramp, NablaPO with PPO's settings, one training run of 9 min, stopped by its time limit. From the run time. Scored on CPU | about 0.17 |
 | 2026-12-29 | Car-Ramp, runs A and B, two training runs of at most 8 min. From the run time. Scored on CPU | about 0.28 |
-| | **Total since the authorization, metered until 02:28 UTC on 2026-12-29, then by run time** | **about 20.6 of 21.4** |
+| 2026-12-29 | Car-Ramp, follow-ups: seeds 2 and 3 of A and B, no hint, only the cap raised, one crash. From the run time | about 0.45 |
+| | **Total since the authorization, metered until 02:28 UTC on 2026-12-29, then by run time** | **about 21.1 of 21.4** |
 
 From 02:29 UTC on 2026-12-29 other apps (`many-programs-*`) ran in the same workspace, so its metered total no longer measures PlayGrad alone.
 
