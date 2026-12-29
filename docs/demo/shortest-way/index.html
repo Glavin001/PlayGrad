@@ -1,0 +1,428 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>The model's game</title>
+<meta name="claude:search" content="A playable puzzle with boxes that shows what a small trained network gets to see and has to answer. You open boxes, say numbers and pick options, with a reward for every move, and compare each step with the network and the right answer. Yellow game board, reward heat map, training slider. Also: explorable explanation, reward landscape, shortest path, machine learning demo.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lexend:wght@400;500;700&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#15140f);--ink:light-dark(#1b1a14,#f3f0e4);--soft:light-dark(#5d5a4c,#b9b4a0);--line:light-dark(#d9d5c4,#3b382c);--zone:light-dark(#f6f3e6,#211f17);--you:light-dark(#b00d28,#ff8b98);--good:light-dark(#1740c9,#9db4ff);--field:light-dark(#ffd84d,#e3b92f)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:20px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Lexend,system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(28px,4vw,60px) max(5vw,16px)}.in{max-width:1180px;margin:auto}
+.field{background:var(--field);color:#1b1a14;--ink:#1b1a14;--soft:#4b4527;--line:#1b1a1433;--bg:#fff;--zone:#fff6d6;--you:#a00a22;--good:#1740c9}
+h1,h2{font-weight:700;line-height:1.1;margin:0 0 12px;text-wrap:balance}h1{font-size:clamp(32px,5vw,48px)}h2{font-size:clamp(25px,3.4vw,34px)}
+h3{font-size:18px;font-weight:700;margin:0 0 6px;line-height:1.3}
+p{margin:0 0 14px;max-width:66ch}small,.small{font-size:13px;color:var(--soft)}
+button,select,input{font:inherit;color:inherit}
+button,select{min-height:44px;border:1.5px solid var(--ink);background:var(--bg);border-radius:8px;padding:6px 14px;cursor:pointer}
+button:hover:not(:disabled){background:var(--zone)}button:disabled{opacity:.45;cursor:default}
+button.main{background:var(--ink);color:var(--bg);font-weight:500}button.main:hover:not(:disabled){background:var(--ink);opacity:.85}
+:focus-visible{outline:3px solid var(--good);outline-offset:2px}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:end}.row label{display:grid;gap:2px;font-size:13px}
+.pick{display:inline-flex;flex-wrap:wrap;border:1.5px solid var(--ink);border-radius:8px;overflow:hidden;background:var(--bg)}
+.pick button{border:0;border-radius:0}.pick button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.pick button:focus-visible{outline-offset:-4px}
+#table{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:clamp(18px,3vw,40px);margin-top:22px;align-items:start}
+#board{display:grid;gap:5px;padding:3px}#board>span{aspect-ratio:1.25}
+.box{aspect-ratio:1.25;min-height:0;padding:0;border:0;border-radius:6px;background:#fff;display:grid;place-content:center;text-align:center;line-height:1.15;font-size:clamp(13px,1.25vw,15px);color:#1b1a14}
+.box:hover:not(:disabled){background:#fff;box-shadow:0 0 0 2px #1b1a14}.box b{font-weight:500}.box small{font-size:13px;color:inherit}
+.box:disabled{opacity:1;background:#1b1a1418;color:#1b1a1499}.box.at{box-shadow:0 0 0 3px #a00a22}.box.open{background:#1b1a14!important;color:#fff!important}
+.b{margin-right:8px;aspect-ratio:auto}.head{font-weight:700;text-align:center;font-size:14px}
+input.num{width:100%;border:0;border-radius:6px;text-align:center;padding:0;font-size:16px;aspect-ratio:1.25;background:#fff}
+#ask{background:var(--bg);border-radius:14px;padding:clamp(16px,2.2vw,26px)}
+#ask input[type=text]{width:100%;min-height:46px;border:1.5px solid var(--ink);border-radius:8px;padding:6px 12px;background:var(--bg)}
+#ask input[type=range]{width:100%;height:44px;accent-color:#1b1a14}
+.opts{display:grid;gap:8px;margin:0 0 14px}.opts button{display:flex;justify-content:space-between;gap:12px;text-align:left}.opts button.at{box-shadow:0 0 0 3px #a00a22}
+.gain{color:var(--good);font-weight:500;font-variant-numeric:tabular-nums}.you{color:var(--you);font-weight:500}
+#done{margin:16px 0 0;padding:0;list-style:none;display:flex;flex-wrap:wrap;gap:8px}#done li{background:var(--bg);border-radius:6px;padding:4px 10px;font-size:14px}
+#stages{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:4px;margin:14px 0 8px}
+#stages button{border:0;border-radius:6px;padding:4px 0 6px;display:grid;align-content:end;height:150px;font-size:13px;line-height:1.3;background:var(--zone);text-align:center}
+#stages i{display:block;background:var(--soft);width:56%;margin:0 auto 4px;border-radius:3px 3px 0 0}#stages [aria-pressed=true]{background:var(--ink);color:var(--bg)}#stages [aria-pressed=true] i{background:var(--bg)}
+.scroll{overflow-x:auto}table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}
+th,td{text-align:left;padding:8px 10px 8px 0;border-bottom:1px solid var(--line);vertical-align:top;font-weight:400}thead th{font-size:13px;color:var(--soft)}
+tbody th.opt{padding-top:18px;font-weight:700}td small{white-space:nowrap}.r{text-align:right;padding-right:0}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(20px,4vw,56px);align-items:start}
+.big{font-size:clamp(34px,5vw,54px);font-weight:700;line-height:1;margin:0 0 6px}
+#log{list-style:none;margin:14px 0 0;padding:0}#log li{border-bottom:1px solid var(--line);padding:8px 0;font-size:15px}
+svg{display:block;width:100%;height:auto}svg text{font:14px Lexend,system-ui,sans-serif;fill:var(--ink)}
+pre{overflow-x:auto;background:var(--zone);padding:14px 16px;border-radius:8px;font:14px/1.55 ui-monospace,Menlo,Consolas,monospace}
+details>summary{cursor:pointer;min-height:44px;display:flex;align-items:center;gap:10px;font-weight:700;font-size:18px}details>summary::before{content:"+";font-size:24px}details[open]>summary::before{content:"\2212"}
+ul.plain{margin:0;padding:0;list-style:none}ul.plain li{padding:8px 0;border-bottom:1px solid var(--line)}
+@media(max-width:820px){#table,.two{grid-template-columns:minmax(0,1fr)}#stages{grid-template-columns:repeat(6,minmax(0,1fr))}#stages button{height:112px}}
+@media(max-width:600px){table{font-size:14px}.b{margin-right:4px}#board{gap:3px}.box,input.num,#board>span{aspect-ratio:1}.b{aspect-ratio:auto}.box .e{display:none}input.num{font-size:16px;letter-spacing:-.04em}}
+</style>
+</head>
+<body>
+<section class="band field"><div class="in">
+  <h1>Play the model's game</h1>
+  <p>You get what the model gets, and you answer what it answers. Nobody tells you what the numbers mean. Follow the rewards and see whether you end up at the right solution.</p>
+  <p>There are boxes A with numbers inside, and empty boxes B. Every turn fills one box B. For each option of a turn you open two boxes and say one number. Then you pick one option, and its number goes into B. The last box B is your answer.</p>
+  <div class="row" id="setup"></div>
+  <div id="table"><div><div class="scroll" id="frame"><div id="board"></div></div><ol id="done"></ol></div><div id="ask" aria-live="polite"></div></div>
+</div></section>
+
+<section class="band"><div class="in">
+  <h2>Every step: you, the model and what is right</h2>
+  <p>The model plays the same game. Choose how much practice it has had. In one round it answers the same 210 practice questions, gets the reward of every answer, and changes its 4,917 inner numbers a little towards more reward.</p>
+  <div id="stages"></div>
+  <p class="small" id="stagetext"></p>
+  <div class="row" style="margin:18px 0 10px"><div class="pick" id="turns" role="group" aria-label="Turn"></div><button id="reveal" data-act="reveal">Show all turns</button><button id="film" data-act="film">Run through the training</button></div>
+  <div id="compare"></div>
+</div></section>
+
+<section class="band field"><div class="in">
+  <h2>A reward only at the end does not show your mistakes</h2>
+  <div class="two">
+    <div>
+      <p>This is a perfect game with your numbers. Now one single box is opened wrongly. Everything after that is calculated and picked without a mistake.</p>
+      <div class="row"><button class="main" data-act="break" data-n="1" id="break1">Open one wrong box</button><button data-act="break" data-n="100" id="break100">Do it 100 times</button></div>
+      <ul id="log"></ul>
+    </div>
+    <div id="tally"></div>
+  </div>
+  <div class="two" style="margin-top:28px">
+    <div><h3>A reward for every move</h3><p>A simulated player who only sees rewards started at random places in 300 new games. It got <b>22,400 of 22,400</b> questions right, with at most 9 moves to find a box.</p></div>
+    <div><h3>Only a reward for the last number</h3><p>Eight simulated players had 30,000 tries each on 10 games. They were even told how to calculate and what to pick. In the end, <b>0 to 14%</b> of the boxes they opened were right. On new games they were off by 1.10 to 2.05. Always saying the same number is off by 1.5.</p></div>
+  </div>
+  <p style="margin-top:14px"><b>Following rewards solves one game. It is not learning yet.</b> The blind player knows nothing about the next game and needs rewards again. The model has learned something only if it is right in new games without any reward. That is what the bars further up measure.</p>
+</div></section>
+
+<section class="band"><div class="in">
+  <h2>The model's own reward landscape</h2>
+  <div class="two">
+    <div id="hill"></div>
+    <div>
+      <p>You choose a box. The model can't do that directly. It has numbers inside that decide which box it opens, and it can only change those.</p>
+      <p>Two of them are drawn here. One says how much the <b>row</b> grows from option to option. The other says how much the <b>column</b> grows from turn to turn. The darker the blue, the higher the reward for finding the right box in A.</p>
+      <p>The best rule is 1 and 1: the row is the option and the column is the turn. The line is the way that the model took in training. The other 4,915 numbers change as well, so the landscape looks a little different after every round.</p>
+      <p><b>No proof that this always works.</b> When you look for a box, there are no dead ends: one of the boxes around yours is always better until you have the right one. For 4,917 inner numbers at once I can't prove that. What was measured: all ten trainings of the study found the way.</p>
+      <p id="hilltext" class="small"></p>
+    </div>
+  </div>
+</div></section>
+
+<section class="band" style="background:var(--zone)"><div class="in">
+  <h2>Is it a fair game?</h2>
+  <div class="two">
+    <div>
+      <ul class="plain">
+        <li><b>The same for both.</b> The turns, the options, and where the result goes are given. Inside a game, the B boxes are the only memory. A wrong number stays in there. From one game to the next nothing is kept. In practice there is a reward for every move, in the test there is none.</li>
+        <li><b>Easier for you.</b> You know numbers, adding and "smallest". The model starts with random numbers inside. You also see the whole table all the time. When the model says a number, it sees only the two numbers from its boxes, the turn and the option. When it picks, it sees only the numbers it has just said.</li>
+        <li><b>Easier for the model.</b> It sees the 210 practice questions 3,000 times. And the part that opens boxes can only learn simple rules, such as "row = option, column = turn". They fit this game. For a program where they don't fit, it fails.</li>
+      </ul>
+    </div>
+    <div>
+      <h3>Any numbers? Not for the model</h3>
+      <p>It practised with numbers from 1 to 5. If you have found the rule, larger numbers are no problem for you. For the model they are.</p>
+      <div id="tries"></div>
+    </div>
+  </div>
+  <details id="meaning" style="margin-top:26px"><summary>Show what the game means</summary>
+    <p>The boxes are a map. A[i,j] holds how many minutes per km you need on the road from place i to place j. That road is (j &minus; i)<sup>0.8</sup> km long. B[j] is the fastest time to place j. So the last box is <b>the fastest way through the map</b>.</p>
+    <div class="two"><div id="map"></div>
+<pre>first = bg.table()              # the B boxes
+first[0] = 0
+for j in range(1, places):      # the turns
+    first[j] = bg.min({
+        i: first[i] + slow[i, j] * (j - i) ** .8
+        for i in range(j)})     # the options
+return first[places - 1]</pre></div>
+    <p>This is the whole program. The language cuts it at every <code>bg.min</code>. That gives the turns, the options, the boxes to open and all rewards by itself.</p>
+  </details>
+  <details id="exact"><summary>How the rewards are calculated</summary>
+    <ul class="plain">
+      <li><b>Opening a box:</b> the logarithm of the odds for the right box if you point at yours. The odds fall with the squared distance in rows and columns. B boxes have only a row. A box of the same letter as yours gets one point more. This is the formula of the training, with the sharpness it has at the start.</li>
+      <li><b>Saying a number:</b> minus the squared distance to the right number. The training divides it by a fixed number. In practice it also says how the right number would change if one of the two in the boxes were 1 larger.</li>
+      <li><b>Picking an option:</b> how much worse it is than the best one.</li>
+      <li>"Right" is always the perfect game, also if you made a mistake before. The training also has a small reward for the number that is written into B, and a small cost for complicated rules.</li>
+      <li>The model shown is the first of the ten trainings in the study, not the best one. The ten were off by 0.004 to 0.008 times the spread of the right answers.</li>
+    </ul>
+  </details>
+</div></section>
+
+<script src="students.js"></script>
+<script src="game.js"></script>
+<script>
+{
+const $ = id => document.getElementById(id), G = Game, all = [...Array(12).keys()];
+const num = (v, d = 2) => v === null ? '' : (Math.abs(v) < .5 * 10 ** -d ? 0 : v).toFixed(d).replace('-', '\u2212');
+const gain = (v, d = 1) => Math.abs(v) < .5 * 10 ** -d ? '0' : num(v, v < -99 ? 0 : d);
+const change = v => { const text = gain(v, Math.abs(v) >= .1 ? 1 : Math.abs(v) >= .01 ? 2 : 3); return (v > 0 && text !== '0' ? '+' : '') + text; };  // the small ones show the way too
+const blue = v => { const share = Math.round(100 * Math.exp(v / 3)); return `background:color-mix(in srgb,#1740c9 ${share}%,#fff);color:${share > 45 ? '#fff' : '#1b1a14'}`; };
+const random = (low, high) => Math.round((low + Math.random() * (high - low)) * 10) / 10;
+const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+// moves[t - 1] = {options: [{open: [box, box], said}], pick}. q: 0 first box, 1 second box, 2 say a number, 3 pick an option
+let s = {n: 7, range: '1-5', numbers: [4.3, 3.4, 2.1, 4.4, 2.1, 3.9, 4.2, 1.6, 1.2, 4.9, 2.5, 3.9, 2.1, 4.7, 2.9, 3.2, 4.8, 4.8, 1.5, 4.3, 3.1], mode: 'practice', rewards: 'move', until: 3, moves: [{options: []}], t: 1, o: 0, q: 0, now: 8, stage: 4, turn: 1, reveal: false, edit: false, steps: 0, tried: 0, seen: 0, log: []};
+let busy = 0, truth, bot;
+
+const last = () => Math.min(s.until || 99, s.n - 1);
+const over = () => s.t > last();
+const goal = () => truth.turns[s.t - 1];
+const showing = () => s.mode !== 'test' && s.rewards !== 'end';
+const named = () => s.mode !== 'blind';
+const B = t => t ? s.moves[t - 1].options[s.moves[t - 1].pick].said : 0;
+const inside = k => k < G.roads(s.n) ? s.numbers[k] : B(k - G.roads(s.n));
+const rewards = () => s.q < 2 ? G.pointing(s.n, s.t, goal().options[s.o].open[s.q]) : s.q === 3 ? G.picking(goal().options) : null;
+const again = () => { busy++; Object.assign(s, {moves: [{options: []}], t: 1, o: 0, q: 0, now: null, turn: 1, reveal: false, steps: 0}); };
+const refresh = () => { truth = G.right(s.n, s.numbers); bot = G.model(STUDENT.stages[s.stage], s.n, s.numbers); };
+const draw = () => { const [low, high] = s.range.split('-').map(Number); s.numbers = Array.from({length: G.roads(s.n)}, () => random(low, high)); s.tried = s.seen = 0; s.log = []; again(); };
+
+function take(value) {  // the answer to the question on the table
+  const m = s.moves[s.t - 1];
+  if (s.q < 2) { if (!s.q) m.options[s.o] = {open: []}; m.options[s.o].open[s.q] = value; s.q++; }
+  else if (s.q === 2) { m.options[s.o].said = value; if (s.o + 1 < s.t) { s.o++; s.q = 0; } else s.q = 3; }
+  else { m.pick = value; s.turn = s.t; s.t++; s.o = s.q = 0; if (s.t < s.n) s.moves[s.t - 1] = {options: []}; }
+  s.now = null;
+}
+function back() {
+  if (s.now !== null) { s.now = null; return; }
+  if (s.q === 3) s.q = 2;
+  else if (s.q) s.q--;
+  else if (s.o) { s.o--; s.q = 2; }
+  else if (s.t > 1) { s.t--; s.o = s.t - 1; s.q = 3; }
+  const m = s.moves[s.t - 1];
+  if (s.q < 2 && m.options[s.o]) m.options[s.o].open.length = s.q;
+  if (s.q === 0) m.options.length = s.o;
+}
+
+// Parts of the page
+
+const press = (id, act, value, on, text) => `<button id="${id}" data-act="${act}" data-v="${value}" aria-pressed="${on}">${text}</button>`;
+function drawSetup() {
+  $('setup').innerHTML = `
+    <div class="pick" role="group" aria-label="How to play">${[['practice', 'Practice'], ['blind', 'Blind'], ['test', 'Test']].map(([v, l]) => press('m-' + v, 'mode', v, s.mode === v, l)).join('')}</div>
+    <label>Rewards<select id="rewards" ${s.mode === 'test' ? 'disabled' : ''}>${s.mode === 'test' ? '<option>none</option>' : [['move', 'around my move'], ['all', 'of all moves'], ['end', 'only at the end']].map(([v, l]) => `<option value="${v}" ${s.rewards === v ? 'selected' : ''}>${l}</option>`).join('')}</select></label>
+    <label>Game<select id="until"><option value="3" ${s.until ? 'selected' : ''}>first 3 turns</option><option value="0" ${s.until ? '' : 'selected'}>all ${s.n - 1} turns</option></select></label>
+    <label>Rows<select id="places">${[3, 4, 5, 6, 7, 8, 9, 10].map(v => `<option ${v === s.n ? 'selected' : ''}>${v}</option>`).join('')}</select></label>
+    <label>Numbers<select id="range">${['1-5', '1-10', '1-20', '10-50'].map(v => `<option value="${v}" ${v === s.range ? 'selected' : ''}>${v.replace('-', ' to ')}</option>`).join('')}</select></label>
+    <button id="new" data-act="new">New random game</button>
+    <button id="edit" data-act="edit" aria-pressed="${s.edit}">${s.edit ? 'Close the boxes' : 'Set my own numbers'}</button>`;
+}
+function drawBoard() {
+  const n = s.n, boxes = G.boxes(n), asking = !over() && s.q < 2 && !s.edit, open = over() ? [] : G.sees(n, s.t), r = asking && showing() ? rewards() : null;
+  const near = r && s.now !== null ? G.next(n, s.t, s.now) : [], held = over() || s.q > 2 ? [] : s.moves[s.t - 1].options[s.o]?.open ?? [];
+  $('board').style.gridTemplateColumns = `repeat(${n},minmax(42px,1fr))`;
+  const tile = k => {
+    const x = boxes[k], name = x.table === 'A' ? `${x.row},${x.col}` : `${x.row}`;
+    if (s.edit && x.table === 'A') return `<input class="num" id="n${k}" data-k="${k}" type="number" step="0.1" min="0" max="99" value="${s.numbers[k]}" aria-label="Number in ${x.name}">`;
+    const empty = x.table === 'B' && x.row >= s.t && !(over() && x.row < s.t), isHeld = held.includes(k);
+    let text = named() ? `<b>${name}</b>` : '<b>&nbsp;</b>', style = '';
+    if (isHeld && s.q === 2 && named()) text += `<small>${num(inside(k), 1)}</small>`;
+    if (r && r[k] !== null) {
+      if (s.rewards === 'all' || k === s.now) { text += `<small>${gain(r[k])}</small>`; style = blue(r[k]); }
+      else if (near.includes(k)) { text += `<small>${change(r[k] - r[s.now])}</small>`; style = blue(r[k]); }
+    }
+    return `<button class="box ${x.table === 'B' ? 'b' : ''} ${k === s.now && asking ? 'at' : ''} ${isHeld ? 'open' : ''}" id="x${k}" data-act="box" data-v="${k}" style="${style}" aria-label="${named() ? x.name : 'Box'}${empty ? ', empty' : ''}" ${!asking || !open[k] ? 'disabled' : ''}>${empty ? (named() ? `<b>${name}</b><small class="e">empty</small>` : '') : text}</button>`;
+  };
+  let html = `<div class="head b">${named() ? 'B' : ''}</div><div class="head" style="grid-column:2/-1">${named() ? 'A' : ''}</div>`;
+  for (let i = 0; i < n; i++) {
+    html += tile(G.b(n, i));
+    for (let j = 1; j < n; j++) html += j > i ? tile(G.a(n, i, j)) : '<span></span>';
+  }
+  $('board').innerHTML = html;
+  $('done').innerHTML = s.moves.slice(0, s.t - 1).map((_, i) => `<li>${over() ? `B[${i + 1}] = ${num(B(i + 1))}` : `Turn ${i + 1} done`}</li>`).join('');
+}
+const most = () => Math.ceil(Math.max(...s.numbers, 1) * G.length(0, s.n - 1) * 1.4);
+function sayText() {
+  const gives = goal().options[s.o].gives, d = s.now - gives;
+  if (!showing() || s.now === null) return '';
+  return `Reward: <span class="gain">${gain(G.saying(s.now, gives), 2)}</span>. ${Math.abs(d) < .005 ? 'There is nothing better.' : `A ${d < 0 ? 'larger' : 'smaller'} number gets more.`}`;
+}
+function curve() {
+  const w = 340, h = 96, gives = goal().options[s.o].gives, top = most(), x = v => 8 + v / top * (w - 16), low = Math.max(gives, top - gives) ** 2, y = v => 12 - G.saying(v, gives) / low * (h - 24);
+  const line = Array.from({length: 61}, (_, i) => i / 60 * top).map((v, i) => `${i ? 'L' : 'M'}${x(v).toFixed(1)} ${y(v).toFixed(1)}`).join('');
+  return `<svg viewBox="0 0 ${w} ${h}" role="img" aria-label="Reward for every number you could say"><path d="${line}" fill="none" stroke="#1740c9" stroke-width="2.5"/>${s.now === null ? '' : `<circle cx="${x(Math.min(top, Math.max(0, s.now)))}" cy="${y(Math.min(top, Math.max(0, s.now)))}" r="7" fill="#a00a22" stroke="#fff" stroke-width="2"/>`}</svg>`;
+}
+function drawAsk() {
+  const foot = `<div class="row" style="margin-top:16px"><button id="undo" data-act="undo" ${s.t === 1 && !s.o && !s.q && s.now === null ? 'disabled' : ''}>Undo</button><button id="again" data-act="again">Start again</button></div>`;
+  const helper = showing() ? `<div class="row" style="margin-top:10px"><button id="one" data-act="blind" data-n="1">Let a blind player answer this</button><button id="rest" data-act="blind" data-n="999">...and all the rest</button></div><p class="small" style="margin:10px 0 0">It sees only the rewards, moves to where they are higher, and stops where nothing next to it is better.</p>` : s.mode === 'test' ? '<p class="small" style="margin:14px 0 0">In the test nobody gets rewards, neither you nor the model.</p>' : '<p class="small" style="margin:14px 0 0">You get one reward, after the last turn.</p>';
+  if (s.edit) { $('ask').innerHTML = '<h3>Your own numbers</h3><p>Type any number from 0 to 99 into any box A. The program calculates every right move at once. Then close the boxes and play.</p><button class="main" data-act="edit" id="edit2">Close the boxes</button>'; return; }
+  if (over()) {
+    const t = last(), r = truth.turns[t - 1].writes, m = bot.turns[t - 1].writes;
+    const right = s.moves.slice(0, t).reduce((c, m, i) => c + m.options.reduce((c, o, k) => c + o.open.filter((x, h) => x === truth.turns[i].options[k].open[h]).length, 0), 0);
+    $('ask').innerHTML = `<h3>${t < s.n - 1 ? `After ${t} turns` : 'The game is over'}</h3><table><tbody>
+      <tr><th class="you">You</th><td class="r">${num(B(t))}</td><td class="r"><span class="gain">${gain(G.saying(B(t), r), 2)}</span></td></tr><tr><th>Model, ${STUDENT.stages[s.stage].rounds.toLocaleString('en')} rounds</th><td class="r">${num(m)}</td><td class="r"><span class="gain">${gain(G.saying(m, r), 2)}</span></td></tr>
+      ${s.rewards === 'end' && !s.reveal && s.mode !== 'test' ? '' : `<tr><th>Right</th><td class="r">${num(r)}</td><td class="r"><span class="gain">0</span></td></tr>`}</tbody></table>
+      <p style="margin-top:14px">${s.rewards === 'end' && !s.reveal && s.mode !== 'test' ? 'The blue number is all you get. Which of your moves were wrong? <button data-act="reveal" id="reveal2">Show me</button>' : `You opened ${right} of ${t * (t + 1)} boxes rightly.${s.steps ? ` The blind player needed ${s.steps} moves for its part.` : ''} Below you can compare every step.`}</p>
+      <div class="row"><button class="main" id="new2" data-act="new">New random game</button>${s.until && s.n > 4 ? '<button id="go" data-act="on">Play the other turns</button>' : ''}</div>${foot}`;
+    return;
+  }
+  const r = showing() ? rewards() : null, o = s.moves[s.t - 1].options[s.o];
+  let html = `<p class="small" style="margin:0 0 4px">Turn ${s.t} of ${s.n - 1}. ${s.t === 1 ? 'It has 1 option' : `It has ${s.t} options`}. The result goes into ${named() ? `B[${s.t}]` : 'a box'}.</p>`;
+  if (s.q < 2) html += `<h3>Turn ${s.t}, option ${s.o}: open the ${s.q ? 'second' : 'first'} box</h3>
+    <p>${s.now !== null ? (r ? `Reward: <span class="gain">${gain(r[s.now])}</span>. ${r[s.now] > -.05 ? 'There is nothing better.' : s.rewards === 'all' ? 'The best box has 0.' : 'The boxes around it show how much better or worse they are.'}` : `You chose ${named() ? G.boxes(s.n)[s.now].name : 'a box'}.`) : named() ? 'Choose a box. You see only its name, not what is inside.' : 'Choose any box. You see neither its name nor what is inside.'}</p>
+    <button class="main" id="take" data-act="take" ${s.now === null ? 'disabled' : ''}>Open this box</button>`;
+  else if (s.q === 2) html += `<h3>Turn ${s.t}, option ${s.o}: say one number</h3>
+    <p>${named() ? `Your boxes hold <b>${num(inside(o.open[0]))}</b> and <b>${num(inside(o.open[1]))}</b>.` : 'You don\'t see what the boxes hold. Move the slider to where the reward is highest.'}</p>
+    <label class="small" for="said">Your number${named() ? '. You can also type a calculation, such as 4.3 + 2 * 1.5' : ''}</label><input type="text" id="said" autocomplete="off" inputmode="text" value="${s.now === null ? '' : +s.now.toFixed(3)}">
+    <input type="range" id="slide" min="0" max="${most()}" step="0.01" value="${s.now ?? 0}" aria-label="Your number">
+    <div id="curve">${s.rewards === 'all' && showing() ? curve() : ''}</div><p id="saytext">${sayText()}</p>
+    ${showing() && named() ? `<p class="small">Practice also says: if the first box held 1 more, the right number would be ${num(1)} larger. With 1 more in the second box, ${num(G.length(s.o, s.t))} larger.</p>` : ''}
+    <button class="main" id="take" data-act="take" ${s.now === null ? 'disabled' : ''}>Say it</button>`;
+  else html += `<h3>Turn ${s.t}: pick one of your numbers</h3><p>${s.now !== null && r ? `Reward: <span class="gain">${gain(r[s.now], 2)}</span>. ${r[s.now] > -.005 ? 'There is nothing better.' : 'Another option gets more.'}` : `It goes into ${named() ? `B[${s.t}]` : 'a box'} and stays there. You need it later.`}</p>
+    <div class="opts">${s.moves[s.t - 1].options.map((x, i) => `<button id="p${i}" data-act="option" data-v="${i}" class="${i === s.now ? 'at' : ''}"><span>Option ${i}</span><span>${named() ? num(x.said) : ''} ${r && (s.rewards === 'all' || i === s.now) ? `<span class="gain">${gain(r[i], 2)}</span>` : ''}</span></button>`).join('')}</div>
+    <button class="main" id="take" data-act="take" ${s.now === null ? 'disabled' : ''}>Pick it</button>`;
+  $('ask').innerHTML = html + helper + foot;
+}
+function drawStages() {
+  $('stages').innerHTML = STUDENT.stages.map((x, i) => `<button id="s${i}" data-act="stage" data-v="${i}" aria-pressed="${i === s.stage}" aria-label="${x.rounds} rounds, off by ${x.off.toFixed(2)}"><i style="height:${Math.max(2, x.off / 4.7 * (innerWidth > 820 ? 88 : 52))}px"></i>${x.off.toFixed(2)}<b>${x.rounds.toLocaleString('en')}</b></button>`).join('');
+  const x = STUDENT.stages[s.stage];
+  $('stagetext').innerHTML = `Bold: rounds of practice. Bars: how far off its last number is on average, in 1,000 new games. After ${x.rounds.toLocaleString('en')} rounds that is ${x.off.toFixed(2)}, and ${x.larger.toFixed(2)} in games with 10 rows, which it never practised. Always saying the same number is off by ${STUDENT.same.toFixed(2)}.`;
+}
+function drawCompare() {
+  const dark = !s.reveal && (s.mode === 'test' ? !over() : s.rewards === 'end'), shown = t => s.reveal || !dark && t < s.t;
+  $('turns').innerHTML = Array.from({length: s.n - 1}, (_, i) => `<button id="t${i + 1}" data-act="turn" data-v="${i + 1}" aria-pressed="${s.turn === i + 1}" ${shown(i + 1) ? '' : 'disabled'}>${i ? '' : 'Turn '}${i + 1}</button>`).join('');
+  $('reveal').hidden = s.reveal || !dark && s.t >= s.n;
+  if (!shown(s.turn)) s.turn = 1;
+  if (!shown(1)) {
+    $('compare').innerHTML = `<p>${!dark ? 'Play a turn, and it appears here next to the model and the right moves. Or show all turns now, if you only want to watch the model.' : s.mode === 'test' ? 'This is the test. You can compare the steps when the game is over.' : 'You chose a reward only at the end. So you don\'t learn here which steps were wrong, until you show all turns.'}</p>`;
+    return;
+  }
+  const t = s.turn, names = [...G.boxes(s.n).map(x => x.name)], right = truth.turns[t - 1], robot = bot.turns[t - 1], mine = t < s.t ? s.moves[t - 1] : null, picks = G.picking(right.options);
+  const line = (who, cls, o, x) => {
+    if (!x) return `<tr><td class="${cls}">${who}</td><td colspan="3"><small>not played yet</small></td></tr>`;
+    const opened = x.open.map((k, h) => { const best = right.options[o].open[h]; return k === best ? `${names[k]} \u2713` : k === null ? 'nothing' : `${names[k]} <small class="gain">${gain(Math.min(-.1, G.pointing(s.n, t, best)[k]))}</small>`; });
+    return `<tr><td class="${cls}">${who}</td><td>${opened.join('<br>')}</td><td>${x.holds.map(v => num(v)).join('<br>')}</td><td>${num(x.gives)}${who === 'Right' ? '' : ` <small class="gain">${gain(G.saying(x.gives, right.options[o].gives), 2)}</small>`}</td></tr>`;
+  };
+  const own = (o, i) => mine && {open: mine.options[i].open, holds: mine.options[i].open.map(inside), gives: mine.options[i].said};
+  const wrote = (who, cls, pick, value, extra = '') => `<tr><td class="${cls}">${who}</td><td>option ${pick}${who === 'Right' ? '' : pick === right.pick ? ' \u2713' : ` <small class="gain">${gain(picks[pick], 2)}</small>`}</td><td><small>${extra}</small></td><td>${num(value)}</td></tr>`;
+  $('compare').innerHTML = `<table><thead><tr><th style="width:18%">Who</th><th style="width:32%">opens</th><th style="width:22%">finds</th><th>says</th></tr></thead><tbody>
+    ${right.options.map((x, o) => `<tr><th colspan="4" class="opt">Turn ${t}, option ${o}</th></tr>` + line('You', 'you', o, own(x, o)) + line('Model', '', o, robot.options[o]) + line('Right', 'small', o, x)).join('')}
+    <tr><th colspan="4" class="opt">Turn ${t}: picks an option and writes its number into B[${t}]</th></tr>
+    ${mine ? wrote('You', 'you', mine.pick, B(t)) : line('You', 'you')}${wrote('Model', '', robot.pick, robot.writes, `${Math.round(100 * robot.odds[robot.pick])}% sure`)}${wrote('Right', 'small', right.pick, right.writes)}
+    </tbody></table><p class="small" style="margin-top:10px">Blue: the reward compared with the best move, which gets 0.${shown(s.n - 1) ? '' : ' The other turns open when you have played them.'}</p>`;
+}
+function drawTally() {
+  $('tally').innerHTML = `<p class="big">${s.tried ? `${s.tried - s.seen} of ${s.tried}` : ''}</p><p>wrong boxes left the last number as it was, with your numbers. So the reward at the end was perfect although a move was wrong. In 200 random games it was 81%.</p>`;
+  $('log').innerHTML = s.log.slice(0, 4).map(x => `<li>${x}</li>`).join('');
+}
+function breakIt(times) {
+  const n = s.n, names = G.boxes(n);
+  for (let i = 0; i < times; i++) {
+    const t = 1 + Math.floor(Math.random() * (n - 1)), o = Math.floor(Math.random() * t), h = Math.floor(Math.random() * 2), good = truth.turns[t - 1].options[o].open[h];
+    const open = G.sees(n, t).flatMap((v, k) => v && k !== good ? [k] : []), k = open[Math.floor(Math.random() * open.length)], now = G.broken(n, s.numbers, t, o, h, k), same = Math.abs(now - truth.answer) < 1e-9;
+    s.tried++; s.seen += !same;
+    s.log.unshift(`Turn ${t}, option ${o}: ${names[k].name} instead of ${names[good].name}.<br>Reward of this move <span class="gain">${gain(Math.min(-.1, G.pointing(n, t, good)[k]))}</span>. Last number ${num(truth.answer)} \u2192 ${num(now)}, reward at the end <span class="gain">${same ? '0' : gain(G.saying(now, truth.answer), 3)}</span>`);
+  }
+  s.log.length = Math.min(4, s.log.length);
+}
+const hills = {};
+function drawHill() {
+  const low = -.5, high = 2, cells = 26, w = 460, left = 46, bottom = 46, side = w - left - 8, one = side / cells, x = v => left + (v - low) / (high - low) * side, y = v => 8 + (high - v) / (high - low) * side;
+  const stage = STUDENT.stages[s.stage], mid = i => low + (i + .5) * (high - low) / cells;
+  const v = hills[s.stage] ??= Array.from({length: cells * cells}, (_, i) => G.hill(stage, mid(i % cells), mid(Math.floor(i / cells))));
+  const top = Math.max(...v), way = STUDENT.stages.map(G.two), here = way[s.stage], keep = p => p.map(c => Math.min(high, Math.max(low, c)));
+  const scale = Math.max(1, (top - Math.min(...v)) / 5);
+  $('hill').innerHTML = `<svg viewBox="0 0 ${w} ${w}" role="img" aria-label="Reward for every value of two inner numbers, and the way of the model">
+    ${v.map((r, i) => `<rect x="${(x(low) + (i % cells) * one).toFixed(1)}" y="${(y(low) - (Math.floor(i / cells) + 1) * one).toFixed(1)}" width="${(one + .4).toFixed(1)}" height="${(one + .4).toFixed(1)}" fill="color-mix(in srgb,#1740c9 ${Math.round(100 * Math.exp((r - top) / scale))}%,#eef1fb)"/>`).join('')}
+    <polyline points="${way.map(keep).map(p => `${x(p[0])},${y(p[1])}`).join(' ')}" fill="none" stroke="#fff" stroke-width="5"/><polyline points="${way.map(keep).map(p => `${x(p[0])},${y(p[1])}`).join(' ')}" fill="none" stroke="#1b1a14" stroke-width="2"/>
+    ${way.map(keep).map((p, i) => `<circle cx="${x(p[0])}" cy="${y(p[1])}" r="${i === s.stage ? 9 : 4}" fill="${i === s.stage ? '#a00a22' : '#1b1a14'}" stroke="#fff" stroke-width="2"/>`).join('')}
+    ${[0, 1, 2].map(v => `<text x="${x(v)}" y="${w - 26}" text-anchor="middle">${v}</text><text x="${left - 10}" y="${y(v) + 5}" text-anchor="end">${v}</text>`).join('')}
+    <text x="${left + side / 2}" y="${w - 5}" text-anchor="middle">row grows by this much for each option</text><text transform="translate(13 ${8 + side / 2}) rotate(-90)" text-anchor="middle">column grows for each turn</text></svg>`;
+  $('hilltext').textContent = `Red dot: after ${stage.rounds.toLocaleString('en')} rounds the row grows by ${num(here[0])} for each option and the column by ${num(here[1])} for each turn. Choose another round further up to move it.`;
+}
+function drawMap() {
+  const n = s.n, w = 520, x = i => 24 + i * (w - 48) / (n - 1), h = 250, y = h - 42, {long, way, count} = G.everyWay(n, s.numbers), on = (i, j) => way.some((v, k) => v === i && way[k + 1] === j);
+  let html = '';
+  for (const bold of [false, true]) for (let i = 0; i < n; i++) for (let j = i + 1; j < n; j++) if (on(i, j) === bold) {
+    const r = (x(j) - x(i)) / 2, up = j - i === 1 ? 0 : r * .85;
+    html += `<path d="M${x(i)} ${y}Q${(x(i) + x(j)) / 2} ${y - 2 * up} ${x(j)} ${y}" fill="none" stroke="${bold ? 'var(--good)' : 'var(--line)'}" stroke-width="${bold ? 5 : 1.5}"/>`;
+    if (bold) html += `<text x="${(x(i) + x(j)) / 2}" y="${y - up - 10}" text-anchor="middle">${num(s.numbers[G.a(n, i, j)], 1)}</text>`;
+  }
+  html += Array.from({length: n}, (_, i) => `<circle cx="${x(i)}" cy="${y}" r="15" fill="${way.includes(i) ? 'var(--good)' : 'var(--ink)'}"/><text x="${x(i)}" y="${y + 5}" text-anchor="middle" style="fill:var(--bg)">${i}</text>`).join('');
+  $('map').innerHTML = `<svg viewBox="0 0 ${w} ${h}" role="img" aria-label="Map with the fastest way">${html}</svg><p class="small">Fastest way with your numbers: ${way.join(' \u2192 ')}, ${num(long)} minutes. This page also tried all ${count} ways. The program says ${num(truth.answer)}${Math.abs(long - truth.answer) < 1e-9 ? ', the same' : ', which is NOT the same'}. The numbers on the way are minutes per km.</p>`;
+}
+$('tries').innerHTML = `<table><thead><tr><th>1,000 new games each</th><th class="r">Model is off by</th><th class="r">Right numbers are about</th></tr></thead><tbody>${STUDENT.tries.map(t => `<tr><td>${t.places === 7 ? `Numbers ${t.low} to ${t.high}${t.high === 5 ? ', as practised' : ''}` : `${t.places} rows, numbers 1 to 5`}</td><td class="r"><b>${t.off.toFixed(2)}</b></td><td class="r">${t.right.toFixed(1)}</td></tr>`).join('')}</tbody></table>`;
+
+function render() {
+  const id = document.activeElement?.id;
+  refresh(); drawSetup(); drawBoard(); drawAsk(); drawStages(); drawCompare(); drawTally(); drawHill(); drawMap();
+  if (id && document.activeElement?.id !== id) $(id)?.focus({preventScroll: true});
+}
+
+// What the buttons do
+
+const wait = ms => new Promise(done => setTimeout(done, calm ? 0 : ms));
+async function blind(questions) {  // it gets rewards and nothing else
+  const mine = ++busy;
+  for (; questions && !over() && mine === busy; questions--) {
+    const r = rewards(), gives = goal().options[s.o]?.gives, open = s.q < 2 ? r.flatMap((v, k) => v === null ? [] : [k]) : [];
+    const way = s.q < 2 ? G.walk(r, k => G.next(s.n, s.t, k), s.now ?? open[Math.floor(Math.random() * open.length)]) : s.q === 2 ? G.slide(v => G.saying(v, gives), s.now ?? random(0, most())) : r.length > 1 ? [0, r.indexOf(Math.max(...r))] : [0];
+    s.steps += way.length - 1;
+    for (const v of way) { if (mine !== busy) return; s.now = v; refresh(); drawBoard(); drawAsk(); await wait(way.length > 9 ? 25 : questions > 1 ? 90 : 320); }
+    if (mine !== busy) return;
+    if (!calm && questions === 1) await wait(400);
+    if (mine === busy) { take(s.now); refresh(); drawBoard(); drawAsk(); }
+  }
+  if (mine === busy) render();
+}
+async function film() {
+  const mine = ++busy;
+  for (const i of all) { if (mine !== busy) return; s.stage = i; render(); await wait(900); }
+}
+const act = {
+  mode: v => { s.mode = v; again(); }, new: draw, again, undo: back, stage: v => { s.stage = +v; }, turn: v => { s.turn = +v; }, reveal: () => { s.reveal = true; },
+  box: v => { s.now = +v; }, option: v => { s.now = +v; }, take: () => { if (s.now !== null) take(s.now); }, on: () => { s.until = 0; if (s.t < s.n) s.moves[s.t - 1] ??= {options: []}; },
+  edit: () => { s.edit = !s.edit; if (!s.edit) { s.tried = s.seen = 0; s.log = []; breakIt(1); } },
+};
+document.addEventListener('click', e => {
+  const x = e.target.closest('[data-act]');
+  if (!x || x.disabled) return;
+  const {act: what, v, n} = x.dataset;
+  if (what === 'blind') return void blind(+n);
+  if (what === 'film') return void film();
+  busy++;
+  if (what === 'break') { refresh(); breakIt(+n); drawTally(); return; }
+  act[what](v);
+  if (what === 'new') { refresh(); breakIt(1); }
+  render();
+  if (what === 'take') ($('said') ?? $('take'))?.focus({preventScroll: true});
+});
+document.addEventListener('change', e => {
+  const {id, value, dataset} = e.target;
+  if (id === 'rewards') s.rewards = value;
+  else if (id === 'until') { s.until = +value; if (!s.until && s.t < s.n) s.moves[s.t - 1] ??= {options: []}; if (s.until && s.t > 4) again(); }
+  else if (id === 'places' || id === 'range') { id === 'places' ? s.n = +value : s.range = value; draw(); refresh(); breakIt(1); }
+  else if (dataset.k) { s.numbers[dataset.k] = Math.min(99, Math.max(0, parseFloat(value) || 0)); again(); }
+  else return;
+  busy++; render();
+});
+const sum = text => {  // + - * / ( ) and ** or ^
+  const t = text.replace(/,/g, '.').match(/\d*\.?\d+|\*\*|[-+*/()^]/g) ?? [];
+  if (t.join('') !== text.replace(/,/g, '.').replace(/\s/g, '')) return null;
+  let i = 0;
+  const atom = () => { if (t[i] === '-') { i++; return -power(); } if (t[i] === '(') { i++; const v = plus(); if (t[i++] !== ')') throw 0; return v; } const v = parseFloat(t[i++]); if (isNaN(v)) throw 0; return v; };
+  const power = () => { const v = atom(); if (t[i] === '**' || t[i] === '^') { i++; return v ** power(); } return v; };
+  const times = () => { let v = power(); while (t[i] === '*' || t[i] === '/') v = t[i++] === '*' ? v * power() : v / power(); return v; };
+  const plus = () => { let v = times(); while (t[i] === '+' || t[i] === '-') v = t[i++] === '+' ? v + times() : v - times(); return v; };
+  try { const v = plus(); return i === t.length && isFinite(v) ? v : null; } catch { return null; }
+};
+document.addEventListener('input', e => {
+  if (e.target.id !== 'said' && e.target.id !== 'slide') return;
+  busy++;
+  s.now = e.target.id === 'slide' ? +e.target.value : sum(e.target.value);
+  if (e.target.id === 'slide') $('said').value = s.now; else $('slide').value = s.now ?? 0;
+  $('take').disabled = s.now === null;
+  $('saytext').innerHTML = sayText();
+  if (s.rewards === 'all' && showing()) $('curve').innerHTML = curve();
+});
+document.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.id === 'said' && s.now !== null) { $('take').click(); } });
+
+function start(saved) {
+  if (saved?.numbers) s = {...s, ...saved};
+  refresh();
+  if (!s.tried) breakIt(5);
+  render();
+}
+const hot = window.claude?.hot;
+hot?.snapshot?.(() => s);
+hot?.ready ? hot.ready(start) : start(hot?.data);
+}
+</script>
+</body>
+</html>

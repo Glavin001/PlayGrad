@@ -4,7 +4,7 @@ import math
 import numpy as np
 import pytest
 
-pytest.importorskip("jax")
+jax = pytest.importorskip("jax")
 
 import behaviorgrad as bg
 from behaviorgrad import steps
@@ -157,6 +157,15 @@ def test_ten_runs_teach_the_shortest_way(monkeypatch):
 def test_it_follows_an_if_a_loop_and_a_position(f, limit):
     t = bg.teach(f, budget=50, guide="steps", updates=2000)
     assert t.error / t.spread < limit
+
+
+def test_stops_keep_the_student_and_change_nothing():
+    x = compiled(roads.shortest).draw(np.random.default_rng(0), 70)  # more runs than one update uses, so the choice of runs counts too
+    plain, stopped = steps.teach(roads.shortest, x, updates=40), steps.teach(roads.shortest, x, updates=40, stops=(0, 7, 40))
+    same = lambda a, b: all((u == v).all() for u, v in zip(jax.tree.leaves(a), jax.tree.leaves(b)))
+    assert same(plain.params, stopped.params) and plain.history == stopped.history and plain.kept == ()
+    assert [n for n, _ in stopped.kept] == [0, 7, 40]
+    assert same(stopped.kept[-1][1], stopped.params) and not same(stopped.kept[1][1], stopped.params)
 
 
 def test_steps_are_the_default_unless_a_line_stands_in_the_way():

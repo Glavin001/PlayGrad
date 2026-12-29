@@ -410,6 +410,7 @@ class Taught(NamedTuple):
     history: list    # (updates, loss)
     finds: dict      # line of code -> share of the numbers it looks up right
     soft: bool
+    kept: tuple = ()  # (updates, params) for every one of `stops`
 
     def on(self, x, f=None):
         """Answers for many rows of inputs. f: the same program with more places"""
@@ -434,8 +435,9 @@ def shares(student, params, desk, seen):
     return {name: float((right & used)[line == i].sum() / max(1, used[line == i].sum())) for i, name in enumerate(desk.lines) if used[line == i].any()}
 
 
-def teach(f, x, seed=0, show=SHOW, updates=None, rate=None, rows=64, width=64, student=Parts, verbose=False):
-    """Learn from the runs with inputs x. show: what the student gets to see besides the result. All four is the default, the others are there to compare."""
+def teach(f, x, seed=0, show=SHOW, updates=None, rate=None, rows=64, width=64, student=Parts, verbose=False, stops=()):
+    """Learn from the runs with inputs x. show: what the student gets to see besides the result. All four is the default, the others are there to compare.
+    stops: after these numbers of updates the student is kept as it is then, in .kept. It learns the same with and without them."""
     desk = Desk(f)
     q, n, updates, rate = desk.parts, len(x), updates or 3000, rate or 1e-2
     gives, slopes, cells, taken, results = desk.steps.values(x)
@@ -502,20 +504,27 @@ def teach(f, x, seed=0, show=SHOW, updates=None, rate=None, rows=64, width=64, s
     opt = optax.chain(optax.clip_by_global_norm(1.), optax.adam(optax.cosine_decay_schedule(rate, updates)))
     rows = min(rows, n)
 
-    @functools.partial(jax.jit, static_argnums=2)
-    def go(params, held, count, key, start):
+    @jax.jit
+    def go(params, held, keys, start):
         def one(c, now):
             key, done = now
             i = jnp.arange(n) if rows == n else jax.random.choice(key, n, (rows,), False)
             value, grad = jax.value_and_grad(loss)(c[0], jax.tree.map(lambda v: v[i], data), weight[i], each[i], .003 * jnp.maximum(1 - done / FADE, 0))
             step, held = opt.update(grad, c[1])
             return (optax.apply_updates(c[0], step), held), value
-        return jax.lax.scan(one, (params, held), (jax.random.split(key, count), (start + jnp.arange(count)) / updates))
+        return jax.lax.scan(one, (params, held), (keys, (start + jnp.arange(len(keys))) / updates))
     params = student.init(jax.random.key(seed))
     held, history, parts = opt.init(params), [], 10 if verbose else 1
-    for part in range(parts):
-        (params, held), losses = go(params, held, updates // parts, jax.random.fold_in(jax.random.key(seed), part), part * (updates // parts))
-        history.append(((part + 1) * updates // parts, float(losses[-1])))
-        if verbose:
-            print(f"{history[-1][0]:>6,} updates  loss {history[-1][1]:.4g}", flush=True)
-    return Taught(student, params, desk, history, shares(student, params, desk, use.any(0)), "reads" not in show)
+    each_part = updates // parts
+    keys = jnp.concatenate([jax.random.split(jax.random.fold_in(jax.random.key(seed), part), each_part) for part in range(parts)])
+    ends, kept, done = {(part + 1) * each_part for part in range(parts)}, [(0, params)] if 0 in stops else [], 0
+    for end in sorted(ends | {n for n in stops if 0 < n < len(keys)}):
+        (params, held), losses = go(params, held, keys[done:end], done)
+        done = end
+        if end in stops:
+            kept.append((end, params))
+        if end in ends:
+            history.append((end * updates // len(keys), float(losses[-1])))
+            if verbose:
+                print(f"{history[-1][0]:>6,} updates  loss {history[-1][1]:.4g}", flush=True)
+    return Taught(student, params, desk, history, shares(student, params, desk, use.any(0)), "reads" not in show, tuple(kept))

@@ -141,6 +141,8 @@ first[6] = 10.71   (roads.py:24 min)
   > option 5 gives 10.71   from first[5] = 7.61 (+1), slow[5,6] = 3.1 (+1)
 ```
 
+You can also **play this program as a game**, with the same questions and rewards that the student gets, and compare every step with the student and the right answer. Download [the folder](demo/shortest-way) and open `index.html`.
+
 `bg.teach(shortest, budget=10)` runs the program on 10 random inputs and teaches a student from the steps of these runs. This student **works through the steps by itself**. For each option it finds the numbers it needs in its memory, calculates the result, picks an option, and writes the result into its memory for later steps. While it works it gets no right result.
 
 | Program, 10 trainings each | Runs | Error before | Error with steps | On larger inputs than taught |
