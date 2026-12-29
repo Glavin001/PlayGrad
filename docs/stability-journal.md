@@ -1300,7 +1300,7 @@ The owner asked what else to fix before spending. Checked on CPU, no cost.
 **Written and tested:** `thruster-slope` (`playgrad.transfer.ThrusterSlopeTask`): the command of a thruster that is off gets the slope it has when it turns on, as NablaPO's own repair does at -1 and 1. Motors, level, reward and scoring are unchanged. In training an off thruster pushes with
 1e-4 of its power. `uncapped`: NablaPO's recipe, normal starts, targets up to 3. Both arms train on CPU in `tests/test_stability.py`. The scorer now refuses a run without saved policies in place of reporting 0 of 0.
 
-### Protocol. Fixed before launch, not launched, needs the owner's approval
+### Protocol. Fixed before launch. The owner approved up to .60 USD for it on 2026-12-29
 
 1. **Thrusters.** `m/h16_thrustcontrol_right`: PPO needs about 80M decisions, one thruster must go off and on again, nothing has to move away from the goal first. Arms `fp32-targets` and `thruster-slope`, seeds 1, 2 and 3, 1,220 updates (5M decisions), one container per arm.
    Measure: decisions until ten saved averaged policies in a row win in original Kinetix without noise. Claim "helps" only if `thruster-slope` is earlier on all three seeds. If a seed is cut by the time limit, compare up to the shorter run and say so.
