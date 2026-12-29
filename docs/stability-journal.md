@@ -1586,3 +1586,14 @@ Kinetix and PlayGrad both treat every body as free (x, y, angle) and hold jointe
 | PPO 1, 2, 3 | 25, 21, 24 of 28. Last ten: 10, 10, 10 | 25, 21, 24 of 28. Last ten: 10, 10, 10 |
 
 What was learned with springs works with true hinges, with the first win at the same save in every run. So the springs did not teach a wrong motion, and NablaPO's seed 3 fails for another reason. How a run trained with true hinges learns was not tested.
+
+### Swing-Up with practice starts, read in the training game itself
+
+From the training records on NablaEngine: half of the games start normally, half along the scripted win, with each method's own training noise. Decisions from which at least 99% of the training games are won until the end of training (windows of 20 updates for NablaPO, single updates for PPO):
+
+| | Seed 1 | Seed 2 | Seed 3 |
+|---|---|---|---|
+| NablaPO (5M) | .41M | .90M | never, 51% at the end |
+| PPO (79M) | 4.2M | 15.9M | 6.6M |
+
+The owner's reading (2026-12-29): training and playing on NablaEngine shows whether a method learns, original Kinetix shows whether it carries over to another physics. Both are reported from here on.
