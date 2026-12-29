@@ -1344,3 +1344,23 @@ Commit 6333dfd. All seven runs completed. Averaged policy, original Kinetix, nor
 - **By the rule the claim "helps" is not allowed:** it needed an earlier sustained win on all three seeds, and there is one on one seed. Without the slope there is none.
 - With the slope training reached the goal on three seeds of three, without it on one of three. That fits the idea but was not the measure fixed before, and three seeds are few.
 - **The larger problem on this level is another one:** in both arms runs find the goal and lose it again, and end resting about 2.4 from the goal, where the reward for being near is as high as it gets without flying. So the missing slope is at most a part of what holds this level back.
+
+### Why a win is found and lost again on `m/h16_thrustcontrol_right`
+
+From the logs and saved critics of the six runs above, no new training. `reference/critic_memory.py` compares a saved critic with the winning run of seed 2 (update 800, goal after 66 decisions).
+
+| Saved critic | Policy then | Critic on the winning run, start to goal | Critic on what the policy does | Really worth |
+|---|---|---|---|---|
+| true worth of the winning run | | .68 to 1.0 | | |
+| with the slope, seed 3, update 1220 | wins | .73 to .95, dips to .57 | .73 to 1.0 | the same |
+| without, seed 2, update 610, just after its first wins | stands near the goal | .19 to .47 | .35 to .39 | about .04 |
+| without, seed 2, update 1220 | stands near the goal | -.32 to .18 | .01 to .04 | about .02 |
+| with, seed 1, update 1220 | stands near the goal | 0, down to -.37, then 1.0 to 1.6 at the goal | 0 | 0 |
+| with, seed 2, update 1220 | stands near the goal | .06, down to -.29 | 0 | 0 |
+
+- **The critic does learn from the win, and then unlearns it.** Seed 2 without the slope: at update 820 it predicts .69 at the start and .65 is what the policy gets. At 1220 it predicts .04.
+- **The policy follows the critic, so the teaching is not too weak, it points the wrong way.** In the runs that lost the win, the 8-decision score that training climbs is higher for the policy's own commands than for the winning ones at most of the points checked. A stronger pull would hold it at the wrong place more firmly.
+- **How the second win of seed 2 was lost:** about 50 wins and no crashes per update until 834, then 29 to 70 crashes per update from 837 to 844. At 840 the critic predicts .88 for a policy that crashes (-.57). Then crashes and wins both stop, the critic's values sink over hundreds of updates and nothing brings the win back. What set off the crashes is not known.
+- **Likely reason it is not kept, not tested:** the critic is fitted only on the newest 4,096 decisions, 8 from each of 512 games. Once no game wins, no win is in its data. PPO's configs here use 64 to 512 decisions from each of 2,048 games per update, and limit how far one update moves the policy.
+- NablaPO has a switch for this: `configs/tech/replay_starts.toml` starts windows from states of earlier updates (`learner.collector.replay_steps`). It is off in the bench recipe used here.
+- **A difference from NablaPO that the audit missed:** NablaPO starts its games at random ages so that they are spread over the episode. `CanonicalEnv.with_age` in PlayGrad ignores this, because the generic limit of 1,000 steps does not fit the 256 here. So all 512 games run in step: in the runs that never won, 98 to 99% of the timeouts fall in updates in which more than 200 games end together. It cannot explain how seed 2 lost its second win, because its games were spread out by then. It may make the first win harder to find. Not tested.
