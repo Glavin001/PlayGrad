@@ -1203,7 +1203,8 @@ Seed 1, 1,220 updates (5M decisions). Original Kinetix, normal start, no noise. 
 | 2026-12-29 | Swing-Up with practice starts along the scripted win: NablaPO three seeds of 5M decisions, PPO three seeds of 79M. Four containers of about 4 min. From the run time. Scored on CPU | about 0.27 |
 | 2026-12-29 | Swing-Up with practice starts, NablaPO at noise .8, three seeds of 5M decisions, one container of about 5 min. From the run time. Scored on CPU | about 0.09 |
 | 2026-12-29 | Swing-Up without help, NablaPO at noise .8, three seeds of 6M decisions, one container of about 5 min. From the run time. Scored on CPU | about 0.08 |
-| | **Total since the authorization, metered until 02:28 UTC on 2026-12-29, then by run time** | **about 22.15 of 22.35** |
+| 2026-12-29 | Swing-Up without help, games spread over time, three seeds of 6M decisions, one container of about 4.5 min. From the run time. Scored on CPU | about 0.08 |
+| | **Total since the authorization, metered until 02:28 UTC on 2026-12-29, then by run time** | **about 22.23 of 22.35** |
 
 From 02:29 UTC on 2026-12-29 other apps (`many-programs-*`) ran in the same workspace, so its metered total no longer measures PlayGrad alone.
 
@@ -1693,3 +1694,21 @@ Training games won at noise .8: 23,762, 906 and 0.
 | No seed finds the win | Says nothing about forgetting |
 
 In-step runs: one seed of three learned, one found and forgot, one never found.
+
+### Result: with spread-out games two seeds of three learn Swing-Up without help, and keep it in original Kinetix
+
+Commit 5579b78. All three runs completed, 1,480 updates (6.06M decisions). Normal starts only. Averaged policy, no noise.
+
+| Seed | Training games won / not won | Training physics: ten in a row from, wins of 74, last ten | Original Kinetix: the same | Gravity and power cases at the end |
+|---|---|---|---|---|
+| 1 | 43,602 / 3,812 | .98M, 62, 10 | 1.06M, 61, 10 | 9 of 9 |
+| 2 | 51,096 / 1,047 | .33M, 70, 10 | .33M, 70, 10 | 9 of 9 |
+| 3 | 0 / 23,670 | never, 0, 0 | never, 0, 0 | |
+
+- **By the table fixed before launch: every seed that found the win kept it, the other never found it.** The spread may help keeping, it does not make finding certain. Two seeds are a hint, not proof: in step, one of two seeds that found it kept it, and lost it in the original.
+- **Seeds 1 and 2 won every one of their last 3,631 and 3,644 training games.** They are the first runs without help whose last ten saves win Swing-Up in the original.
+- The noise and the spread were both chosen on this level and these seed numbers. New seeds with everything frozen are needed before a claim.
+
+**Why seed 3 fails (CPU, newest policy, no noise).** It swings the arm back correctly, then holds the motor there for the whole game: command -3 at every decision. The winning seeds reverse to +3 around decision 30 to 40. If the reversal is forced for 20 decisions from decision 30 and control is handed back, seed 3 wins at updates 100, 600 and 1,460 (10 are enough at update 100 only). **It has learned the rest and lacks the one switch.**
+
+**Why noise does not find it.** The motor takes commands from -1 to 1. From -3, noise .8 moves the command above -1 in .6% of the decisions, and above 0 in .009%. From -1 it would be 50% and 11%. So a policy at the cap of 3 hardly explores, whatever the noise is set to. The arithmetic is certain. That it is what keeps seed 3 stuck is likely, not tested. The room above 1 is there because noisy games cannot be won at cap 1 (see the cap check), so the two needs conflict.
