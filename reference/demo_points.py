@@ -20,8 +20,9 @@ from reference.stability_score import act, load
 from solutions.run import Layout, controller
 
 run, level = Path(sys.argv[1]), sys.argv[2]
-ppo = (run / "ppo.json").exists()
-if ppo:
+first = np.load(run / "dense/000000.npz")
+ppo, fmt = (run / "ppo.json").exists(), "actor/['obs_norm'][0]" in first
+if not fmt:
     from reference.ppo_score import network
     policy, load_ppo = network(level)
     act, load = lambda net, obs: policy(net, obs, None), lambda path, _: load_ppo(path)  # noqa: E731

@@ -1,9 +1,10 @@
 """PPO side of the efficiency comparison: Kinetix's released single-level PPO, trained in Jax2D or in NablaEngine.
 
-python -m reference.ppo_study jax2d|nabla|nabla-demo SCENE OUT --seed S --updates N     (Jax2D: Kinetix environment, NablaEngine: learner environment)
+python -m reference.ppo_study jax2d|nabla|nabla-demo|nabla-demo-matched SCENE OUT --seed S --updates N     (Jax2D: Kinetix environment, NablaEngine: learner environment)
 The recipe is the `matched` profile of scripts/kinetix_family_ppo.py: the released optimizer, batch and schedule, flat symbolic
 observations, continuous controls and the authored reward scale, as NablaPO gets. Only the seed and the stopping point are arguments.
 nabla-demo is nabla with training episodes that also start along a hand-written controller's winning run (playgrad/ppo_demo_starts.py).
+nabla-demo-matched is nabla-demo with NablaPO's settings (playgrad/ppo_matched.py). Its policies are saved in NablaPO's format.
 Saves OUT/dense/UPDATE.npz and OUT/ppo.json. reference/ppo_score.py plays the saves in original Kinetix.
 """
 import argparse
@@ -47,6 +48,8 @@ def trainer(simulator, scene, seed):
     from playgrad.native_ppo_bridge import flax_trace_api, native_ppo
     if simulator == "nabla-demo":
         from playgrad.ppo_demo_starts import native_ppo
+    if simulator == "nabla-demo-matched":
+        from playgrad.ppo_matched import native_ppo
     t = native_ppo(scene)
     t.config["seed"] = seed
     update, state = t.initialize()
@@ -61,7 +64,7 @@ def save(path, params):
 
 def main(argv=None):
     p = argparse.ArgumentParser(description=__doc__)
-    p.add_argument("simulator", choices=("jax2d", "nabla", "nabla-demo"))
+    p.add_argument("simulator", choices=("jax2d", "nabla", "nabla-demo", "nabla-demo-matched"))
     p.add_argument("scene")
     p.add_argument("out", type=Path)
     p.add_argument("--seed", type=int, required=True)
@@ -75,7 +78,13 @@ def main(argv=None):
     update, state, cfg, scope = trainer(a.simulator, a.scene, a.seed)
     (a.out / "dense").mkdir(parents=True)
     batch = cfg["num_train_envs"] * cfg["num_steps"]
-    save(a.out / "dense/000000.npz", state.train_state.params)
+    keep = None
+    if a.simulator == "nabla-demo-matched":
+        from playgrad.ppo_matched import Saver
+        keep = Saver(a.scene, batch)
+        keep.update(state)
+    write = lambda path: keep.save(path) if keep else save(path, state.train_state.params)  # noqa: E731
+    write(a.out / "dense/000000.npz")
     with scope():
         t = time.monotonic()
         compiled = update.lower(state, None).compile()
@@ -85,10 +94,12 @@ def main(argv=None):
             t = time.monotonic()
             state, metric = jax.block_until_ready(compiled(state, None))
             total += time.monotonic() - t
+            if keep:
+                keep.update(state)
             rows.append(dict(update=i, seconds=total, **{k: float(v) for k, v in metric.items() if np.size(v) == 1 and np.isfinite(v)}))
             stop = i == a.updates or time.monotonic() - begin > a.seconds
             if i <= EVERY or i % 4 == 0 or stop:
-                finite &= save(a.out / f"dense/{i:06d}.npz", state.train_state.params)
+                finite &= write(a.out / f"dense/{i:06d}.npz")
             if stop or not finite:
                 break
     assert int(state.train_state.step) == i * cfg["num_minibatches"] * cfg["update_epochs"]

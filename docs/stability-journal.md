@@ -952,6 +952,18 @@ Policies taking over from points of the controller's run (`reference/demo_points
 - Weakness: from slightly different starts PPO falls into the gap in 113 of 256 games. It learned one jump well, not the general skill.
 - PPO got a hint, so this is not a result against the paper's PPO, which never wins this level from scratch.
 
+## Protocol: is it NablaPO's settings or its way of improving the policy? Fixed before launch. EXPERIMENTAL
+
+The owner's question: PPO learned Car-Ramp from these starts and NablaPO did not, but their settings differ too. Match the settings, so that the physics gradients are what differs.
+
+- **Run:** one, seed 1, PPO in NablaEngine with the same starts, now with NablaPO's settings (`playgrad/ppo_matched.py`): noise fixed at .2 (was learned, from 1.0), discount .99 (.995), lambda .95 (.9), NablaPO's two networks and
+  initialization (one shared layer and five of 128 each), normalized inputs (raw), and the value of the next state when time runs out (was 0). 304 updates = 40M decisions, twice NablaPO's. At most 0.16 USD, approved by the owner.
+- **Not matched:** how the policy improves (likelihood ratio against physics gradients), decisions before the critic takes over (64 against 8), data per update (131,072 against 4,096), and PPO's optimizer and learning rate, which belong to its way of improving.
+- **Checked before launch on CPU** (`tests/test_ppo_matched.py`): only these settings change, the starts and steps equal the first PPO run's, PPO's targets equal NablaPO's lambda-returns, and the saved policy plays as in training.
+- **Measure:** first and sustained win from the normal start in original Kinetix, for the newest policy (`live`, as the first PPO run was scored) and NablaPO's running average (`ema`, as NablaPO was scored).
+- **Reading.** Still wins: these settings are not the reason. The cause is then among the differences not matched. Does not win: the settings are at least part of the reason, unless they only hurt PPO. The next test would be PPO's settings in NablaPO.
+  A late or unstable win lies in between and is reported as such. One seed is a screen.
+
 ## Spend ledger
 
 | Date | Item | USD |

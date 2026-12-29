@@ -94,7 +94,7 @@ def worker(commit, scene, jobs, updates, deadline):
         volume.commit()
         print(json.dumps(dict(name=out, returncode=r.returncode, tail=r.stderr[-1500:] if r.returncode else "")), flush=True)
         return r.returncode
-    ppo = [j for j in jobs if j[0].startswith("ppo-")]  # ["ppo-jax2d", "ppo-nabla" or "ppo-nabla-demo", SEED, UPDATES]
+    ppo = [j for j in jobs if j[0].startswith("ppo-")]  # ["ppo-jax2d", "ppo-nabla", "ppo-nabla-demo" or "ppo-nabla-demo-matched", SEED, UPDATES]
     jobs = [j for j in jobs if j not in ppo]
     for kind, seed, n in ppo:
         name = "-".join([scene.split("/")[1], kind, f"s{seed}"])

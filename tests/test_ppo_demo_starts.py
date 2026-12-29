@@ -13,18 +13,11 @@ def test_starts_and_two_updates():
     assert r.returncode == 0, r.stdout[-3000:] + r.stderr[-5000:]
 
 
-def probe():
-    from unittest.mock import patch
-
-    from reference.ppo_study import native_paths
-    native_paths()
+def fixture():
     import jax
-    import jax.numpy as jnp
     import numpy as np
 
-    from playgrad import native_ppo_bridge, ppo_demo_starts, transfer
     from playgrad.engine import State, batch_reset
-    from scripts import kinetix_family_ppo
 
     class Mujoco:
         def __init__(self, level):
@@ -42,6 +35,22 @@ def probe():
                 out.append(self.level.step(self.level.reset() | {k: np.asarray(x[i]).tolist() for k, x in state._asdict().items()}, a))
             return State(*(np.asarray([r[k] for r in out], x.dtype) for k, x in state._asdict().items()))
 
+    return Mujoco
+
+
+def probe():
+    from unittest.mock import patch
+
+    from reference.ppo_study import native_paths
+    native_paths()
+    import jax
+    import jax.numpy as jnp
+    import numpy as np
+
+    from playgrad import native_ppo_bridge, ppo_demo_starts, transfer
+    from scripts import kinetix_family_ppo
+
+    Mujoco = fixture()
     level = transfer.EngineTask.level(SCENE)
     allowed = kinetix_family_ppo.LEVELS
     with patch.object(transfer, "Engine", return_value=Mujoco(level)):
