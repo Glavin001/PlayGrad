@@ -13,7 +13,7 @@ BOTH = {"l/h4_cartpole": ("won, 6.3M, at gravity 9.81", "won, 2.6M, at gravity 9
         "l/mjc_walker": ("won, 11.5M", "won, 3.0M"), "l/mjc_hopper": ("not won in 20M", "won, 3.0M")}
 # From "NablaEngine + NablaPO on the levels where PPO does worst" in stability-journal.md
 WORST = {"l/mjc_walker_easy": "won, 1.3M", **{n: "never won in 20M (one seed)" for n in ("l/car_swing_around", "l/h2_car_ramp", "l/h6_lorry")},
-         "l/h15_swing_up": "won from 3.1M to 5.4M with the cap at 3, lost after (one seed). Never with the cap at 1",
+         "l/h15_swing_up": "one of three seeds with the cap at 3 (won from 3.1M to 5.4M), none of three at 1.4, none of one at 1",
          "m/h16_thrustcontrol_right": "won and kept within 5M by one of three seeds with the thruster slope, by none without"}
 EARLIER = "s/h4_thrust_aim", "s/h2_one_wheel_car", "m/arm_left"
 

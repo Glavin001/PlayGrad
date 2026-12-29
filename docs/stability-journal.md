@@ -1199,7 +1199,8 @@ Seed 1, 1,220 updates (5M decisions). Original Kinetix, normal start, no noise. 
 | 2026-12-29 | Car-Ramp, follow-ups: seeds 2 and 3 of A and B, no hint, only the cap raised (two arms), one crash. From the run time | about 0.55 |
 | 2026-12-29 | Engine steps and slopes on eight levels, one container of 3 min, no training. From the run time | about 0.05 |
 | 2026-12-29 | Thruster slope, six runs of 5M decisions, and the cap on Swing-Up, one run of 20M. Three containers of 4 to 6 min. From the run time. Scored on CPU | about 0.27 |
-| | **Total since the authorization, metered until 02:28 UTC on 2026-12-29, then by run time** | **about 21.5 of 22.0** |
+| 2026-12-29 | Swing-Up at cap 1.4 (three seeds) and 3 (two seeds), 6M decisions each. Two containers of about 4.5 and 4 min. From the run time. Scored on CPU | about 0.15 |
+| | **Total since the authorization, metered until 02:28 UTC on 2026-12-29, then by run time** | **about 21.7 of 22.0** |
 
 From 02:29 UTC on 2026-12-29 other apps (`many-programs-*`) ran in the same workspace, so its metered total no longer measures PlayGrad alone.
 
@@ -1310,7 +1311,9 @@ The owner asked what else to fix before spending. Checked on CPU, no cost.
 
 Cost: three containers, at most .58 USD, about .45 expected. Scored on CPU.
 
-### Result: the cap was what blocked Swing-Up. The thruster test is inconclusive
+### Result: with the cap at 3 one seed wins Swing-Up. The thruster test is inconclusive
+
+**Corrected later the same day:** this section was headed "the cap was what blocked Swing-Up". Two more seeds at cap 3 did not win, see "Swing-Up at cap 1.4 against 3" at the end. The numbers below stand, for seed 1 only.
 
 Commit 6333dfd. All seven runs completed. Averaged policy, original Kinetix, normal start, no noise, one policy every 20 updates.
 
@@ -1413,3 +1416,22 @@ The owner's question: NablaPO's targets stop at 1 and training adds noise of .2,
 | Fewer than two seeds solved in each arm | The first win was partly luck. No claim for Swing-Up |
 
 **Cost.** Two containers, one after the other. The second starts only with what is left of the .25 after the first. Expected .17 in all. Scored on CPU.
+
+### Result: Swing-Up at cap 1.4 against 3. The first win was mostly luck
+
+Commit 68e9abd. All five runs completed, 1,480 updates (6.06M decisions). Only `learner.targets.action_bound` and the seed differ. Averaged policy, original Kinetix, normal start, no noise, 74 saved policies per run.
+
+| Cap | Seed | Training games won on NablaEngine | Saved policies that win in the original | Solved |
+|---|---|---|---|---|
+| 1.4 | 1 | 0 | 0 of 74 | no |
+| 1.4 | 2 | 0 | 0 of 74 | no |
+| 1.4 | 3 | 0 | 0 of 74 | no |
+| 3 | 1 (commit 6333dfd) | 37,325 | 34 of 74, 29 in a row | yes, from 3.1M |
+| 3 | 2 | 0 | 0 of 74 | no |
+| 3 | 3 | 1 | 0 of 74 | no |
+
+- **By the rule fixed before launch (fewer than two seeds solved in each arm): no claim for Swing-Up, and none about which cap is better.** One seed of six wins.
+- **So the cap is not what decides.** The replays above still show that a cap of 1 with noise .2 is too weak for this level. Raising it is needed there but does not make NablaPO find the way.
+- **What the other five do.** The three runs at cap 1.4, and seed 2 at cap 3, push one way at full power and hold the upper link out at 1.4 rad, about 1.9 from the goal against 2.2 to 2.3 when hanging. Seed 3 at cap 3 pushes one way with the pendulum almost hanging. None of them swings back. It is the same trap as on Thruster-Control-Right: the nearest place that can be held.
+- **How seed 1 found it.** At updates 158 and 159, 49 and 387 of the 512 games won together, while the policy was still changing a lot from one update to the next. The wins vanished and came back several times before they stayed.
+- **Likely reason, not tested:** all games start alike, run in step and follow one policy with noise of .2, so 512 games are close to one attempt. The slopes look 8 decisions ahead and favour moving nearer. Finding a way that leads away from the goal first is then left to chance.
