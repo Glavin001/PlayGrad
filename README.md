@@ -35,6 +35,7 @@ docker compose run --rm dev gamebench fixtures --suite all --split conformance -
 
 | Area | Entry point |
 |---|---|
+| Tasks as short programs that teach | [BehaviorGrad](docs/behaviorgrad.md) |
 | Simulation and state branching | [Runtime](playgrad/runtime.py) and [viewer](playgrad/viewer.py) |
 | Kinetix scene mapping and controls | [Levels](playgrad/levels.py) and [task interface](playgrad/official_bridge.py) |
 | Original game and policy scoring | [Kinetix evaluator](reference/official_bridge_policy.py) |
