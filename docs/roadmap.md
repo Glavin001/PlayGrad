@@ -31,7 +31,7 @@ We drifted before because this goal never became a checklist with pass marks. Th
 | ☐ | **4. Games** with rules, chance, stages and hidden information | Every game in `behaviorgrad/programs/` wins at least 95% at the practised size. Say where a hint is needed, and how many simulated moves it takes | Appears met, not confirmed with 10 trainings each |
 | ☐ | **5. Clear report** | For 20 programs we can't convert, the report names the line and what to write instead, before training. No false alarms on the 14 versions. `bg.teach` never switches to a weaker method without saying so | Partly built, not tested this way. Today it stops 13 of the 14 versions |
 | ☐ | **6. Better than results alone** | At most a tenth of the error of `guide="true"`, with the same runs and seeds, for every program in items 1 and 3. State that our student is told the list of steps and the baseline isn't | Shown for one program: 0.005 instead of 0.81 on the shortest way with 50 runs, written with `bg.table` |
-| ☐ | **7. Programs we didn't write** | At least 16 of 20 pass items 1, 2 and 6 | Not started |
+| ☐ | **7. Programs we didn't write** | At least 16 of 20 pass items 1, 2 and 6 | Prepared, not tested: 20 programs drawn at random from the CLRS benchmark and checked against the originals. None has been tried with the framework. [The list](research/outside-programs.md): don't open it while working on the framework, until it is frozen |
 
 **Existing programs must not get worse:** all current tests pass, and programs that work today still meet items 1 and 2.
 
@@ -75,3 +75,4 @@ Items ticked, thresholds changed with the owner's agreement, and decisions.
 - **2026-12-29** Roadmap created. Every status and number was checked against our own results. No threshold was changed.
 - **2026-12-29** Open, waiting for the owner's decision: item 6 can't be passed on programs that are easy to learn from results alone. On the tax, `guide="true"` already gets 0.011 to 0.032 with 50 runs, so a tenth of that is 0.001 to 0.003. The same can happen in item 7.
 - **2026-12-29** Decision: BehaviorGrad goes into `main` on its own, as one commit, so that work can continue in parallel. Its single commits stay readable in [pull request 2](https://github.com/Glavin001/PlayGrad/pull/2), also those that the research documents name.
+- **2026-12-29** Item 7: the 20 programs are fixed. The rules were committed before the draw (`b567b78`). Whoever builds the framework doesn't read the list or the programs before the freeze.
