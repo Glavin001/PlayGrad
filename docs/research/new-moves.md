@@ -62,11 +62,16 @@ Adding numbers to the description also makes the student a little bigger. If "tu
 | **turns against now, 16 other sorts** | **-4.8** (-8.9 to -0.6) |
 | turns against now, no other sorts | -8.2 (-12.8 to -3.5) |
 
-- **The description was not what was missing. The opposite: saying more made students worse.** The idea this study was built on is wrong, at least with 512 programs.
+- **Adding the turns made students worse,** with 512 programs. By the rule above, "the description was what was missing" is not shown. See the correction below for what this does not say.
 - **Variety of moves:** not shown for students that read what options do now. Shown for those that read the turns (+5.1), but they end up lower all the same.
 - **Not solved.** 7 points are missing to what practice with the very sorts reaches.
 
-What stands out was not part of the question. Every student wins about 99% of its own programs and about 65% of new ones, also with nothing but familiar moves. It knows its 512 programs by heart. Then more numbers to read are more to learn by heart. A check of the data also showed that moments which look exactly alike hardly exist (2 of 98,496), so the missing information is rarely a dead end.
+What stands out was not part of the question. Every student wins about 99% of its own programs and about 65% of new ones, also with nothing but familiar moves. It knows its 512 programs by heart. Then more numbers to read are more to learn by heart. Moments which look exactly alike hardly exist in the data (2 of 98,496).
+
+**Correction.** An earlier version of this page concluded from those last two points that missing information does not matter. That does not follow.
+
+- Moments that never repeat can be learnt by heart one by one. In a new program the same description can still leave the answer open, as with the swap and the trade. The count says something about this data, not about the task.
+- The turns are not what a move means. They are measured by running it with one more and one less. The values are exact, but how a move behaves further away is left to guess. The language knows the rule itself: "a becomes b", "b becomes b + min(a, 9 - b)". No student has read that yet.
 
 ## Second round: more programs
 
@@ -78,3 +83,5 @@ Programs cost next to nothing, they are written by chance and solved in a fracti
 - **Training:** 25,600 updates for every arm, four times as many as before, because 8,192 programs cannot be learnt in 6,400. Everything else stays, also the test programs and the ten seeds with their left-out sorts.
 - **More programs help with a new sort of move** if 8,192 beat 512, with a paired 95% interval above zero. For each way of reading.
 - **Saying more pays off with enough programs** if "turns" beats "now" at 8,192 in the same way.
+
+**Changed before any run of this round:** the students that read turns are dropped, and the last rule with them. Turns are a measurement around a point, not the meaning of a move, so they are not worth more computing. A study in which students read the rules themselves takes their place and gets its own protocol.
