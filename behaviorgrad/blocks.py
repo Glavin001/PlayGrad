@@ -107,7 +107,7 @@ def sort(xs: row):
     a, b, c = sorted(xs)
     return a + 2 * b + 3 * c
 
-@block("Picking", TAKEN)
+@block("Picking", TAKEN, NONE)
 def pick_by_condition(x: real, y: real): return bg.where(x >= y, 2 * x, y)
 
 

@@ -41,7 +41,7 @@ One limit: compiled real numbers are rounded in the last bit, sometimes differen
 | smallest and largest | `return 2 * bg.min(x, y) + bg.max(x, y, 1)` | 1 for the value that is picked, 0 for the others. At a tie they share it equally | the same |
 | python min and max | `return min(xs) + 3 * max(xs)` | 1 for the value that is picked, 0 for the others | none |
 | sort | `a, b, c = sorted(xs)`<br>`return a + 2 * b + 3 * c` | 1 for the value that is picked, 0 for the others | none |
-| pick by condition | `return bg.where(x >= y, 2 * x, y)` | that of the branch that is taken. The comparison itself adds 0 | the same |
+| pick by condition | `return bg.where(x >= y, 2 * x, y)` | that of the branch that is taken. The comparison itself adds 0 | none |
 
 ## Questions
 

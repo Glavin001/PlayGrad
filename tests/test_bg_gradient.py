@@ -1,4 +1,6 @@
-"""Test 2 of the gradient: it is right. For games: against small changes of the student, and against games that are really played. And it teaches."""
+"""Test 2 of the gradient: it is right. For games: against small changes of the student, and against games that are really played.
+For calculations: against small changes of every input, calculated with fractions. And it teaches."""
+from fractions import Fraction
 import math
 
 import jax
@@ -8,9 +10,15 @@ import pytest
 
 import behaviorgrad as bg
 from behaviorgrad.batch import Batch, Differs
+from behaviorgrad.blocks import BLOCKS
+from behaviorgrad.calculation import Rule
 from behaviorgrad.gradient import World, sized, world
+from behaviorgrad.number import plain
 from behaviorgrad.programs.delivery import Deliver
 from behaviorgrad.programs.doors import Doors
+from behaviorgrad.programs.product import product
+from behaviorgrad.programs.roads import trip
+from behaviorgrad.programs.scheduling import batch_time
 from behaviorgrad.programs.workshop import MakeTool
 
 CLOSE = 1e-4  # 0.01%
@@ -184,3 +192,109 @@ def test_rules_that_compile_to_something_else_are_never_taught():
         def goal(s): return s.n == 3
     with pytest.raises(Differs, match="Odd, go in play.*plain Python gives"):
         bg.teach(Odd, guide="gradient")
+
+
+# Calculations
+
+def whole_numbers(f):
+    """The same rule for whole numbers in place of real ones"""
+    def turned(kind): return bg.Many(turned(kind.kind), kind.n) if isinstance(kind, bg.Many) else bg.Count(int(kind.low), int(kind.high)) if isinstance(kind, bg.Real) else kind
+    g = lambda **named: f(**named)
+    g.__name__, g.kinds, g.hidden, g.seen = f.__name__, {k: turned(v) for k, v in f.kinds.items()}, [], list(f.kinds)
+    return g
+
+
+def by_small_change(r, row, known):
+    """The derivative for every number of a row, with exact fractions, from both sides. None where there is no derivative"""
+    hair, out = Fraction(1, 10 ** 6), []
+    exact = [int(v) if jump and not k else Fraction(v) for v, jump, k in zip(row.tolist(), r.jumps, known)]
+
+    def value(numbers):
+        named = {}
+        for v, (k, at, kind) in zip(numbers, r.parts):
+            v = kind.options[v] if isinstance(kind, bg.Choice) else v
+            named[k] = v if at is None else named.get(k, []) + [v]
+        return plain(r.f(**named))
+    for i, k in enumerate(known):
+        if not k:
+            out.append(None)
+            continue
+        low, here, high = (value([v + d if j == i else v for j, v in enumerate(exact)]) if d else value(exact) for d in (-hair, 0, hair))
+        out.append((float((here - low) / hair), float((high - here) / hair)))
+    return out
+
+
+def wrong(r, x, slope, known):
+    """Where the backward pass is not the derivative: (kind of place, input, found, from the left, from the right)"""
+    found = []
+    for row, s, ok in zip(x, slope, known):
+        for name, v, k, sides in zip(r.names, s, ok, by_small_change(r, row, ok)):
+            if k:
+                (left, right), close = sides, CLOSE * max(1, *map(abs, sides))
+                smooth = abs(left - right) <= close
+                if not (min(sides) - close <= v <= max(sides) + close) and (smooth or max(map(abs, sides)) < 1e4):  # above that the result itself jumps
+                    found.append(("smooth" if smooth else "tie", name, float(v), left, right))
+    return found
+
+
+@pytest.mark.parametrize("name", BLOCKS)
+def test_the_backward_pass_is_the_derivative_of_every_block(name):
+    b = BLOCKS[name]
+    for f in (b.f, whole_numbers(b.f)):
+        r = Rule(f)
+        x = r.draw(np.random.default_rng(0), 64)
+        _, slope, known, _ = r.all(x)
+        assert not wrong(r, x, slope, known)
+        real, whole = known[:, ~r.jumps], known[:, r.jumps]
+        assert real.all() and np.isfinite(slope[known]).all()
+        if f is not b.f:
+            assert whole.all() if b.whole == "the same" else not whole.all()
+        if (rows := slope[known & (np.abs(slope) > .1)]).size:  # what must fail: 1% off, or broken
+            assert wrong(r, x, slope * 1.01, known), rows
+            assert wrong(r, x, slope * math.nan, known)
+
+
+def test_a_tie_gives_a_slope_between_the_two_sides():
+    s = bg.gradient(trip, SA=2, SB=5, AB=3, AT=6, BT=3)  # S-B is as long as S-A-B, and S-A-T as both
+    assert s.value == 8 and s["SB"] == s["AB"] == .25 and s["BT"] == .5 and s["AT"] == .5 and s["SA"] == .75
+    for k in trip.kinds:
+        sides = bg.slope(trip, k, SA=2, SB=5, AB=3, AT=6, BT=3)
+        assert sides.right <= s[k] <= sides.left
+
+
+def test_the_shortest_way_is_in_the_gradient():
+    assert dict(bg.gradient(trip, SA=2, SB=6, AB=1, AT=7, BT=3)) == dict(SA=1, SB=0, AB=1, AT=0, BT=1)
+
+
+def test_no_derivative_is_said_with_its_line():
+    s = bg.gradient(BLOCKS["lookup"].f, xs=[1., 2., 3.], a=7)
+    assert s["xs"] == [0, 1, 0] and s["a"] is None and "a % 3" in s.why["a"]
+    s = bg.gradient(BLOCKS["choice"].f, how="add", x=1., y=2.)
+    assert s["how"] is None and s.why["how"] == "how is a choice" and s["x"] == s["y"] == 1
+
+
+def test_a_branch_that_is_not_taken_cannot_break_the_gradient():
+    real = bg.Real(-2, 2)
+
+    @bg.rule
+    def careful(a: real, b: real):
+        part = a / b if b != 0 else a
+        return part + bg.sqrt(a) if a > 0 else part
+    assert dict(bg.gradient(careful, a=-1., b=0.)) == dict(a=1, b=0) and dict(bg.gradient(careful, a=0., b=2.)) == dict(a=.5, b=0)
+    assert dict(bg.gradient(careful, a=1., b=2.)) == dict(a=1, b=-.25)
+
+    @bg.rule
+    def broken(a: real): return bg.sqrt(bg.abs(a))
+    r = Rule(broken)
+    assert not np.isfinite(r.all(np.zeros((1, 1), np.float32))[1]).all()  # here there is none, and bg.teach leaves the run out and counts it
+
+
+def test_the_gradient_teaches_a_calculation_with_fewer_runs():
+    few, more = (bg.teach(trip, 50, guide=g, updates=1500) for g in ("true", "gradient"))
+    assert more.error < .5 * few.error and more.cost["runs of the program"] == 50
+    assert abs(more.answer(SA=2, SB=6, AB=1, AT=7, BT=3) - 6) < 1.5
+    assert bg.teach(trip, 50, guide="method", updates=100).teacher == "results and the author's steps"
+    with pytest.raises(ValueError, match="no steps to follow"):
+        bg.teach(product, 50, guide="method")
+    with pytest.raises(TypeError, match="gate, machine"):
+        bg.teach(batch_time)

@@ -6,6 +6,8 @@ Run from the repository root:
     python reports/behaviorgrad/gradients.py tune OUT.jsonl World ...         # seeds 100 to 102, every setting
     python reports/behaviorgrad/gradients.py study OUT.jsonl TUNED.jsonl World ...   # seeds 10 to 19, the best setting of each student
     python reports/behaviorgrad/gradients.py table OUT.jsonl
+    python reports/behaviorgrad/gradients.py blocks OUT.jsonl                 # test 3: does the gradient of every building block teach?
+    python reports/behaviorgrad/gradients.py blocks-table OUT.jsonl
 """
 import json
 import math
@@ -140,15 +142,53 @@ def run(world, who, seed, setting):
     return dict(world=world, student=who, seed=seed, setting=setting, done=watch.done, wins=wins[-1], best=max(wins), spent=watch.spent, history=watch.history[::max(1, len(wins) // 50)])
 
 
+# Test 3: every building block on its own
+
+FEW, RUNS = 50, 10  # runs of the program, and students
+
+
+def block(name):
+    """A small network learns one building block from 50 runs: from results, from results and gradients, and from as many results as numbers in the second"""
+    from behaviorgrad.blocks import BLOCKS
+    from behaviorgrad.calculation import compiled, teach
+    f = BLOCKS[name].f
+    wide = len(compiled(f).parts)
+    out = dict(block=name, inputs=wide, errors={})
+    for who, how, n in (("results", "true", FEW), ("gradient", "gradient", FEW), ("more results", "true", FEW * (1 + wide))):
+        students = [teach(f, n, seed, guide=how, updates=1500) for seed in range(RUNS)]
+        out["errors"][who] = [s.error / s.spread for s in students]
+    return out
+
+
+def teachable():
+    """Blocks with an input that has a derivative which is not zero everywhere"""
+    import numpy as np
+    from behaviorgrad.blocks import BLOCKS
+    from behaviorgrad.calculation import compiled
+    for name, b in BLOCKS.items():
+        r = compiled(b.f)
+        _, slope, known, _ = r.all(r.draw(np.random.default_rng(0), 256))
+        if (known & (slope != 0)).any():
+            yield name
+
+
+def blocks_table(path):
+    rows = read(path)
+    print("| Block | Inputs | 50 results | 50 results and gradients | Gradient better in | As many results as numbers |\n|---|---:|---:|---:|---:|---:|")
+    for r in rows:
+        a, b, c = (r["errors"][k] for k in ("results", "gradient", "more results"))
+        print(f"| {r['block']} | {r['inputs']} | {statistics.mean(a):.3f} | {statistics.mean(b):.3f} | {sum(y < x for x, y in zip(a, b))} of {len(a)} | {statistics.mean(c):.3f} |")
+
+
 # Many runs
 
-def every(path, jobs, at_once=3):
+def every(path, jobs, at_once=3, how="run"):
     """Runs all jobs in processes of their own and appends one line for each."""
     running = []
     with open(path, "a") as out:
         while jobs or running:
             while jobs and len(running) < at_once:
-                running.append(subprocess.Popen([sys.executable, __file__, "run", *map(str, jobs.pop(0))], stdout=subprocess.PIPE, text=True))
+                running.append(subprocess.Popen([sys.executable, __file__, how, *map(str, jobs.pop(0))], stdout=subprocess.PIPE, text=True))
             done = next((p for p in running if p.poll() is not None), None)
             if done is None:
                 time.sleep(.2)
@@ -209,5 +249,11 @@ if __name__ == "__main__":
     elif how == "study":
         best = chosen(rest[1])
         every(rest[0], [(w, s, seed, json.dumps(best[w, s])) for w in rest[2:] for seed in SEEDS for s in STUDENTS])
+    elif how == "block":
+        print(json.dumps(block(rest[0])))
+    elif how == "blocks":
+        every(rest[0], [(name,) for name in teachable()], how="block")
+    elif how == "blocks-table":
+        blocks_table(rest[0])
     else:
         table(rest[0])

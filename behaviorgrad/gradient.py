@@ -190,8 +190,17 @@ def world(program, starts=None, most=200_000):
     return World(Solution(t, starts, most))
 
 
-def gradient(program, student=None, starts=None, most=200_000):
-    """See the top of this file. student: what bg.teach returned, a function from a state to its odds in the order of task(program).moves, or None for equal odds."""
+def gradient(program, *args, **named):
+    """For a game: gradient(program, student=None, starts=None, most=200_000), see the top of this file.
+    student: what bg.teach returned, a function from a state to its odds in the order of task(program).moves, or None for equal odds.
+    For a bg.rule: gradient(rule, **inputs), how the result changes with every input. See calculation.py."""
+    if hasattr(program, "kinds"):
+        from .calculation import slopes
+        return slopes(program, **named)
+    return _of_a_game(program, *args, **named)
+
+
+def _of_a_game(program, student=None, starts=None, most=200_000):
     try:
         w = world(program, starts, most)
     except TooLarge as e:
