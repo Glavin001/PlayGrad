@@ -19,7 +19,7 @@ def trainer(d, how, total, rate):
     import jax
     import jax.numpy as jnp
     import optax
-    init, apply = network()
+    init, apply = network("turns" in d)
     look, play, _, best, first = tools(apply)
     lesson = best if how == "judge" else first
     opt = optax.chain(optax.clip_by_global_norm(1.), optax.adam(optax.cosine_decay_schedule(rate, total)))
@@ -88,7 +88,7 @@ def teach(table, d, students, how, total, rate):
     path = paths(table, [p for _, p in students]) if how == "copy" else np.zeros((len(students), 1), bool)
     params, _ = trainer(d, how, total, rate)(jnp.array([s for s, _ in students]), jnp.asarray(firsts), jnp.array([len(p) for _, p in students]), jnp.asarray(path))
     assert all(bool(jnp.isfinite(v).all()) for v in jax.tree.leaves(params)), "a student fell apart"
-    wins = tools(network()[1])[2]
+    wins = tools(network("turns" in d)[1])[2]
     go = jax.jit(jax.vmap(lambda p, i: wins(p, d, i), (0, None)))
     i = table["first"]
     full = np.concatenate([i, np.repeat(i[:1], -len(i) % 256)])

@@ -56,3 +56,19 @@ def test_it_says_when_it_does_not_apply():
         for m in bg.solve(Tool).way(s):
             s = t.step(s, m)
         Reader(t)(s)
+
+
+def test_turns_tell_moves_apart_that_look_the_same_now():
+    class Two(bg.Game):
+        a, b = bg.Count(0, 9, start=5), bg.Count(0, 9, start=2)
+        @bg.action
+        def trade(s): s.a -= 3; s.b += 3
+        @bg.action
+        def swap(s): x, y = s.a, s.b; s.a = y; s.b = x
+        def goal(s): return s.b >= 9
+    t = bg.task(Two)
+    read, start = Reader(t), t.start()
+    now, turns = read(start)[2], read.turns(start)
+    assert [p[0] for p in now[0]] == [p[0] for p in now[1]]          # both take 3 from a and give them to b
+    assert turns[0] == [[(1, 1), (0, 0)], [(0, 0), (1, 1)]]          # a trade keeps doing so
+    assert turns[1] == [[(0, 0), (1, 1)], [(1, 1), (0, 0)]]          # a swap depends on the other one

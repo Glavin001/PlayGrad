@@ -77,3 +77,29 @@ class Reader:
             options.append([float(not refused), float(refused), _small(gain / 2), float(gain < 0)])
             pairs.append([[_small((b - a) / 2), float(b != a), float(k in unmet), _small(unmet.get(k, 0.) / 2), b / 4] for k, a, b in zip(self.names, now, after)])
         return quantities, options, pairs
+
+    def turns(self, state):
+        """[option][quantity][other] -> (up, down): how many more of the quantity there are after the option, for one more and for one less of the other before.
+        A trade says 1 for itself and 0 for others, a swap the reverse, doubling says 2. What an option does now looks the same for many of them."""
+        t, now = self.task, [getattr(state, k) for k in self.names]
+
+        def after(values):
+            out = []
+            for m in t.moves:
+                s = object.__new__(t.State)
+                for (k, kind), v in zip(t.fields.items(), values):
+                    setattr(s, k, kind.wrap(v, k))
+                s._stage = state._stage
+                token = NEEDS.set([])
+                try:
+                    with Tape():
+                        t.actions[m.name](s, **dict(m.args))
+                finally:
+                    NEEDS.reset(token)
+                out.append([int(plain(getattr(s, k))) for k in self.names])
+            return out
+        here, sides = after(now), []
+        for by in (1, -1):
+            sides.append([after([*now[:i], v + by, *now[i + 1:]]) for i, v in enumerate(now)])
+        n = range(len(now))
+        return [[[tuple(_small((sides[c][i][o][j] - here[o][j]) * by) for c, by in ((0, 1), (1, -1))) for i in n] for j in n] for o in range(len(t.moves))]

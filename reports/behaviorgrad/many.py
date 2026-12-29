@@ -131,14 +131,14 @@ def habits(options, open_):
     return may, may & (after <= after.min(1, keepdims=True))
 
 
-def make(family, path, amount, seed, other=None, source=None):
+def make(family, path, amount, seed, other=None, source=None, turns=False):
     """Programs that need at least 4 moves and are rarely won without thought, each a different one, solved and read by the language.
     source(chance) -> (program, less): every program in less lacks a part, and has to be harder or impossible to win."""
     import numpy as np
     import behaviorgrad as bg
     from behaviorgrad.reading import OPTION, PAIR, QUANTITY, Reader
     r, seen, tried, began = random.Random(f"{family} {seed}"), set(), 0, time.time()
-    out = {k: [] for k in ("quantities", "options", "pairs", "next", "after", "open", "won", "first", "far", "one")}
+    out = {k: [] for k in ("quantities", "options", "pairs", "next", "after", "open", "won", "first", "far", "one", *["turns"] * turns)}
     count = 0
     seen |= {str(n) for n in np.load(other)["names"]} if other else set()
     names = []
@@ -177,7 +177,11 @@ def make(family, path, amount, seed, other=None, source=None):
         i = 0
         while not won[i]:
             one[i], i = 1, nxt[i, int(after[i].argmin())]
-        for k, v in dict(quantities=q, options=o, pairs=p, next=to + count, after=after, open=np.arange(OPTIONS) < moves, won=won, far=sol.far, one=one).items():
+        extra = {}
+        if turns:
+            extra["turns"] = np.zeros((n, OPTIONS, FIELDS, FIELDS, 2))
+            extra["turns"][~won, :moves, :f, :f] = [read.turns(s) for s, w in zip(sol.states, won) if not w]
+        for k, v in dict(quantities=q, options=o, pairs=p, next=to + count, after=after, open=np.arange(OPTIONS) < moves, won=won, far=sol.far, one=one, **extra).items():
             out[k].append(np.broadcast_to(v, (n, OPTIONS)) if k == "open" else v)
         out["first"].append(count)
         count += n
@@ -190,8 +194,9 @@ def make(family, path, amount, seed, other=None, source=None):
 
 # The student
 
-def network():
-    """Quantities and options tell each other about themselves, over and over with the same weights. Any number of either fits, in any order."""
+def network(turns=False):
+    """Quantities and options tell each other about themselves, over and over with the same weights. Any number of either fits, in any order.
+    turns: it also reads how the result of an option turns with each quantity, and hears from those quantities along it."""
     import jax
     import jax.numpy as jnp
     from behaviorgrad.reading import OPTION, PAIR, QUANTITY
@@ -204,15 +209,19 @@ def network():
         k, w = jax.random.split(key, 10), WIDTH
         return dict(q=dense(k[0], QUANTITY, w), o=dense(k[1], OPTION, w), p=dense(k[2], PAIR, 2 * w), fq=dense(k[3], w, 2 * w, .6), fo=dense(k[4], w, 2 * w, .6),
                     qa=dense(k[5], 2 * w, 2 * w), qb=dense(k[6], 2 * w, w, .5), oa=dense(k[7], 2 * w, 2 * w), ob=dense(k[8], 2 * w, w, .5),
-                    score=dense(k[9], w, 1, .01), value=dense(k[9], w, 1, .01))
+                    score=dense(k[9], w, 1, .01), value=dense(k[9], w, 1, .01)) | (dict(own=dense(k[2], 4, 2 * w), up=dense(k[3], w, 2 * w, .6), down=dense(k[4], w, 2 * w, .6)) if turns else {})
 
     def apply(p, x):
         """x: a batch of moments. Returns a score for every option, and one number for the moment"""
         there, open_ = (x["quantities"][..., -1:] != 0) | (jnp.abs(x["pairs"]).sum((1, 3))[..., None] > 0) | (x["quantities"][..., 4:5] > 0), x["open"][..., None]
         q, o, e = put(p["q"], x["quantities"]) * there, put(p["o"], x["options"]) * open_, put(p["p"], x["pairs"])
         both = (there[:, None] & open_[:, :, None]).astype(jnp.float32)
+        if turns:  # [moment, option, quantity, other, up or down]
+            own = jnp.diagonal(x["turns"], axis1=2, axis2=3).swapaxes(2, 3)
+            e = e + put(p["own"], jnp.concatenate([own, x["turns"].sum(3) - own], -1))
         for _ in range(ROUNDS):
-            to_o, to_q = jnp.split(jax.nn.relu(e + put(p["fq"], level(q))[:, None] + put(p["fo"], level(o))[:, :, None]) * both, 2, -1)
+            heard = sum(jnp.einsum("boji,biw->bojw", x["turns"][..., c], put(p[k], level(q)) * there) for c, k in enumerate(("up", "down"))) if turns else 0
+            to_o, to_q = jnp.split(jax.nn.relu(e + heard + put(p["fq"], level(q))[:, None] + put(p["fo"], level(o))[:, :, None]) * both, 2, -1)
             to_o, to_q = to_o.sum(2), to_q.sum(1)
             o = o + put(p["ob"], jax.nn.relu(put(p["oa"], jnp.concatenate([level(o), to_o], -1))))
             q = q + put(p["qb"], jax.nn.relu(put(p["qa"], jnp.concatenate([level(q), to_q], -1))))
@@ -242,7 +251,7 @@ def join(parts, amounts):
 def tools(apply):
     import jax
     import jax.numpy as jnp
-    def look(d, i): return {k: d[k][i].astype(jnp.float32) if k != "open" else d[k][i] for k in ("quantities", "options", "pairs", "open")}
+    def look(d, i): return {k: d[k][i].astype(jnp.float32) if k != "open" else d[k][i] for k in ("quantities", "options", "pairs", "open", "turns") if k in d}
 
     @jax.jit
     def play(params, d, i, key):
