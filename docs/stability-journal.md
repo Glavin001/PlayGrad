@@ -1056,13 +1056,16 @@ The average first-motor command at decision 52 of the winning run, where the car
 
 | Decisions of training | NablaPO, noise .2 | NablaPO, noise .8 | NablaPO, PPO's settings | PPO with NablaPO's settings | PPO |
 |---|---|---|---|---|---|
-| 4M | -.12 | -.82 | -.06 | -.01 | +.23 |
-| 10M | -.58 | -.86 | -.78 | -.49 | +.28 |
-| 13M | -.73 | -.77 | -.86 | -.57 | +.56 |
-| 15.2M | -.46 | -.65 | -.67 | -.57 | +1.18 |
-| Last | -.69 | -.92 | -.75 | -.70 | +2.08 |
+| 4M | -.12 | -.82 | -.06 | -.01 | -1.02 |
+| 10M | -.58 | -.86 | -.78 | -.49 | -1.17 |
+| 13M | -.73 | -.77 | -.86 | -.57 | -1.21 |
+| 15.2M | -.46 | -.65 | -.67 | -.57 | +2.20 |
+| Last | -.69 | -.92 | -.75 | -.70 | +3.58 |
 
-Every run that fails learns to brake on the ramp, also the PPO run without any slopes. The PPO run that wins never does.
+**Corrected on 2026-12-29.** The PPO column was wrong (+.23, +.28, +.56, +1.18, +2.08), and so was the conclusion "the PPO run that wins never brakes". My copy of PPO's network used tanh after the first layer, where Kinetix has ReLU. All PPO numbers in this chapter that
+came from the copy are measured again. The wins of PPO in original Kinetix were scored with the real network and stand. `tests/test_learner_audit.py` now compares the copy with the real network.
+
+**All runs learn to brake on the ramp first, the winning PPO run too.** Between 13M and 15.2M decisions PPO switches to full drive. The others never do. So the runs part in getting out of braking, not in falling into it.
 
 It is the cause, not a side effect. Only the command on the ramp is replaced, without noise. Wins from nine moments of the winning run (decisions 8 to 52):
 
@@ -1080,12 +1083,12 @@ Games with the training noise of .8, from decisions 28 to 52. The physics limits
 
 | Average command on the ramp | NablaPO's policies | PPO's policy |
 |---|---|---|
-| -.8 | 0% won, up to 8% hazard | 0% won, up to 8% hazard |
-| 1, the most a NablaPO target allows | 0 to 12% won, 71 to 92% hazard | 0 to 21% won, 75 to 92% hazard |
-| 2.4, as PPO learned | 4 to 79% won | 88 to 100% won |
+| -.8 | 0% won, up to 8% hazard | 0% won, up to 12% hazard |
+| 1, the most a NablaPO target allows | 0 to 12% won, 71 to 92% hazard | 4 to 38% won, 62 to 83% hazard |
+| 2.4 (PPO learned up to 3.6) | 4 to 79% won | 92 to 100% won |
 
 - NablaPO caps its targets at 1 (`learner.targets.action_bound`). A policy at 1 plays full drive only half of the time with this noise. PPO has no cap, so it can drown out its noise. **I raised the noise and left the cap, so runs 1 and 2 were not a fair test.** The cap was not in
-  the list of differences.
+  the list of differences. That list was made by hand. The full one: [nablapo-vs-ppo.md](nablapo-vs-ppo.md).
 - ~~It does not explain the failure at noise .2~~ **Wrong, see the last result of this chapter.** I concluded this because full drive on the ramp wins 100% there from decisions 48 and 52.
 
 ### Slopes against trial and error, for the same state, critic and noise
@@ -1097,11 +1100,13 @@ How the average payoff of a window changes when all its first-motor commands mov
 | NablaPO, noise .8, end | 40 | +.003 (.000) | +.002 (.008) | +.003 (.001) |
 | | 44 | -.008 (.001) | +.011 (.021) | -.007 (.001) |
 | | 52 | -.215 (.050) | +.82 (.98) | -.35 (.12) |
-| PPO, 14.7M | 40 | +.004 (.005) | -1.23 (.49) | -.001 (.007) |
-| | 52 | +.142 (.014) | +4.57 (.82) | +.166 (.032) |
-| | 60 | +.001 (.002) | -.182 (.014) | +.002 (.004) |
+| PPO, 14.7M | 40 | +.008 (.004) | +.046 (.046) | +.009 (.006) |
+| | 52 | +.566 (.079) | +3.83 (4.31) | +.399 (.109) |
+| | 60 | +.003 (.001) | +.085 (.004) | +.001 (.001) |
+| PPO, 15.7M | 40 | +.362 (.036) | +2.24 (.71) | +.330 (.057) |
+| | 44 | +.497 (.060) | +5.82 (.89) | +.411 (.100) |
 
-- Trial and error agrees with the truth at every point tested. On the run-up the slopes are 10 to 100 times noisier, and at some points clearly wrong.
+- Trial and error agrees with the truth at every point tested. The slopes are about 4 to 40 times noisier, and at some points clearly wrong. (PPO's rows corrected on 2026-12-29, see above.)
 - The clear errors come from commands outside the limits: they pass on the slope at the limit (`clamp_grad = "ste"`), although moving them changes nothing. Without these the slopes agree with the truth within their (large) error.
 - **At the end of training an exact method would also brake** (true -.215 at decision 52). So bad slopes do not explain why the trained policy stays there. They may have led it there.
 - **Correction:** I wrote that the critic knew full drive on the run-up pays and that the policy did not follow. That held eight commands at full drive at once. Moving the policy's commands from where they are changes almost nothing (.003), so there was
@@ -1125,7 +1130,7 @@ Seed 1, all 20M decisions, commit 2bb0227. Original Kinetix, normal start, no no
 | Run 2 | PPO's settings, cap at 1 | 0 of 227 (all scored) | never | -.75 |
 | **A** | cap at 3 | **59 of 61** | **update 80, .33M decisions** | +2.97 |
 | **B** | A with trial and error in place of slopes | 51 of 61 | update 800, 3.3M (newest policy: 640, 2.6M) | +2.57 |
-| PPO, same starts, for reference | its own learner | all from its first win on | 18.4M | +2.08 |
+| PPO, same starts, for reference | its own learner | all from its first win on | 18.4M | +3.58 |
 
 - **By the reading fixed before launch: the cap was the obstacle, and slopes are good enough here.** The slopes do not hurt on this level. The learner with slopes wins about 8 to 10 times sooner than the same learner without them. One seed.
 - The noise of the slopes along the winning run, measured above, is real but did not keep the learner from winning.
@@ -1194,3 +1199,12 @@ From 02:29 UTC on 2026-12-29 other apps (`many-programs-*`) ran in the same work
 
 The owner authorized 20 USD of further Modal spend on 2026-12-28, counted from the image build row. On 2026-12-29 the owner added 0.40 USD for two NablaPO runs on Car-Ramp. Later that day the owner added 1 USD for experiments.
 Ten containers launched before the ten-minute limit was known ran up to 20 minutes. Every later one stayed under ten.
+
+## 2026-12-29. Audit of NablaPO against PPO
+
+The owner asked for every difference. The earlier lists were made by hand from PPO's settings and could not show what only NablaPO has. Full list: [nablapo-vs-ppo.md](nablapo-vs-ppo.md), kept complete by `tests/test_learner_audit.py`. CPU only, no cost.
+
+- **New, not tested: thrusters.** A thruster command below 0 has slope exactly 0 (0 at -.05, not 0 at +.05), because `clamp_grad` repairs only the range -1 to 1 and thrusters use 0 to 1. 32 of 74 levels have thrusters. With noise .2 a thruster that is learned off can hardly
+  come back. Whether this has cost a level is unknown: Thruster-Goal has a thruster too.
+- **New, does not matter here:** inputs cut at 10 standard deviations. Along Car-Ramp's winning run 0 to 2 of 679 inputs are cut.
+- **Found on the way:** the wrong PPO copy, corrected above.

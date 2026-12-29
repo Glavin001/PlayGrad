@@ -54,19 +54,24 @@ def ppo(z):
     return first + body[:5] + [dense("['Dense_0']")], first + body[5:] + [dense("['Dense_1']")]
 
 
+def play_ppo(x, net):
+    """Kinetix's network: ReLU after the first layer, which policy and critic share, then tanh."""
+    return mlp(np.maximum(x @ net[0][0] + net[0][1], 0), net[1:], np.tanh)
+
+
 def policy_of(actor):
     z = read(actor)
     if any(k.startswith("actor/") for k in z):
         net = layers(z, "actor/['net'][{}][{}]")
         return lambda x: mlp(norm(x, z["actor/['obs_norm'][0]"], z["actor/['obs_norm'][1]"]), net, silu)
     net = ppo(z)[0]
-    return lambda x: mlp(x, net, np.tanh)
+    return lambda x: play_ppo(x, net)
 
 
 def critic_of(actor, full):
     if full is None:
         net = ppo(read(actor))[1]
-        return lambda x: mlp(x, net, np.tanh)[:, 0]
+        return lambda x: play_ppo(x, net)[:, 0]
     z = read(full)
     net = layers(z, "critic/[{}][{}]")
     return lambda x: mlp(norm(x, z["cnorm/[0]"], z["cnorm/[1]"]), net, silu)[:, 0]

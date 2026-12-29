@@ -104,7 +104,7 @@ ARMS["demo-starts-ppo-settings"] = Arm(
                'learner.actor.init="orthogonal"', 'learner.critic.init="orthogonal"',
                "learner.actor.out_scale=0.00707107", "learner.critic.out_scale=0.707107"))  # the library multiplies by sqrt(2)
 # Compared with demo-starts-ppo-settings, one change: targets may reach 3 in place of 1. The physics limits a command to 1 after the noise is added, so a policy
-# capped at 1 plays full drive only half of the time. PPO has no cap and reached 2.4.
+# capped at 1 plays full drive only half of the time. PPO has no cap and reached 3.6.
 ARMS["demo-starts-ppo-uncapped"] = Arm(
     "Does the learner win with PPO's settings if its commands may drown out the noise, as PPO's do?",
     patches=ARMS["demo-starts-ppo-settings"].patches,
