@@ -88,6 +88,21 @@ ARMS["demo-starts"] = Arm(
 ARMS["demo-starts-noise"] = Arm(
     "Does the learner win from the same starts if its training noise is .8 in place of .2?",
     patches=ARMS["demo-starts"].patches, overrides=(*ARMS["demo-starts"].overrides, "learner.window.act_noise=0.8"))
+# Compared with demo-starts, the settings of Kinetix's PPO. Many changes at once: a win shows that settings are enough, not which one.
+ARMS["demo-starts-ppo-settings"] = Arm(
+    "Does the learner win from the same starts with every setting of Kinetix's PPO that it can take over?",
+    patches={
+        # PPO has raw inputs: the statistics stay at mean 0 and variance 1. The library still clips inputs to +-10
+        TRAINER: (("            cnorm = critic_mod.update_norm(cnorm, xs.reshape(-1, xs.shape[-1]), C.norm_rate, C.norm_kind)\n", ""),),
+        # PPO counts running out of time as the end
+        WINDOWS: (*ARMS["demo-starts"].patches[WINDOWS],
+                  ("            v2 = jnp.where(jnp.isfinite(v2), v2, 0.0)\n", "            v2 = jnp.where(jnp.isfinite(v2) & ~trunc, v2, 0.0)\n")),
+        TARGETS: ARMS["demo-starts"].patches[TARGETS]},
+    overrides=(*ARMS["demo-starts-noise"].overrides, "learner.gamma=0.995", "learner.critic.lam=0.9",
+               "learner.targets.clip=0.0",  # PPO has no cap on a sample's weight relative to the batch median
+               "learner.actor.hidden=[128,128,128,128,128,128]", "learner.critic.hidden=[128,128,128,128,128,128]",
+               'learner.actor.init="orthogonal"', 'learner.critic.init="orthogonal"',
+               "learner.actor.out_scale=0.00707107", "learner.critic.out_scale=0.707107"))  # the library multiplies by sqrt(2)
 
 PROBES = (
     ('        logf = open(out / "log.jsonl", "a")\n',

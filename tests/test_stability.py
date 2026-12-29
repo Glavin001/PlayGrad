@@ -72,9 +72,14 @@ def test_arm_changes_only_its_variable(arm, tmp_path):
     final = tensors(tmp_path/arm/"ckpt/full_000006.npz")
     stale = not np.array_equal(final["actor_ema/['obs_norm'][0]"], final["cnorm/[0]"])
     assert stale == (arm == "sync-ema")
-    assert (rows[-1]["regression_gap"] == 0) == (arm in ("fp32-targets", "full-precision", "rounded-policy", "demo-starts", "demo-starts-noise"))
+    assert (rows[-1]["regression_gap"] == 0) == (arm in ("fp32-targets", "full-precision", "rounded-policy", "demo-starts", "demo-starts-noise", "demo-starts-ppo-settings"))
     if arm == "demo-starts-noise":
         assert report["config_changes"]["learner.window.act_noise"] == [.2, .8]
         assert {k for k in report["config_changes"] if k.startswith("learner")} <= {"learner.window.act_noise", "learner.window.horizon", "learner.num_envs", "learner.targets.batch"}
+    if arm == "demo-starts-ppo-settings":
+        learner = {k: v[1] for k, v in report["config_changes"].items() if k.startswith("learner")}
+        assert learner["learner.window.act_noise"] == .8 and learner["learner.gamma"] == .995 and learner["learner.critic.lam"] == .9
+        assert not final["cnorm/[0]"].any() and (final["cnorm/[1]"] == 1).all() and all(r["clip"][2] == 0 for r in rows)
+        assert [final[f"actor/['net'][{i}][0]"].shape[-2 if i else 1:] for i in range(7)] == [(128,), *[(128, 128)] * 5, (128, 6)]
     if arm == "no-critic":
         assert rows[0]["gradient"]["critic_grad"] == 0

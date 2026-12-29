@@ -1001,6 +1001,31 @@ Evidence on the noise, without training: the first PPO run's policies at its bre
   enough. A few wins that do not last are partial support only.
 - Not a result against the paper's PPO: training gets a hint.
 
+### Result of run 1: larger noise alone is not enough
+
+Seed 1, all 20M decisions. Original Kinetix, normal start: **0 of 244 policies win**, averaged or newest, best score .07. The share of won training games stayed at 16 to 18% throughout.
+
+| Policies taking over along the controller's run, last policy | Wins (#), hazard (x), neither (.) |
+|---|---|
+| NablaPO, noise .8 | `.............xxx###` |
+| NablaPO, noise .2 | `.............x#x###` |
+| PPO with NablaPO's settings | `.xxxxxxxxxxxx######` |
+
+- **The noise is not the obstacle by itself for NablaPO.** Its policy does not even learn the last six points, which PPO learns with either set of settings. So NablaPO has a problem of its own on top of the settings.
+- **The critic again knows better than the policy:** on the run-up (decision 43) it scores full drive .66 and the policy's own choice .15.
+- **Ruled out: a missing physics slope.** I suspected that the motor's torque limit makes the slope 0. In the MuJoCo version no moment of the winning run has a zero slope at any of 20 commands, and on the run-up it points to more drive.
+  A command of exactly 0 is special, because it switches the motor off and the car coasts. That explains the isolated high scores at 0 in the earlier tables.
+- **New suspect, missed in the earlier list of differences: `learner.targets.clip`.** NablaPO caps each sample's slope at 3 times the batch median. Here most samples are parked cars. The largest slopes are 23 to 570 times the median (logged at updates 0,
+  1220, 2440 and 3660) and 18 to 21% of the samples exceed 3 times. So the rare moments that decide the game weigh hardly more than a parked car. PPO has no such cap. Hypothesis, not tested alone.
+
+### Run 2, fixed before launch
+
+- Arm `demo-starts-ppo-settings`, seed 1, 20M decisions, at most 0.20 USD. NablaPO with the same starts and PPO's noise (.8), discount .995, lambda .9, six layers of 128 for each network, initialization, raw inputs, no value after running out
+  of time, and no cap on a sample's weight.
+- **Not matched:** following slopes through the physics over 8 decisions (what is being tested), the library's activation (SiLU, PPO has tanh), separate first layers, clipping of raw inputs at 10, NablaPO's learning rates and its data per update, and noise that is
+  fixed instead of learned.
+- **Reading.** Sustained win: settings are enough to make NablaPO learn it, and single changes can then find which one. No win: with PPO's settings the way of improving the policy, or one of the differences left, is the obstacle.
+
 ## Spend ledger
 
 | Date | Item | USD |
@@ -1019,7 +1044,8 @@ Evidence on the noise, without training: the first PPO run's policies at its bre
 | 2026-12-28 | Car-Ramp with `demo-starts`, one training run | about 0.19 |
 | 2026-12-29 | Car-Ramp, PPO with the same starts, one training run of 6 min. Scored on CPU | about 0.13 |
 | 2026-12-29 | Car-Ramp, PPO with NablaPO's settings, one training run of 3 min. From the run time, because other apps ran at once. Scored on CPU | about 0.07 |
-| | **Total since the authorization, metered until 02:28 UTC on 2026-12-29, then by run time** | **about 19.9 of 20** |
+| 2026-12-29 | Car-Ramp, NablaPO with noise .8, one training run and its scoring, 9 min. From the run time | about 0.16 |
+| | **Total since the authorization, metered until 02:28 UTC on 2026-12-29, then by run time** | **about 20.1 of 20.4** |
 
 From 02:29 UTC on 2026-12-29 other apps (`many-programs-*`) ran in the same workspace, so its metered total no longer measures PlayGrad alone.
 
