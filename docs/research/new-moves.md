@@ -85,3 +85,5 @@ Programs cost next to nothing, they are written by chance and solved in a fracti
 - **Saying more pays off with enough programs** if "turns" beats "now" at 8,192 in the same way.
 
 **Changed before any run of this round:** the students that read turns are dropped, and the last rule with them. Turns are a measurement around a point, not the meaning of a move, so they are not worth more computing. A study in which students read the rules themselves takes their place and gets its own protocol.
+
+**Also before any run:** training is faster now, with half precision inside. The first round, done again, gave [the same results](speed.md). All arms of this round use it, so they are compared with each other and not with the first round.

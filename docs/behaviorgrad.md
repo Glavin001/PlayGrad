@@ -244,6 +244,22 @@ For a game, `accepts` takes functions from a state to a move. `the best options`
 
 Laws and meanings are found by trying to break them. That is evidence, not a proof.
 
+## Thousands of programs at once
+
+To train on many programs, every one of them has to be solved. `bulk` turns the rules of each into data, and solves them all together, on a GPU if there is one.
+
+```python
+from behaviorgrad import bulk
+
+solved = bulk.solve([Shop, Workshop, ...])       # solved.far[p, s], solved.next[p, s, move], solved.state[p, s]
+quantities, options, pairs = bulk.read(solved)   # what a student reads
+print(bulk.Rules(Shop).show())                   # what every move does, when it is allowed, and when it wins
+```
+
+`Rules` holds what the rules mean, exactly. It never tries values out. For a swap it says `a = b, b = a`, and with the goal `b >= 6` that the swap wins if `a >= 6`.
+
+It takes games whose quantities are whole numbers with a range, whose moves cost 1 and use no chance, and that have one stage. For anything else it says what does not fit. [How fast it is](research/speed.md).
+
 ## Limits
 
 - Exact judgement needs a world that can be listed. The rest is estimated, and says so.

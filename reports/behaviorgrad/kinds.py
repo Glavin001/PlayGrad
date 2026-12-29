@@ -131,7 +131,7 @@ def study(folder, out, reads, arms=ARMS, seeds=SEEDS, updates=UPDATES):
     names = ("base", *KINDS)
     table, where = fast.gather(folder, names)
     if reads == "now":
-        table.pop("turns")
+        table.pop("turns", None)
     d, place, began = many.put(table), {f: i for i, f in enumerate(table["first"])}, time.time()
     jobs = [(a, s, np.concatenate([where["train"][n][:k] for n, k in parts(a, s)])) for a in arms for s in seeds]
     won = fast.teach(table, d, [(s, p) for _, s, p in jobs], "judge", updates, RATE)
