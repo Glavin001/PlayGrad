@@ -37,7 +37,7 @@ Made by `scripts/level_status.py`.
 | `m/h13_thrustfall_right` | M-Thruster-Fall-Right | 100%, 5M | yes | yes | not run | not run |
 | `m/h14_thrustblock` | M-Thruster-Block | 100%, 5M | yes | yes | not run | not run |
 | `m/h15_thrustshoot` | M-Thruster-Shoot | 100%, 5M | yes | yes | not run | not run |
-| `m/h16_thrustcontrol_right` | M-Thruster-Control-Right | 98%, 79M | yes | yes | not run | not run |
+| `m/h16_thrustcontrol_right` | M-Thruster-Control-Right | 98%, 79M | yes | yes | not run | won and kept within 5M by one of three seeds with the thruster slope, by none without |
 | `m/h17_thrustcontrol_left` | M-Thruster-Control-Left | 100%, 47M | yes | yes | not run | not run |
 | `m/h18_thrust_right_very_easy` | M-Thruster-Top-Right-Easy | 100%, 5M | yes | yes | not run | not run |
 | `m/h19_thrust_left_very_easy` | M-Thruster-Top-Left-Easy | 100%, 5M | yes | yes | not run | not run |
@@ -63,7 +63,7 @@ Made by `scripts/level_status.py`.
 | `l/h12_platformer_1` (g) | L-Platformer-1 | 80% | yes | yes | not run | not run |
 | `l/h13_platformer_2` (g) | L-Platformer-2 | 100%, 5M | yes | yes | not run | not run |
 | `l/h14_simple_thruster` (g) | L-Thruster-Simple | 100%, 5M | yes | yes | not run | not run |
-| `l/h15_swing_up` | L-Swing-Up | 18% | yes | yes | not run | never won in 20M (one seed) |
+| `l/h15_swing_up` | L-Swing-Up | 18% | yes | yes | not run | won from 3.1M to 5.4M with the cap at 3, lost after (one seed). Never with the cap at 1 |
 | `l/h16_thruster_goal` (g) | L-Thruster-Goal | 100%, 5M | yes | yes | not run | not run |
 | `l/h17_unicycle` (g) | L-Unicycle-Goal | 100%, 10M | yes | yes | not run | not run |
 | `l/h1_car_left` | L-Car-Left-Easy | 100%, 5M | yes | yes | not run | not run |

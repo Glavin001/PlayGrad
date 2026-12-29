@@ -1198,7 +1198,8 @@ Seed 1, 1,220 updates (5M decisions). Original Kinetix, normal start, no noise. 
 | 2026-12-29 | Car-Ramp, runs A and B, two training runs of at most 8 min. From the run time. Scored on CPU | about 0.28 |
 | 2026-12-29 | Car-Ramp, follow-ups: seeds 2 and 3 of A and B, no hint, only the cap raised (two arms), one crash. From the run time | about 0.55 |
 | 2026-12-29 | Engine steps and slopes on eight levels, one container of 3 min, no training. From the run time | about 0.05 |
-| | **Total since the authorization, metered until 02:28 UTC on 2026-12-29, then by run time** | **about 21.25 of 21.4** |
+| 2026-12-29 | Thruster slope, six runs of 5M decisions, and the cap on Swing-Up, one run of 20M. Three containers of 4 to 6 min. From the run time. Scored on CPU | about 0.27 |
+| | **Total since the authorization, metered until 02:28 UTC on 2026-12-29, then by run time** | **about 21.5 of 22.0** |
 
 From 02:29 UTC on 2026-12-29 other apps (`many-programs-*`) ran in the same workspace, so its metered total no longer measures PlayGrad alone.
 
@@ -1308,3 +1309,38 @@ The owner asked what else to fix before spending. Checked on CPU, no cost.
    My expectation: uncertain. The level also has a detour, and nothing shows the learner the way.
 
 Cost: three containers, at most .58 USD, about .45 expected. Scored on CPU.
+
+### Result: the cap was what blocked Swing-Up. The thruster test is inconclusive
+
+Commit 6333dfd. All seven runs completed. Averaged policy, original Kinetix, normal start, no noise, one policy every 20 updates.
+
+**Cap, `l/h15_swing_up`, seed 1, 20M decisions.** The only change is `learner.targets.action_bound`:
+
+| | Cap 1 (commit 199aa03) | Cap 3 |
+|---|---|---|
+| Training games won, on NablaEngine | 0 of 77,824 | 141,218 of 141,286 from 3.3M decisions on, first win at .10M |
+| Saved policies that win in original Kinetix | 0 of 244 | 34 of 244, 29 of them in a row from 3.1M to 5.4M decisions |
+| Last policy in original Kinetix | loses | **loses** |
+
+- **By the rule fixed before launch the claim holds: with the cap raised, NablaPO's own recipe wins this level from the normal start, without a hint.** One seed. The paper's PPO wins at most 18% in 100M decisions. My expectation was "uncertain", because of the detour.
+- **It does not stay won in the original.** On our version of the level the policy keeps winning and gets faster. In the original the same policies get slower, until the clock runs out at 256 decisions:
+
+| Update | 240 | 760 | 900 | 1100 | 1200 | 1320 | 1340 |
+|---|---|---|---|---|---|---|---|
+| Decisions to win, PlayGrad's MuJoCo version | 115 | 179 | 135 | 126 | 123 | 121 | 121 |
+| Decisions to win, original Kinetix | 161 | 234 | 195 | 204 | 228 | 253 | not won |
+
+- So this is a difference between the two physics, which training makes use of, not a policy that forgets. With the same commands both games stay within .1 for about 60 decisions and are .3 to .4 apart after 100.
+- **Not the elbow stop.** An earlier note here blamed the stop of the loose elbow. Seven other settings of the stop, from soft to stiff and heavily damped, give the same gap. The cause is open.
+
+**Thrusters, `m/h16_thrustcontrol_right`, 5M decisions:**
+
+| Seed | Without the slope: training wins | policies that win | With the slope: training wins | policies that win |
+|---|---|---|---|---|
+| 1 | 0 | 0 of 61 | 921 | 0 of 61 |
+| 2 | 6,015 | 9 of 61, not ten in a row, none at the end | 80 | 0 of 61 |
+| 3 | 0 | 0 of 61 | 61,495 | 47 of 61, ten in a row from 1.3M, all of the last ten |
+
+- **By the rule the claim "helps" is not allowed:** it needed an earlier sustained win on all three seeds, and there is one on one seed. Without the slope there is none.
+- With the slope training reached the goal on three seeds of three, without it on one of three. That fits the idea but was not the measure fixed before, and three seeds are few.
+- **The larger problem on this level is another one:** in both arms runs find the goal and lose it again, and end resting about 2.4 from the goal, where the reward for being near is as high as it gets without flying. So the missing slope is at most a part of what holds this level back.
