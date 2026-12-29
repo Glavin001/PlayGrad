@@ -103,6 +103,29 @@ ARMS["demo-starts-ppo-settings"] = Arm(
                "learner.actor.hidden=[128,128,128,128,128,128]", "learner.critic.hidden=[128,128,128,128,128,128]",
                'learner.actor.init="orthogonal"', 'learner.critic.init="orthogonal"',
                "learner.actor.out_scale=0.00707107", "learner.critic.out_scale=0.707107"))  # the library multiplies by sqrt(2)
+# Compared with demo-starts-ppo-settings, one change: targets may reach 3 in place of 1. The physics limits a command to 1 after the noise is added, so a policy
+# capped at 1 plays full drive only half of the time. PPO has no cap and reached 2.4.
+ARMS["demo-starts-ppo-uncapped"] = Arm(
+    "Does the learner win with PPO's settings if its commands may drown out the noise, as PPO's do?",
+    patches=ARMS["demo-starts-ppo-settings"].patches,
+    overrides=(*ARMS["demo-starts-ppo-settings"].overrides, "learner.targets.action_bound=3.0"))
+# Compared with demo-starts-ppo-uncapped, one change: where the improvement direction comes from.
+ARMS["demo-starts-ppo-trial"] = Arm(
+    "Do the slopes through the physics hurt? The same learner, with trial and error in their place.",
+    patches={
+        TRAINER: (*ARMS["demo-starts-ppo-uncapped"].patches[TRAINER],
+                  ("                actor, buf, gnorm, at_stats = tgt_update(",
+                   "                from playgrad.stability.trial import signal\n"
+                   "                seen = critic_mod.normalize(cnorm, outs['cobs_pre'].reshape(-1, outs['cobs_pre'].shape[-1]), C.norm_eps)\n"
+                   "                gd = signal(gd, outs, crit_apply(critic, seen).reshape(outs['r'].shape), L.gamma, C.lam)\n"
+                   "                actor, buf, gnorm, at_stats = tgt_update("),
+                  ('            for k in ("hist", "goal", "a_pi", "symw", "group", "a_shift"):\n',
+                   '            for k in ("hist", "goal", "a_pi", "a_noise", "symw", "group", "a_shift"):\n')),
+        WINDOWS: (*ARMS["demo-starts-ppo-uncapped"].patches[WINDOWS],
+                  ('                out["a_pi"] = jax.lax.stop_gradient(a_pi)\n',
+                   '                out["a_pi"], out["a_noise"] = jax.lax.stop_gradient(a_pi), jax.lax.stop_gradient(a - a_pi)\n')),
+        TARGETS: ARMS["demo-starts-ppo-uncapped"].patches[TARGETS]},
+    overrides=ARMS["demo-starts-ppo-uncapped"].overrides)
 
 PROBES = (
     ('        logf = open(out / "log.jsonl", "a")\n',

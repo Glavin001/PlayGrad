@@ -1046,6 +1046,76 @@ Won training games stayed at 15 to 18%.
 - **Not settled:** PPO also stood still until 15.2M decisions, then jumped at 15.7M. This run went 2.8M past that point without a jump, so it is behind PPO, but a later jump is not excluded. One seed.
 - **Conclusion.** By the rule fixed before launch, the obstacle is the way NablaPO improves its policy or one of the differences left (activation, learning rates, data per update, learned noise). These runs do not separate those.
 
+## Where NablaPO and PPO part on Car-Ramp
+
+All of this uses saved policies, on CPU, in the MuJoCo version. No training. Tools: `reference/ramp_command.py`, `reference/update_direction.py`.
+
+### One command on the ramp decides the game
+
+The average first-motor command at decision 52 of the winning run, where the car is on the ramp (+1 is towards the goal):
+
+| Decisions of training | NablaPO, noise .2 | NablaPO, noise .8 | NablaPO, PPO's settings | PPO with NablaPO's settings | PPO |
+|---|---|---|---|---|---|
+| 4M | -.12 | -.82 | -.06 | -.01 | +.23 |
+| 10M | -.58 | -.86 | -.78 | -.49 | +.28 |
+| 13M | -.73 | -.77 | -.86 | -.57 | +.56 |
+| 15.2M | -.46 | -.65 | -.67 | -.57 | +1.18 |
+| Last | -.69 | -.92 | -.75 | -.70 | +2.08 |
+
+Every run that fails learns to brake on the ramp, also the PPO run without any slopes. The PPO run that wins never does.
+
+It is the cause, not a side effect. Only the command on the ramp is replaced, without noise. Wins from nine moments of the winning run (decisions 8 to 52):
+
+| Policy | Its own command | Replaced |
+|---|---|---|
+| NablaPO, noise .8 | 0 of 9 | full drive: 6 of 9 |
+| NablaPO, PPO's settings | 0 of 9 | full drive: 9 of 9 |
+| PPO, 19.9M | 9 of 9 | braking: 0 of 9 |
+
+- **Correction:** "nothing on the run-up is learned" (runs 1 and 2) is wrong. The run-up is good enough. The braking hides it. From the normal start full drive on the ramp ends in the hazard, because these policies do not back up first.
+
+### Runs 1 and 2 made braking the right choice
+
+Games with the training noise of .8, from decisions 28 to 52. The physics limits a command to 1 after the noise is added:
+
+| Average command on the ramp | NablaPO's policies | PPO's policy |
+|---|---|---|
+| -.8 | 0% won, up to 8% hazard | 0% won, up to 8% hazard |
+| 1, the most a NablaPO target allows | 0 to 12% won, 71 to 92% hazard | 0 to 21% won, 75 to 92% hazard |
+| 2.4, as PPO learned | 4 to 79% won | 88 to 100% won |
+
+- NablaPO caps its targets at 1 (`learner.targets.action_bound`). A policy at 1 plays full drive only half of the time with this noise. PPO has no cap, so it can drown out its noise. **I raised the noise and left the cap, so runs 1 and 2 were not a fair test.** The cap was not in
+  the list of differences.
+- It does not explain the failure at noise .2, where full drive on the ramp wins 100% from decisions 48 and 52.
+
+### Slopes against trial and error, for the same state, critic and noise
+
+How the average payoff of a window changes when all its first-motor commands move together. MuJoCo differences over .002, not NablaEngine's own derivatives. 128 windows, one standard error in brackets.
+
+| Policy and critic | Decision | True | Slopes, as NablaPO follows them | Trial and error, as PPO |
+|---|---|---|---|---|
+| NablaPO, noise .8, end | 40 | +.003 (.000) | +.002 (.008) | +.003 (.001) |
+| | 44 | -.008 (.001) | +.011 (.021) | -.007 (.001) |
+| | 52 | -.215 (.050) | +.82 (.98) | -.35 (.12) |
+| PPO, 14.7M | 40 | +.004 (.005) | -1.23 (.49) | -.001 (.007) |
+| | 52 | +.142 (.014) | +4.57 (.82) | +.166 (.032) |
+| | 60 | +.001 (.002) | -.182 (.014) | +.002 (.004) |
+
+- Trial and error agrees with the truth at every point tested. On the run-up the slopes are 10 to 100 times noisier, and at some points clearly wrong.
+- The clear errors come from commands outside the limits: they pass on the slope at the limit (`clamp_grad = "ste"`), although moving them changes nothing. Without these the slopes agree with the truth within their (large) error.
+- **At the end of training an exact method would also brake** (true -.215 at decision 52). So bad slopes do not explain why the trained policy stays there. They may have led it there.
+- **Correction:** I wrote that the critic knew full drive on the run-up pays and that the policy did not follow. That held eight commands at full drive at once. Moving the policy's commands from where they are changes almost nothing (.003), so there was
+  little to follow.
+
+### Protocol: lift the cap, then swap the signal. Fixed before launch. EXPERIMENTAL
+
+- **Run A,** `demo-starts-ppo-uncapped`: run 2 with one change, targets may reach 3 in place of 1.
+- **Run B,** `demo-starts-ppo-trial`: run A with one change, the improvement direction comes from trial and error (return minus the critic's value, times the noise played) in place of slopes. Same window, critic, size of step, targets and fit.
+- Seed 1, up to 20M decisions or the time limit, at most 0.20 USD each. What is left goes to a second seed of both. Measure: wins from the normal start in original Kinetix, without noise, and the command at decision 52.
+- **Reading.** A wins: the cap was the obstacle, and slopes are good enough here. A fails and B wins, on both seeds: the slopes hurt on this level. Both fail: neither is shown, the differences left are data per update, learning rates, activation and learned noise. Both
+  win: compare how soon, a second seed is needed for any claim.
+- B gets 4,096 decisions per update where PPO gets 131,072, so its signal is noisier than PPO's. A failure of B alone says little.
+
 ## Spend ledger
 
 | Date | Item | USD |
@@ -1070,5 +1140,5 @@ Won training games stayed at 15 to 18%.
 
 From 02:29 UTC on 2026-12-29 other apps (`many-programs-*`) ran in the same workspace, so its metered total no longer measures PlayGrad alone.
 
-The owner authorized 20 USD of further Modal spend on 2026-12-28, counted from the image build row. On 2026-12-29 the owner added 0.40 USD for two NablaPO runs on Car-Ramp.
+The owner authorized 20 USD of further Modal spend on 2026-12-28, counted from the image build row. On 2026-12-29 the owner added 0.40 USD for two NablaPO runs on Car-Ramp. Later that day the owner added 1 USD for experiments.
 Ten containers launched before the ten-minute limit was known ran up to 20 minutes. Every later one stayed under ten.
