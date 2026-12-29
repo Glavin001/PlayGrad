@@ -1239,7 +1239,7 @@ Then measured. What decides a result is about 2,500 lines of ours. It exists bec
 
 **Found, not bugs of the translation, not changed**
 
-- **After eight decisions most cases have a jump on the walking robots.** Smooth: Swing-Up 93%, Thrust-Aim 77%, Car-Swing-Around 67%, Car-Ramp 47%, Lorry 44%, Hopper 12%, HalfCheetah 11%, Walker 4%. In the others no slope describes the change, or rounding hides it. NablaPO still learns the robots
+- **After eight decisions most cases have a jump on the walking robots.** Smooth: Swing-Up 93%, Thrust-Aim 77%, Car-Swing-Around 67%, Car-Ramp 47%, Lorry 44%, Hopper 12%, HalfCheetah 11%, Walker 4%. In the others no slope describes the change exactly, or rounding hides it. **This does not make the slope useless, see the next section.** NablaPO still learns the robots
   fastest, so a small smooth share does not by itself stop it.
 - **Box against box differs between NablaEngine and MuJoCo** on Hopper, Walker and HalfCheetah: by more than .01 in 31, 51 and 60% of decisions with such a contact, in none without. Average difference to the original over all decisions: .56, .60 and .41 in NablaEngine, .52, .57 and .37 in MuJoCo.
   Both are soft-contact models, and the policies win in the original. MuJoCo's older box routine (`nativeccd=disable`) may remove it. Not tried on 1.0.5.
@@ -1248,3 +1248,23 @@ Then measured. What decides a result is about 2,500 lines of ours. It exists bec
 - **Thrusters below 0 have no slope**, as noted above. This is where our bridge meets NablaPO's recipe: the bridge declares -1 to 1 for thrusters, as Kinetix does, but only 0 to 1 acts. Untested whether it costs a level.
 
 **Not checked:** engine steps and slopes on the other 66 levels, 1.0.5 with `nativeccd=disable`, noise tests of Walker, Hopper and HalfCheetah with the corrected order, and the code of old experiments that no current result uses.
+
+## 2026-12-29. Do jumps make the slopes useless? Mostly not
+
+The audit above counted cases where the motion has a jump. That is a strict test of tiny changes, and the owner was told that only 4 to 12% of the robots' slopes are usable. **That was wrong.** What learning needs is that a step of
+normal size along the slope raises the score. `reference/slope_use.py` tries it: the saved NablaEngine slopes, a step of .1 per command, played both ways in MuJoCo for 8 decisions. Guessing gives 50%. No critic, no GPU.
+
+| Level | Step raises the score | Real gain / promised gain, median | Within a factor of 2 | Largest / median slope |
+|---|---|---|---|---|
+| Thrust-Aim | 100% | 1.00 | 98% | 2 |
+| Car-Ramp | 95% | .77 | 83% | 2 |
+| Swing-Up | 94% | .99 | 84% | 3 |
+| HalfCheetah | 92% | .73 | 77% | 3 |
+| Lorry | 91% | .99 | 69% | 4 |
+| Car-Swing-Around | 87% | .91 | 65% | 7 |
+| Walker | 84% | .46 | 44% | 19 |
+| Hopper | 80% | .73 | 54% | 17 |
+
+- The direction is mostly right, jumps included. The size is not to be trusted on Walker and Hopper, where a few slopes are up to 19 times the usual one. NablaPO's cut at 3 times the median is meant for these.
+- This is the pay within 8 decisions only. It says nothing about the critic's slope, which must carry everything later, and which was the noisy part on Car-Ramp's ramp.
+- So smoothing the engine's contact slopes (`contact_surrogate`) is not the first thing to try.
