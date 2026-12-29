@@ -105,3 +105,31 @@ Share of rows answered exactly. Mean of 10 runs, and the range.
 **Runs.** Seeds 10 to 19. Seeds 0, 1, 100 and 101 were used while building. Sorting is judged on its one start, the gate on 200 new starts.
 
 **What would count.** "Letting go beats the method" in a world only if relax needs fewer steps than method, with a paired 95% interval that excludes zero. "The hint is needed" only if relax wins more games than true, by at least 5 points and with an interval above zero.
+
+### Results
+
+Mean of 10 runs, and the range.
+
+| World | Guide | Games won | Moves needed | Different algorithms | Moves simulated |
+|---|---|---:|---:|---:|---:|
+| sort five | method | 100% | 10 | 1 | 8,193 |
+| sort five | relax | 100% | **9** | 9 | 120,419 |
+| sort five | true | 100% | **9** | 10 | 117,658 |
+| sort six | method | 100% | 15 | 1 | 30,551 |
+| sort six | relax | 100% | **12** | 10 | 580,900 |
+| sort six | true | 100% | 12.5 (12 to 13) | 9 | 311,746 |
+| gate | method | 99% | 45.6 (45.1 to 47.0) | | 43,630,391 |
+| gate | relax | 100% | **37.1** (35.6 to 38.0) | | 60,947,987 |
+| gate | true | 0% (0 to 0.5%) | | | 60,006,400 |
+
+| Comparison (paired 95% interval) | sort five | sort six | gate |
+|---|---|---|---|
+| moves needed, relax against method | -1, in all 10 pairs | -3, in all 10 pairs | -8.5 (-9.1 to -8.0) |
+| games won, relax against true | 0 | 0 | +100 (+99.8 to +100.1) |
+
+- **Letting go beats the method** in all three worlds. In both sorting worlds every relaxed run found an algorithm of the fewest possible steps.
+- **The hint is needed** only at the gate, where luck almost never wins. In the sorting worlds the students without a hint did about as well. On six places 5 of 10 of them stopped one step short of the best.
+- **There is no one right answer.** Ten relaxed runs wrote 9 different best algorithms for five places and 10 for six. Two that only swap the order of steps which do not touch each other count as one. All 60 algorithms were checked again without the language: each sorts every order of different numbers.
+- **More parallel, without being asked.** Steps that do not touch each other can run at the same time. Counted that way, bubble sort needs 7 rounds for five places and 9 for six. The relaxed students' algorithms need 6 to 7 and 6 to 8. This was not in the protocol, so it is an observation, not a test.
+- **It costs more.** Copying the method needs a tenth to a twentieth of the simulated moves in the sorting worlds. If the known method is good enough, copying is the cheap choice.
+- **Limits.** Three small worlds, one small network each. Runs stop when wins no longer get shorter, so the student without a hint might still improve on six places with more patience. At the gate it played 1,024 games between updates and the others 64, because lost games teach it nothing. 37 moves are not the fewest possible there: tried-out plans find 28 on average.

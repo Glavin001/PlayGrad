@@ -157,7 +157,7 @@ These choices were measured. They are why the defaults are what they are.
 | `"true"` | Only the result. It learns from its own wins. Enough if random play wins now and then (`bg.report` shows how often) |
 | `"method"` | Do as I do: one move is right. For procedures that have to be followed |
 
-In [this program](../behaviorgrad/programs/sorting.py) students write a sorting algorithm. The goal says that every input ends up sorted, and the author only knows bubble sort. Held to the method, students write its 10 steps for five places. With `"relax"` they find 9, which is the fewest possible.
+In [this program](../behaviorgrad/programs/sorting.py) students write a sorting algorithm. The goal says that every input ends up sorted, and the author only knows bubble sort. Held to the method, students write its 10 steps for five places. With `"relax"` all 10 test runs found 9, which is the fewest possible, and they wrote 9 different algorithms. [How the three guides compare](research/behaviorgrad.md#part-3-how-firmly-should-a-student-be-held-to-the-known-method).
 
 ### Any right answer: `bg.check`
 
