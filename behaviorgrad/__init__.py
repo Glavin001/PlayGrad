@@ -2,6 +2,7 @@
 from .check import check, missing
 from .draw import draw
 from .freedom import accepts, either_order, follows, laws, lines, meaning, same
+from .gradient import gradient
 from .number import abs_ as abs, chance, cos, exp, log, max_ as max, min_ as min, need, opaque, sin, sqrt, step, tanh, where
 from .program import LOSE, WIN, Choice, Count, Flag, Game, Machine, Many, Move, Real, Task, Thing, action, rule, task
 from .report import report

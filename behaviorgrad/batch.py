@@ -79,6 +79,21 @@ class Batch:
             return out
         return jax.vmap(one)
 
+    def agree(self, states, moves):
+        """Do the compiled rules do the same as plain Python in these states? Raises Differs if not. Called before every training.
+        Chance: the compiled result has to be one of the possible ones."""
+        t, n, m = self.task, len(states), len(moves)
+        numbers = [[float(v) for _, v in x.args] for x in moves] if t.controls else list(range(m))
+        rows = {k: jnp.repeat(v, m, 0) for k, v in self.pack(states).items()}
+        after = jax.jit(self.step)(rows, jnp.tile(jnp.array(numbers), (n,) + (1,) * bool(t.controls)), jax.random.split(jax.random.key(0), n * m))
+        for i, both in enumerate(self.unpack(after)):
+            s, move = states[i // m], moves[i % m]
+            if any(_alike(t, both, x) for _, _, x in t.outcomes(s, move)[1]):
+                continue
+            hair = [_moved(t, s, d) for d in (1e-5, -1e-5)]  # rounding may decide a comparison that is exactly equal
+            if not any(_alike(t, both, x, 1e-3) for h in hair for _, _, x in t.outcomes(h, move)[1]):
+                raise Differs(f"{t.name}, {move} in {s}: plain Python gives {t.outcomes(s, move)[1][0][2]}, compiled {both}. Please report this program")
+
     # One row
 
     def _wrap(self, row, stage=None):
@@ -162,6 +177,25 @@ class Batch:
         seen = _choose(every(lambda: self.task.view(s.copy())), lambda p: jnp.concatenate([jnp.atleast_1d(_feature(v)) for v in p.result]))
         stage = jax.nn.one_hot(row["stage"], len(self.task.stages)) if len(self.task.stages) > 1 else jnp.zeros(0)
         return jnp.concatenate([seen, stage])
+
+
+class Differs(Exception):
+    """The compiled rules do something else than the author's code."""
+
+
+def _alike(t, a, b, close=1e-5):
+    def same(x, y): return all(map(same, x, y)) if isinstance(x, list) else x == y or isinstance(y, float) and abs(x - y) <= close * max(1, abs(y))
+    return a.stage == b.stage and all(same(getattr(a, k), getattr(b, k)) for k in t.fields)
+
+
+def _moved(t, s, by):
+    """The same state with every real quantity moved a little"""
+    new = s.copy()
+    for k, kind in t.fields.items():
+        if not getattr(kind.kind if isinstance(kind, Many) else kind, "whole", True):
+            v = getattr(new, k)
+            setattr(new, k, [x + by for x in v] if isinstance(v, list) else v + by)
+    return new
 
 
 class _Free:
