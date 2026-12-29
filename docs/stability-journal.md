@@ -1640,3 +1640,19 @@ Commit d54aa4d. All three runs completed. Practice starts for all, played from t
 - Both methods had help. It is not a win on the level as Kinetix sets it, nor comparable with the paper's PPO.
 - On Car-Ramp noise .8 did not learn sooner than .2 (1.15M and .82M, one seed each), and on Hopper and Walker it is untested.
 - The default stays .2.
+
+### Protocol: Swing-Up without help at noise .8. Fixed before launch. EXPERIMENTAL. Approved by the owner on 2026-12-29, at most .17 USD
+
+**What runs.** NablaPO on `l/h15_swing_up`, every game from the normal start as Kinetix sets it, new arm `uncapped-noise` (cap 3, noise .8), seeds 1, 2 and 3, 1,480 updates (6.06M decisions). One change from the arm `uncapped` at the same length: action noise .8 in place of .2. There one seed of three won, and lost it in the original at the end.
+
+**What it answers.** Does more random trying let NablaPO find the swing by itself?
+
+**Measure.** Averaged policy, normal start, no noise. A seed has learned the level if ten saved policies in a row win. In the training physics (PlayGrad's CPU version) and in original Kinetix. Also the last ten, and the number of training games won.
+
+| Result | Reading |
+|---|---|
+| All three seeds learn, in the original too | NablaPO on NablaEngine wins, without help, a level where the paper's PPO wins at most 18% in 100M decisions. Three seeds on one level. Next: new seeds and other levels with the setting frozen |
+| Some do | More noise is not enough to find the swing reliably. Compare with one of three at .2, no claim that it is better |
+| None | Finding the win, not learning it, is the obstacle. Noise at each decision does not produce a planned detour |
+
+The noise was chosen on this level with help. The default stays .2 whatever the result.

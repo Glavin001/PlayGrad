@@ -142,6 +142,10 @@ ARMS["normal-starts-ppo-uncapped"] = Arm(
 ARMS["uncapped"] = Arm(
     "Does NablaPO's own recipe win a level that needs full power once its targets may reach 3?",
     patches=ARMS["fp32-targets"].patches, overrides=("learner.targets.action_bound=3.0",))
+# Compared with uncapped, one change: action noise .8 in place of .2.
+ARMS["uncapped-noise"] = Arm(
+    "Does NablaPO's own recipe find a win that needs a detour by itself when it tries more?",
+    patches=ARMS["fp32-targets"].patches, overrides=(*ARMS["uncapped"].overrides, "learner.window.act_noise=0.8"))
 # Compared with uncapped, one change: the cap follows the training noise, 1 + 2 x .2, in place of 3.
 ARMS["cap-noise"] = Arm(
     "Does the recipe learn as well when its targets may exceed full power only by twice the training noise?",
