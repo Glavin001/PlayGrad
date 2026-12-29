@@ -101,6 +101,8 @@ result 6. One more of an input changes it by
 
 `bg.teach(trip, budget=50)` learns from 50 runs of the program, their results and their gradients. Whole numbers, flags and choices that run into `//`, `%`, a comparison or a position have no derivative there. `bg.gradient` then says `none` and names the line. [What every building block does](building-blocks.md).
 
+**No gradient contains a jump.** Where `a // b` goes from 2 to 3, the slope is 0 on both sides. `bg.report(rule)` calculates how much of the change of the result is missing from its gradient. If it is more than 5%, `bg.teach` learns from the results alone, unless you write `guide="gradient"`. [How this was measured](research/gradient.md#when-to-leave-the-gradient-out).
+
 | Program | How the gradient is calculated | Kind |
 |---|---|---|
 | Up to 200,000 states | For the list of all states | exact |

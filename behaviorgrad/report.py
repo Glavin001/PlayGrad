@@ -187,7 +187,7 @@ def _rule(f, cases=256):
     out = Report(program=f"{f.__name__}: a calculation with inputs {', '.join(f.kinds)}", problems=[])
     try:
         import numpy as np
-        from .calculation import compiled
+        from .calculation import LEFT_OUT, compiled
     except ImportError:
         out["gradient"] = "install JAX to calculate it"
         return out
@@ -200,6 +200,10 @@ def _rule(f, cases=256):
     result, slope, known, _ = r.all(x)
     r.agree(x[:64])
     out["result"] = f"{result.min():.3g} to {result.max():.3g} over {cases} random inputs"
+    if not r.jumps.all():
+        out["change of the result that the gradient leaves out"] = f"{r.left_out:.1%}"
+        if r.left_out > LEFT_OUT:
+            out["problems"].append(f"the result jumps, and no gradient contains a jump. bg.teach learns from results alone here, unless it is told guide='gradient'")
     for i, name in enumerate(r.names):
         s, no = slope[known[:, i], i], np.flatnonzero(~known[:, i])
         words = []

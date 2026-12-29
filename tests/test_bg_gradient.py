@@ -385,6 +385,23 @@ def test_a_branch_that_is_not_taken_cannot_break_the_gradient():
     assert not np.isfinite(r.all(np.zeros((1, 1), np.float32))[1]).all()  # here there is none, and bg.teach leaves the run out and counts it
 
 
+def test_what_the_gradient_leaves_out_is_what_jumps():
+    """a // b: the slope is 0 for a and b nearly everywhere. A step at 0 of height h among inputs from -9 to 9 can be calculated by hand."""
+    real = bg.Real(-9, 9)
+
+    @bg.rule
+    def step(x: real): return x + (5 if x > 0 else 0)
+
+    @bg.rule
+    def stairs(x: real): return 4 if x > 0 else 0
+    assert Rule(product).left_out < .001 and Rule(trip).left_out < .01  # it bends, but it does not jump
+    assert Rule(stairs).left_out == pytest.approx(1) and .2 < Rule(step).left_out < .5
+    assert "results" == bg.teach(step, 50, updates=100).teacher and "results and the gradient" == bg.teach(trip, 50, updates=100).teacher
+    assert "results and the gradient" == bg.teach(step, 50, updates=100, guide="gradient").teacher
+    out = bg.report(step)
+    assert any("no gradient contains a jump" in p for p in out["problems"]) and bg.report(trip)["problems"] == []
+
+
 def test_the_gradient_teaches_a_calculation_with_fewer_runs():
     few, more = (bg.teach(trip, 50, guide=g, updates=1500) for g in ("true", "gradient"))
     assert more.error < .5 * few.error and more.cost["runs of the program"] == 50

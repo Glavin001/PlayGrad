@@ -176,7 +176,7 @@ def teach(program, budget=None, seed=0, student=None, teacher=None, ways=(), gui
         With the gradient: "sized" takes a step of the same size in every state, "plain" follows the bare gradient.
     watch: watch(params, cost) is called before every round, and ends the training if it returns True.
 
-    A bg.rule is taught from `budget` runs of it, 1,000 if not given. Its guides are "gradient", which "relax" means here too, "true" for results alone, and "method" for
+    A bg.rule is taught from `budget` runs of it, 1,000 if not given. Its guides are "gradient", which "relax" means here too unless the result jumps, "true" for results alone, and "method" for
     results and the steps the author named. `weight` is that of the gradient or the steps against the results. See calculation.py.
 
     A bg.check is taught too. Its ways are functions from the question to an answer. A right answer is left alone, whoever found it.
@@ -185,7 +185,7 @@ def teach(program, budget=None, seed=0, student=None, teacher=None, ways=(), gui
         raise ValueError(f"guide is one of {', '.join(GUIDES)}")
     if is_rule(program):
         from .calculation import teach as calculate
-        return calculate(program, budget or 1000, seed, student, "gradient" if guide == "relax" else guide, rate, updates, rows, weight, verbose)
+        return calculate(program, budget or 1000, seed, student, guide, rate, updates, rows, weight, verbose)
     if guide == "gradient":
         if hasattr(program, "answer"):
             raise ValueError("a bg.check already teaches through its conditions. The gradient of winning is for games")

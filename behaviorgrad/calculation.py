@@ -198,28 +198,35 @@ class Calculator(NamedTuple):
         return f"off by {self.error:.3g} on average on new inputs (the results spread by {self.spread:.3g}), taught by {self.teacher}. Cost: " + ", ".join(f"{v:,} {k}" for k, v in self.cost.items())
 
 
+LEFT_OUT = .05  # if more than this part of the change of a result is missing from the gradient, results alone teach better. Measured in docs/research/gradient.md
 HOW = dict(true="results", gradient="results and the gradient", method="results and the author's steps")
 
 
-def teach(f, runs=1000, seed=0, student=None, guide="gradient", rate=None, updates=None, rows=256, weight=1., verbose=False, tests=4000):
+def teach(f, runs=1000, seed=0, student=None, guide="relax", rate=None, updates=None, rows=256, weight=1., verbose=False, tests=4000):
     """Learn a calculation from `runs` runs of the program with random inputs.
+        "relax"     "gradient", or "true" if the result jumps so much that the gradient leaves out more than 5% of its change
         "gradient"  loss = (student's result - result)^2 + weight * sum over inputs of (student's own gradient - gradient)^2
         "true"      only the first part
         "method"    the student also has to tell the steps that the author named with bg.step
     Results are divided by their standard deviation and inputs by half their range, so weight means the same for every rule."""
     from .learn import Net
-    if guide not in HOW:
-        raise ValueError(f"for a calculation guide is one of {', '.join(HOW)}")
+    if guide not in ("relax", *HOW):
+        raise ValueError(f"for a calculation guide is one of relax, {', '.join(HOW)}")
     if f.hidden:
         raise TypeError(f"{f.__name__} has choices that a student has to work out ({', '.join(f.hidden)}). Write a rule that sets them")
     r, draw, updates, rate = compiled(f), np.random.default_rng(seed), updates or 4000, rate or 3e-3
     r.agree(r.draw(np.random.default_rng(0), 64))
+    checked = 0
+    if guide == "relax":
+        guide, checked = "gradient" if r.left_out <= LEFT_OUT else "true", 64 * 67
     x = jnp.asarray(r.draw(draw, runs))
     y, slope, known, steps = map(jnp.asarray, r.all(x))
     if guide == "method" and not steps.shape[1]:
         raise ValueError(f"{f.__name__} has no steps to follow. Name them with bg.step, the same ones in every way through the rule")
     good = jnp.isfinite(y) & jnp.isfinite(jnp.where(known, slope, 0)).all(1)
     cost = Counter({"runs of the program": runs, "updates": updates, "broken gradients": int((~good).sum())})
+    if checked:
+        cost["runs to look for jumps"] = checked
     x, y, slope, known, steps = (v[np.flatnonzero(np.asarray(good))] for v in (x, y, slope, known, steps))
     def size(v): return jnp.maximum(v.std(0), 1e-6)
     middle, wide, half = y.mean(), size(y), jnp.asarray(r.half)
