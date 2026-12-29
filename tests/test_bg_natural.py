@@ -5,6 +5,7 @@ import inspect
 import linecache
 import math
 import re
+import sys
 
 import numpy as np
 import pytest
@@ -18,6 +19,7 @@ from behaviorgrad.programs.natural import VERSIONS
 
 R, C, F = bg.Real(-5, 5), bg.Count(-5, 5), bg.Flag()
 six = bg.Many(R, 6)
+natural = sys.modules[__name__]
 EASY, WAYS = [], []  # programs that become one way through the code, and programs that keep several. All have to stay right
 
 
@@ -571,14 +573,114 @@ def a_copy(xs: twelve):
     return a[0] - b[1] + b[0]
 
 
+# Functions beside the rule
+
+def clip(u, most=3):
+    if u > most:
+        return most
+    if u < -most:
+        return -most
+    return u
+
+
+def fee(x, y):
+    if x > y:
+        z = x - y
+        if z > 2:
+            return z * 2
+    elif x < 0:
+        return 1
+    return x + y
+
+
+def power(n, x):
+    if n == 0:
+        return 1
+    return max(x, power(n - 1, x) * .5)
+
+
+def lift_up(row, k, by):
+    if row[k] < by:
+        row[k] = row[k] + by
+
+
+def with_a_file(u):
+    try:  # here
+        return max(u, 1)
+    except ValueError:
+        return 0
+
+
+@easy
+def helper_on_all(xs: six): return sum(clip(x) for x in xs) + clip(xs[0], 1)
+@easy
+def helper_by_its_module(x: R, y: R): return natural.clip(x) * 2 + natural.clip(y)
+@easy
+def helper_calls_itself(x: R): return power(4, x)
+
+
+@easy
+def helper_twice_in_a_line(xs: six): return max(clip(xs[0] - xs[1]), clip(clip(xs[2] + xs[3]) - clip(xs[4] - xs[5]))) - min(clip(x - 1) for x in xs)
+
+
+@easy
+def helper_in_a_loop(xs: six):
+    total = 0
+    for a, b in zip(xs, xs[1:]):
+        total += fee(a, b)
+    return total
+
+
+@easy
+def helper_twice_on_one_side(xs: six):
+    a = 0
+    if xs[0] > 0:
+        a = clip(xs[1] - xs[2]) - xs[3]
+        if xs[4] > 0:
+            a = a - clip(xs[3] + xs[4])
+    return a
+
+
+@easy
+def helper_changes_a_list(xs: six):
+    row = list(xs)
+    for k in range(6):
+        lift_up(row, k, 1)
+    return row[0] * row[1] + row[5]
+
+
+def made_with(most):
+    def cut(u):
+        return most if u > most else u
+
+    @easy
+    def helper_from_around(x: R, y: R): return cut(x) + cut(y - x)
+
+
+made_with(2)
+
+
+@easy
+def returns_in_the_rule(x: R, y: R):
+    if x > 3:
+        return y
+    if y > 3:
+        return x
+    return x * y
+
+
+@bg.rule
+def helper_not_followed(xs: twelve): return sum(with_a_file(x) for x in xs)
+
+
 @bg.rule
 def sorts(xs: twelve):
     return sorted(xs)[5]  # here
 
 
-@pytest.mark.parametrize("f, reason", [(sorts, "the inputs decide"), (leaves, "one side ends the calculation or the loop"), (gets_longer, "gets longer on one side only"), (not_followed, "cannot be followed")], ids=lambda x: getattr(x, "__name__", ""))
+@pytest.mark.parametrize("f, reason", [(sorts, "the inputs decide"), (leaves, "one side ends the calculation or the loop"), (gets_longer, "gets longer on one side only"), (not_followed, "cannot be followed"), (helper_not_followed, "names of with_a_file cannot be followed")], ids=lambda x: getattr(x, "__name__", ""))
 def test_the_line_and_the_reason_are_named(f, reason):
-    lines, first = inspect.getsourcelines(f.__wrapped__ if hasattr(f, "__wrapped__") else f)
+    lines, first = inspect.getsourcelines(with_a_file if f is helper_not_followed else f.__wrapped__ if hasattr(f, "__wrapped__") else f)
     here = first + next(i for i, l in enumerate(lines) if "# here" in l)
     said = " ".join(steps.obstacles(f))
     print(said)

@@ -9,6 +9,7 @@ Both stand in the source already. So the source of a rule is read once, and a se
     for i in range(j):          every step knows the whole numbers of its line, here i and j
 
 The copy is only used to compile a rule and to record its steps. What is right is decided by the author's own code in plain Python: Rule.agree compares the two.
+Functions that it calls are copied too, wherever they stand, except those of libraries. Follower.left says which could not be, and why.
 An `if` whose sides cannot become one, for example because one of them returns, stays two ways through the code. Follower.apart says which, and why.
 A rule that cannot be copied at all runs as it is. Follower.why says why.
 """
@@ -23,20 +24,28 @@ import linecache
 import math
 import operator
 import os
+import sysconfig
 import types
 
 import jax.numpy as jnp
 
-from .number import TAPE, Fact, Num, Refused, _fixed, compare, lift, line, max_, min_, plain, where
+from .number import TAPE, Fact, Num, Refused, _fixed, author, compare, lift, line, max_, min_, plain, where
 from .record import NoSteps, Table, names, site
 
 CHANGES = {"append", "extend", "insert", "remove", "pop", "popitem", "clear", "sort", "reverse", "update", "setdefault", "add", "discard", "write", "send", "step", "need", "print"}  # calls that leave something behind
+WORTH = ast.If, ast.IfExp, ast.BoolOp, ast.For, ast.While, ast.comprehension  # a function without any of these, or min and max, is one formula. It can run as it is
+LIBRARIES = tuple(os.path.realpath(d) + os.sep for d in {os.path.dirname(__file__), *(sysconfig.get_path(k) for k in ("stdlib", "platstdlib", "purelib", "platlib"))})
+PROGRAMS = os.path.join(os.path.realpath(os.path.dirname(__file__)), "programs") + os.sep
 PLAIN = ast.Assign, ast.AugAssign, ast.AnnAssign, ast.If, ast.For, ast.While, ast.Pass, ast.Expr, ast.Break, ast.Continue
 UNREAD = ast.Global, ast.Nonlocal, ast.Yield, ast.YieldFrom, ast.Await, ast.AsyncFor, ast.AsyncFunctionDef, ast.AsyncWith, ast.ClassDef, ast.With, ast.Try, ast.Match, ast.NamedExpr
 
 
 class CannotMerge(Exception):
     """The two sides of an `if` cannot become one step. args: its number in the source, and why"""
+
+
+class Again(Exception):
+    """Something new is known about the rule. Follow it once more from the start"""
 
 
 class CannotFollow(Exception):
@@ -58,6 +67,7 @@ def _record():
 def _moves(v): return isinstance(v, Fact) or isinstance(v, Num) and not _fixed(v)   # does it depend on the inputs?
 def _number(v): return isinstance(v, (int, float, Num, Fact))
 def _bare(v): return lift(int(v) if isinstance(v, bool) else v)
+OUT = "__out"  # what a function returns, until it does
 TOGETHER = "Let both sides write the same names and the same places of a list, and leave a loop or the function together"
 
 
@@ -86,6 +96,10 @@ class Follower:
         self.lines = {}     # number of an `if` -> its line
         self.fixed = {}     # the same for those where the source already says so
         self.codes = {}     # text that is used as a place -> a whole number
+        self.count = 0      # how many `if`s, loops and so on the copy has
+        self.helpers = {}   # a function outside the rule -> its copy, or itself if it is one formula
+        self.left = {}      # name of such a function that cannot be followed -> why
+        self.twice = set()  # functions that are called several times with the same whole numbers, as in clip(x) + clip(y)
         self.reset()
         try:
             _copy(self, f)
@@ -96,9 +110,12 @@ class Follower:
         self.loops = []          # one entry for every loop that is running: [round, {name: whole number}]
         self.seen = {}           # whole numbers inside [ ] in this line
         self.frames = []         # the callers of the function that is running
+        self.calls = collections.Counter()   # how often every function was called with the same whole numbers. For those in `twice`: from the same line, in the same round
+        self.via = ""            # the lines that called the running function, if it is one of `twice`
         self.base = ()           # the whole numbers it was called with
         self.inside = 0          # how many `if`s are running both sides
         self.changed, self.at = [], None   # places of lists changed on this side, and the number of this `if`
+        self.made = set()        # places of the steps since the first of these `if`s began
 
     def run(self, named):
         """The rule with these inputs, in one way through the code"""
@@ -107,7 +124,7 @@ class Follower:
             return self.f(**named)
         try:
             return self.copy(**named)
-        except (CannotMerge, CannotFollow, Refused, NoSteps):
+        except (CannotMerge, CannotFollow, Again, Refused, NoSteps):
             raise
         except Exception as e:
             if self.at is None:
@@ -119,7 +136,7 @@ class Follower:
     def settled(self, call):
         """Call until nothing new turns up: a name that turns out to need a place, or an `if` whose sides have to stay apart"""
         while True:
-            known = len(self.own), len(self.apart), self.why
+            known = len(self.own), len(self.apart), len(self.twice), self.why
             try:
                 out = call()
             except CannotMerge as e:
@@ -129,6 +146,8 @@ class Follower:
                 else:
                     self.apart[number] = why
                 continue
+            except Again:
+                continue
             except CannotFollow as e:
                 self.why = str(e)
                 continue
@@ -136,17 +155,17 @@ class Follower:
                 if self.ways() and str(e).startswith("more than"):
                     raise RuntimeError(f"{e if self.why else str(e).split('. ')[0]}{self.because()}") from None
                 raise
-            if known == (len(self.own), len(self.apart), self.why):
+            if known == (len(self.own), len(self.apart), len(self.twice), self.why):
                 return out
 
     def ways(self):
         """Why there are several ways through the code, one sentence for every `if`"""
-        return [f"the sides of the `if` in {self.lines[k]} cannot become one step: {why}" for k, why in self.apart.items()] + [f"the names of {self.f.__name__} cannot be followed: {self.why}"] * bool(self.why)
+        return [f"the sides of the `if` in {self.lines[k]} cannot become one step: {why}" for k, why in self.apart.items()] + [f"the names of {k} cannot be followed: {why}" for k, why in self.left.items()] + [f"the names of {self.f.__name__} cannot be followed: {self.why}"] * bool(self.why)
 
     def because(self):
         """The same as the end of a message, with what helps"""
         said = self.ways()[-1:] if self.why else self.ways()[:3]
-        return "".join(f". {x[0].upper()}{x[1:]}" for x in said) + (f". {TOGETHER}" if said and not self.why else "")
+        return "".join(f". {x[0].upper()}{x[1:]}" for x in said) + (f". {TOGETHER}" if self.apart and not self.why else "")
 
     # where a step is
 
@@ -304,6 +323,12 @@ class Follower:
             raise CannotMerge(self.at, "there is a loop or another `if` in it that ends early, depending on the inputs")
         return bool(v)
 
+    def both(self):
+        """Both sides of an `if` run now"""
+        if not self.inside:
+            self.made = set()
+        self.inside += 1
+
     def split(self, number, test): return Split(self, number, test)
 
     def fork(self, number, test):
@@ -319,7 +344,7 @@ class Follower:
         if not isinstance(test, Fact) or number in self.apart:
             return yes() if self.ask(test) else no()
         held, self.at = self.at, number
-        self.inside += 1
+        self.both()
         a, b = yes(), no()
         self.inside -= 1
         if not (_number(a) and _number(b)):
@@ -379,20 +404,37 @@ class Follower:
 
     # functions inside the rule
 
-    def called(self, texts, values):
-        """A function begins. Its names have a place for every whole number it is called with: first(3) is not first(4)"""
+    def called(self, name, texts, values):
+        """A function begins. Its names have a place for every whole number it is called with: first(3) is not first(4).
+        If it is called again with the same whole numbers, as in clip(x) + clip(y), it counts as if its code stood at the line that calls it: with a place for every round of the loops there."""
         record = _record()
-        self.frames.append((self.loops, self.seen, self.base, record and record.waiting))
+        if self.inside and len(self.frames) > 100:
+            raise CannotMerge(self.at, "a function in it calls itself, and only the inputs decide when that ends")
         numbers = self._tells(tuple(values), texts, {})
+        outer = any(name == f[0] for f in self.frames)
+        self.frames.append((name, self.loops, self.seen, self.base, self.via, record and record.waiting))
+        if name in self.twice and not outer:  # what it calls itself with is known already
+            spot = author(author().f_back)
+            self.via += f"+{spot.f_lineno}.{spot.f_lasti}"
+            around = dict(enumerate(self.place()))
+            n = self.calls[name, self.via, tuple(around.values())]
+            self.calls[name, self.via, tuple(around.values())] += 1
+            numbers = {**around, "nth": n, **numbers}
+        elif record and name not in self.twice:
+            if (name, tuple(numbers.values())) in self.calls:
+                self.twice.add(name)
+                raise Again
+            self.calls[name, tuple(numbers.values())] += 1
         self.loops, self.seen, self.base = [[0, numbers]], {}, tuple(numbers.values())
         if record:
             record.waiting = []
 
-    def back(self, text, value):
+    def back(self, value):
         """It returns value"""
+        name = self.frames[-1][0]
         if _number(value) or type(value) is tuple:
-            value = self.name(text + "()", value)
-        self.loops, self.seen, self.base, waiting = self.frames.pop()
+            value = self.name(f"{name}(){' ' * bool(self.via)}{self.via}", value)
+        _, self.loops, self.seen, self.base, self.via, waiting = self.frames.pop()
         if record := _record():
             record.waiting = waiting
         return value
@@ -418,7 +460,7 @@ class Split:
         held = w.changed, w.at
         for self.side in (True, False):
             w.changed, w.at = [], self.number
-            w.inside += 1
+            w.both()
             yield self.side
             w.inside -= 1
         w.changed, w.at = held
@@ -480,7 +522,7 @@ class Split:
         if not self.both:
             return tuple(self.after[self.side][n] for n in texts)
         yes, no = self.after[True], self.after[False]
-        out = [self._pick(yes[n], no[n], n) if n in live else UNSET for n in texts]
+        out = [self._pick(yes[n], no[n], "what it returns" if n == OUT else n) if n in live else UNSET for n in texts]
         a, b = self.places[True], self.places[False]
         for one, two in (a, b), (b, a):
             for key, (row, k, _) in one.items():
@@ -498,7 +540,7 @@ class Split:
             if not isinstance(row, Table):
                 row.keep(k, v, pending)
         for i, (n, v) in enumerate(zip(texts, out)):
-            if v is not UNSET and v is not self.before[n]:
+            if v is not UNSET and v is not self.before[n] and n != OUT:  # that gets its place when the function ends
                 w._hold(prefix + n, w.base, v, functools.partial(operator.setitem, out, i), pending, top=True)
         if not w.inside:
             w._settle(pending)
@@ -799,16 +841,55 @@ class _Loops(ast.NodeTransformer):
     visit_While = visit_For
 
 
+def _returns(s): return any(isinstance(n, ast.Return) for n in _here(s))
+
+
+def _here(s):
+    """This statement and everything in it, without functions inside"""
+    todo = [s]
+    while todo:
+        n = todo.pop()
+        yield n
+        if not isinstance(n, (ast.FunctionDef, ast.Lambda)):
+            todo += ast.iter_child_nodes(n)
+
+
+def _one_end(body):
+    """The body of a function. `if a: return 1` and then the rest becomes `if a: return 1`, `else:` the rest. None if a loop returns, or if it can end without a return."""
+    for i, s in enumerate(body):
+        if isinstance(s, ast.Return):
+            return body[:i] + [ast.copy_location(ast.Assign([ast.copy_location(ast.Name(OUT, ast.Store()), s)], s.value), s)] if s.value else None
+        if _returns(s):
+            if not isinstance(s, ast.If):
+                return None
+            rest = body[i + 1:]
+            yes, no = _one_end(s.body + copy.deepcopy(rest)), _one_end(s.orelse + rest)
+            return yes and no and body[:i] + [ast.copy_location(ast.If(s.test, yes, no), s)]
+    return None
+
+
+class _Returns(ast.NodeTransformer):
+    """Functions that return in several places get one end"""
+    def visit_FunctionDef(self, s):
+        self.generic_visit(s)
+        if any(isinstance(x, ast.If) and _returns(x) for x in s.body):
+            size = sum(1 for _ in ast.walk(s))
+            new = _one_end(copy.deepcopy(s.body))
+            if new and sum(1 for x in new for _ in ast.walk(x)) < 4 * size + 200:  # the rest is copied when both sides can go on
+                s.body = new + [ast.copy_location(ast.Return(ast.copy_location(ast.Name(OUT, ast.Load()), new[-1])), new[-1])]
+        return s
+
+
 class _Write(ast.NodeTransformer):
     """Turns the author's code into the copy"""
-    def __init__(self, follower, function, file, space):
-        self.follower, self.file, self.space, self.count, self.prefix, self.bound = follower, file, space, 0, "", []
+    def __init__(self, follower, function, file, space, prefix=""):
+        self.follower, self.file, self.space, self.prefix, self.bound, self.helped = follower, file, space, prefix, [], False
         self.local = {a.arg for a in ast.walk(function) if isinstance(a, ast.arg)} | _writes(function.body)
 
     def new(self, node):
-        self.count += 1
-        self.follower.lines[self.count] = f"{os.path.basename(self.file)}:{node.lineno}"
-        return self.count
+        self.follower.count += 1
+        self.follower.lines[self.follower.count] = f"{os.path.basename(self.file)}:{node.lineno}"
+        return self.follower.count
 
     def call(self, method, at, *args):
         node = ast.Call(ast.Attribute(ast.Name("__w", ast.Load()), method, ast.Load()), list(args), [])
@@ -841,6 +922,8 @@ class _Write(ast.NodeTransformer):
         return out
 
     def assign(self, target, value, at):
+        if isinstance(target, ast.Name) and target.id == OUT:
+            return [ast.copy_location(ast.Assign([target], value), at)]
         if isinstance(target, ast.Name):
             return _code(f"{target.id} = __w.name({self.prefix + target.id!r}, VALUE)", at, VALUE=value)
         if isinstance(target, (ast.Tuple, ast.List)):
@@ -929,13 +1012,13 @@ for __b{k} in __s{k}:
 
     def visit_Return(self, s):
         value = self.visit(s.value) if s.value else ast.copy_location(ast.Constant(None), s)
-        return ast.copy_location(ast.Return(self.call("back", s, ast.Constant(self.prefix[:-1]), value) if self.prefix else value), s)
+        return ast.copy_location(ast.Return(self.call("back", s, value) if self.prefix else value), s)
 
     def visit_FunctionDef(self, s):
-        held, live = (self.prefix, self.bound), self.live
+        held, live = (self.prefix, self.bound), getattr(self, "live", None)
         self.prefix, self.bound, self.live = f"{self.prefix}{s.name}.", [], _Later(s, _inner(s))
         texts = tuple(a.arg for a in s.args.posonlyargs + s.args.args + s.args.kwonlyargs)
-        s.body = _code(f"__w.called({texts!r}, ({' '.join(t + ',' for t in texts)}))", s) + self.body(s.body) + _code(f"return __w.back({self.prefix[:-1]!r}, None)", s)
+        s.body = _code(f"__w.called({self.prefix[:-1]!r}, {texts!r}, ({' '.join(t + ',' for t in texts)}))", s) + self.body(s.body) + _code("return __w.back(None)", s)
         (self.prefix, self.bound), self.live = held, live
         return s
 
@@ -957,6 +1040,19 @@ for __b{k} in __s{k}:
     def visit_IfExp(self, e): return self.call("choose", e, ast.Constant(self.new(e)), self.test(e.test), self.later(self.visit(e.body)), self.later(self.visit(e.orelse)))
     def visit_UnaryOp(self, e): return self.test(e) if isinstance(e.op, ast.Not) else self.generic_visit(e)
     def visit_Lambda(self, e): return e
+
+    def outside(self, e, f):
+        """A function that stands outside of the rule: its copy, if there is one"""
+        if not isinstance(e.ctx, ast.Load) or not isinstance(f, types.FunctionType) or _helper(self.follower, f) is f:
+            return e
+        self.helped = True
+        return _code("__w.helpers.get(F, F)", e, F=e)[0].value
+
+    def visit_Name(self, e): return self.outside(e, None if e.id in self.local else self.space.get(e.id))
+
+    def visit_Attribute(self, e):  # tools.clip
+        module = self.space.get(e.value.id) if isinstance(e.value, ast.Name) and e.value.id not in self.local else None
+        return self.outside(e, getattr(module, e.attr, None)) if isinstance(module, types.ModuleType) else self.generic_visit(e)
 
     def visit_Compare(self, e):
         if len(e.ops) == 1:
@@ -1047,41 +1143,90 @@ def _same(code, source):
     return False
 
 
-def _copy(follower, f):
-    """Makes follower.copy from the source of f"""
-    base = f
-    while hasattr(base, "__wrapped__"):
-        base = base.__wrapped__
+def _read(base):
+    """The function in its file. Raises CannotFollow if the copy could not do the same"""
     code = base.__code__
-    source = linecache.getlines(code.co_filename)
+    file, source = os.path.basename(code.co_filename), linecache.getlines(code.co_filename)
     if not source:
         raise CannotFollow("its source cannot be read")
-    function = next((n for n in ast.walk(ast.parse("".join(source))) if isinstance(n, ast.FunctionDef) and n.name == base.__name__ and code.co_firstlineno == min([n.lineno, *[d.lineno for d in n.decorator_list]])), None)
+    function = next((n for n in ast.walk(ast.parse("".join(source))) if isinstance(n, ast.FunctionDef) and n.name == code.co_name and code.co_firstlineno == min([n.lineno, *[d.lineno for d in n.decorator_list]])), None)
     if function is None:
         raise CannotFollow("its source cannot be read")
     if not any(isinstance(n, ast.Assert) for n in ast.walk(function)) and not _same(code, "".join(source)):  # pytest changes every `assert`
-        raise CannotFollow(f"{os.path.basename(code.co_filename)} has changed since it was loaded")
+        raise CannotFollow(f"{file} has changed since it was loaded")
     for n in ast.walk(function):
         if isinstance(n, UNREAD) or isinstance(n, ast.Starred) and isinstance(n.ctx, ast.Store) or isinstance(n, ast.Name) and n.id in ("locals", "vars", "eval", "exec"):
-            raise CannotFollow(f"`{ast.unparse(n).split(chr(10))[0]}` in {os.path.basename(code.co_filename)}:{getattr(n, 'lineno', function.lineno)} is not supported there")
+            raise CannotFollow(f"`{ast.unparse(n).split(chr(10))[0]}` in {file}:{getattr(n, 'lineno', function.lineno)} is not supported there")
     _Loops().visit(function)
-    changed = {n.value.id for n in ast.walk(function) if isinstance(n, ast.Subscript) and isinstance(n.ctx, ast.Store) and isinstance(n.value, ast.Name)} | {n.func.value.id for n in ast.walk(function) if isinstance(n, ast.Call) and isinstance(n.func, ast.Attribute) and n.func.attr in CHANGES and isinstance(n.func.value, ast.Name)}
-    given = [a.arg for a in function.args.posonlyargs + function.args.args + function.args.kwonlyargs]
-    write = _Write(follower, function, code.co_filename, base.__globals__)
-    write.live = _Later(function, _inner(function))
-    begin = [s for name in given if name in changed for s in _code(f"{name} = __w.name({name!r}, {name})", function)]  # an input list that is written over
-    function.body = begin + write.body(function.body)
+    return _Returns().visit(function)
+
+
+def _space(base):
+    """The names that a function can read from outside"""
+    space = dict(base.__globals__)
+    for name, cell in zip(base.__code__.co_freevars, base.__closure__ or ()):
+        try:
+            space[name] = cell.cell_contents
+        except ValueError:  # not written yet
+            space.pop(name, None)
+    return space
+
+
+def _make(follower, base, function):
+    """The function of the changed source, with everything that the original has around it"""
     function.decorator_list, function.returns, function.args.defaults, function.args.kw_defaults = [], None, [], [None] * len(function.args.kwonlyargs)
     for a in ast.walk(function.args):
         if isinstance(a, ast.arg):
             a.annotation = None
-    free = code.co_freevars
+    code, free = base.__code__, base.__code__.co_freevars
     module = ast.parse(f"def __make({', '.join(('__w', *free))}):\n    pass\n    return {function.name}")
     module.body[0].body[0] = function
     ast.fix_missing_locations(module)
     space = {}
     exec(compile(module, code.co_filename, "exec"), base.__globals__, space)
-    done = space["__make"](follower, *[c.cell_contents for c in base.__closure__ or ()])
+    return space["__make"](follower, *[c.cell_contents for c in base.__closure__ or ()])
+
+
+def _helper(follower, f):
+    """The copy of a function that the rule calls, or f itself"""
+    if f in follower.helpers:
+        return follower.helpers[f]
+    follower.helpers[f] = f
+    file = os.path.realpath(f.__code__.co_filename)
+    if hasattr(f, "__wrapped__") or file.startswith(LIBRARIES) and not file.startswith(PROGRAMS):
+        return f
+    try:
+        function = _read(f)
+    except (CannotFollow, OSError, SyntaxError) as e:
+        follower.left[f.__name__] = str(e)
+        return f
+    worth = any(isinstance(n, WORTH) or isinstance(n, ast.Name) and n.id in ("min", "max") for n in ast.walk(function))
+    taken = {g.__name__ for g in follower.helpers if g is not f}
+    write = _Write(follower, function, f.__code__.co_filename, _space(f), f"{len(follower.helpers)}." if f.__name__ in taken else "")
+    follower.helpers[f] = lambda *a, **named: follower.helpers[f](*a, **named)  # while it is read: it may call itself
+    function = write.visit_FunctionDef(function)
+    if not (worth or write.helped):
+        follower.helpers[f] = f
+        return f
+    done = _make(follower, f, function)
+    done.__defaults__, done.__kwdefaults__ = f.__defaults__, f.__kwdefaults__
+    follower.helpers[f] = done
+    return done
+
+
+def _copy(follower, f):
+    """Makes follower.copy from the source of f"""
+    base = f
+    while hasattr(base, "__wrapped__"):
+        base = base.__wrapped__
+    function = _read(base)
+    changed = {n.value.id for n in ast.walk(function) if isinstance(n, ast.Subscript) and isinstance(n.ctx, ast.Store) and isinstance(n.value, ast.Name)} | {n.func.value.id for n in ast.walk(function) if isinstance(n, ast.Call) and isinstance(n.func, ast.Attribute) and n.func.attr in CHANGES and isinstance(n.func.value, ast.Name)}
+    given = [a.arg for a in function.args.posonlyargs + function.args.args + function.args.kwonlyargs]
+    write = _Write(follower, function, base.__code__.co_filename, _space(base))
+    write.live = _Later(function, _inner(function))
+    begin = [s for name in given if name in changed for s in _code(f"{name} = __w.name({name!r}, {name})", function)]  # an input list that is written over
+    function.body = begin + write.body(function.body)
+    done = _make(follower, base, function)
     follower.source, follower.copy = ast.unparse(function), done
     if base is not f:  # bg.rule hands rows with places to the author's code as dicts
         from .program import Many

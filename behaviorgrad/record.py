@@ -177,14 +177,19 @@ class Record:
     def step(self, kind, options, result, by=None, spot=None):
         """options: [(index, Num)]. result: what the program goes on with. Returns it as a number with a name of its own."""
         file, number, exact = spot or site()
-        text, line = f"{os.path.basename(file)}:{number}", f"{os.path.basename(file)}:{number}@{exact} {kind}"
+        text = f"{os.path.basename(file)}:{number}"
+        line = f"{text}@{exact}{self.follower.via if self.follower else ''} {kind}"
         n = self.times[line] = self.times[line] + 1
         read = [(index, option, [self.cells[k] for k in names(option.tree) if k in self.cells]) for index, option in options]
         sees = set(self.live.values())
         if lost := next((c for _, _, cells in read for c in cells if c not in sees), None):
             raise NoSteps(f"{text} reads {lost.name}, but something else was written there since. Keep the old number under another name")
-        nth = sum(s.line == line for s in self.waiting)
-        cell = Cell(f"{line}#{n}", line, (*self.follower.place(), nth) if self.follower else (), self.guard, None, home=False)
+        nth, place = sum(s.line == line for s in self.waiting), self.follower.place() if self.follower else ()
+        if self.follower and self.follower.inside:  # both sides of an `if` run. No result before its end may be written over
+            while (line, place, nth) in self.follower.made:
+                nth += 1
+            self.follower.made.add((line, place, nth))
+        cell = Cell(f"{line}#{n}", line, (*place, nth) if self.follower else (), self.guard, None, home=False)
         cell.value = self.enter(cell, result.v)
         step = Step(line, text, kind, read, cell, self.guard, by, sees)
         if self.follower:

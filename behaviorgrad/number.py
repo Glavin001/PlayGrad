@@ -63,9 +63,9 @@ def plain(value):
     return value
 
 
-def author():
-    """The frame of the author's code that is running. blocks.py holds programs too."""
-    f, here = sys._getframe(1), os.path.dirname(os.path.abspath(__file__))
+def author(f=None):
+    """The frame of the author's code that is running. blocks.py holds programs too. f: start looking from this frame"""
+    f, here = f or sys._getframe(1), os.path.dirname(os.path.abspath(__file__))
     while f and os.path.dirname(os.path.abspath(f.f_code.co_filename)) == here and os.path.basename(f.f_code.co_filename) != "blocks.py":
         f = f.f_back
     return f
