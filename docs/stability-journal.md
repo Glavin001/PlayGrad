@@ -1203,7 +1203,7 @@ Seed 1, 1,220 updates (5M decisions). Original Kinetix, normal start, no noise. 
 | 2026-12-29 | Swing-Up with practice starts along the scripted win: NablaPO three seeds of 5M decisions, PPO three seeds of 79M. Four containers of about 4 min. From the run time. Scored on CPU | about 0.27 |
 | 2026-12-29 | Swing-Up with practice starts, NablaPO at noise .8, three seeds of 5M decisions, one container of about 5 min. From the run time. Scored on CPU | about 0.09 |
 | 2026-12-29 | Swing-Up without help, NablaPO at noise .8, three seeds of 6M decisions, one container of about 5 min. From the run time. Scored on CPU | about 0.08 |
-| | **Total since the authorization, metered until 02:28 UTC on 2026-12-29, then by run time** | **about 22.15 of 22.25** |
+| | **Total since the authorization, metered until 02:28 UTC on 2026-12-29, then by run time** | **about 22.15 of 22.35** |
 
 From 02:29 UTC on 2026-12-29 other apps (`many-programs-*`) ran in the same workspace, so its metered total no longer measures PlayGrad alone.
 
@@ -1676,3 +1676,20 @@ Training games won at noise .8: 23,762, 906 and 0.
 - With practice starts the same setting learned on three of three. So for this level the obstacle is finding and keeping the first wins, not learning from many of them.
 
 **Observation, not a tested cause.** All 512 games run in step here, so wins arrive in one burst, followed by many updates without any. NablaPO's own code spreads its games over time at the start (`with_age`), PlayGrad's task does not. That is a difference from the released method.
+
+### Protocol: Swing-Up without help, games spread over time. Fixed before launch. EXPERIMENTAL. The owner raised the budget by .10 USD on 2026-12-29, at most .17 for this run
+
+**What runs.** NablaPO on `l/h15_swing_up`, normal starts, no help, new arm `uncapped-noise-spread`, seeds 1, 2 and 3, 1,480 updates (6.06M decisions). One change from `uncapped-noise` (commit ba3e48e): each row's first game starts with a random age of 0 to 255 decisions, so the games do not end together. NablaPO's own code does this, PlayGrad's task left it out. The age draw and the later resets make this a different random run, so the same seed number is not the same run.
+
+**What it answers.** Does a steady trickle of wins, in place of bursts, stop NablaPO forgetting a win it has found?
+
+**Measure.** As before: ten saved averaged policies in a row win from the normal start without noise, in the training physics and in original Kinetix. Also the last ten. For forgetting: training games won in windows of 20 updates. A seed has found the win if it wins at least 100 training games, and has forgotten it if it then wins fewer than 1% in the last 100 updates.
+
+| Result | Reading |
+|---|---|
+| All three seeds learn | Consistent with the missing spread being a cause of the failures. Then it belongs in the recipe because the released method has it, to be checked on levels that already work |
+| Every seed that finds the win keeps it, others never find it | The spread helps keeping, not finding. Few cases, a hint only |
+| A seed finds the win and forgets it again | Running in step is not the cause of the forgetting, or not the only one |
+| No seed finds the win | Says nothing about forgetting |
+
+In-step runs: one seed of three learned, one found and forgot, one never found.
