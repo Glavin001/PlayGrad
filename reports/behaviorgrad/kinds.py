@@ -1,6 +1,8 @@
 """Can a student handle a move of a sort it never met? Protocol and results: docs/research/new-moves.md
 
     PYTHONPATH=. python reports/behaviorgrad/kinds.py --make KIND FOLDER                  # one of KINDS, or base
+    PYTHONPATH=. python reports/behaviorgrad/kinds.py --more KIND FOLDER PART             # for the second round: one of 4 parts
+    PYTHONPATH=. python reports/behaviorgrad/kinds.py --amounts DATA OUT.jsonl now|turns  # its students
     PYTHONPATH=. python reports/behaviorgrad/kinds.py DATA OUT.jsonl [now|turns]          # all students of one description
     python reports/behaviorgrad/kinds.py --table OUT.jsonl
 """
@@ -18,6 +20,7 @@ import many
 FIELDS, OPTIONS = 4, 6
 UPDATES, RATE, SEEDS = 6400, .003, range(10)
 ARMS = "no other sorts", "4 other sorts", "16 other sorts", "the same sorts"
+AMOUNTS = "512", "2048", "8192"  # programs, in the second round
 BASE = "trade", "more", "less", "pour"
 KINDS = ("swap", "halve", "double", "sum", "minus", "gap", "larger", "smaller", "mirror", "clear", "fill", "copy", "turn", "rest", "pair", "clock", "split", "merge", "all", "equal")
 
@@ -77,6 +80,35 @@ def make(kind, folder):
     many.make(kind, train, 512 if kind == "base" else 64, 2, test, source(kind), turns=True)
 
 
+def more(kind, folder, part):
+    """A quarter of the training programs of the second round. Parts may share some, gather() keeps one of each."""
+    many.FIELDS, many.OPTIONS = FIELDS, OPTIONS
+    path = Path(folder) / "more" / f"{kind}.{part}.npz"
+    path.parent.mkdir(parents=True, exist_ok=True)
+    many.make(kind, path, 1100 if kind == "base" else 70, 10 + part, Path(folder) / "test" / f"{kind}.npz", source(kind), turns=True)
+
+
+def join_parts(folder):
+    """The parts as one train folder, every program once: 4,096 with base moves and 256 of each sort"""
+    import numpy as np
+    for kind in ("base", *KINDS):
+        out, seen, firsts, names, at = {}, set(), [], [], 0
+        for part in range(4):
+            d = dict(np.load(Path(folder) / "more" / f"{kind}.{part}.npz"))
+            for name, a, b in zip(d["names"], d["first"], [*d["first"][1:], len(d["won"])]):
+                if name in seen or len(names) == (4096 if kind == "base" else 256):
+                    continue
+                seen.add(name)
+                names.append(name)
+                firsts.append(at)
+                for k, v in d.items():
+                    if k not in ("first", "names"):
+                        out.setdefault(k, []).append(v[a:b] - a + at if k == "next" else v[a:b])
+                at += b - a
+        assert len(names) == (4096 if kind == "base" else 256), (kind, len(names))
+        np.savez_compressed(Path(folder) / "train" / f"{kind}.npz", first=np.array(firsts), names=np.array(names), **{k: np.concatenate(v) for k, v in out.items()})
+
+
 def sorts(seed):
     """Four sorts nobody trains on but the last arm, and the other sixteen in a random order. Five seeds go once through all twenty."""
     order = random.Random(f"folds {seed // 5}").sample(KINDS, 20)
@@ -85,13 +117,15 @@ def sorts(seed):
 
 
 def parts(arm, seed):
-    """512 programs in every arm: at least half of them only have base moves"""
+    """512 programs in every arm of the first round: at least half of them only have base moves"""
     new, others = sorts(seed)
+    if arm in AMOUNTS:
+        return [("base", int(arm) // 2)] + [(k, int(arm) // 32) for k in others]
     return {"no other sorts": [("base", 512)], "4 other sorts": [("base", 256)] + [(k, 64) for k in others[:4]], "16 other sorts": [("base", 256)] + [(k, 16) for k in others],
             "the same sorts": [("base", 256)] + [(k, 64) for k in new]}[arm]
 
 
-def study(folder, out, reads, arms=ARMS, seeds=SEEDS):
+def study(folder, out, reads, arms=ARMS, seeds=SEEDS, updates=UPDATES):
     import numpy as np
     import fast
     names = ("base", *KINDS)
@@ -100,7 +134,7 @@ def study(folder, out, reads, arms=ARMS, seeds=SEEDS):
         table.pop("turns")
     d, place, began = many.put(table), {f: i for i, f in enumerate(table["first"])}, time.time()
     jobs = [(a, s, np.concatenate([where["train"][n][:k] for n, k in parts(a, s)])) for a in arms for s in seeds]
-    won = fast.teach(table, d, [(s, p) for _, s, p in jobs], "judge", UPDATES, RATE)
+    won = fast.teach(table, d, [(s, p) for _, s, p in jobs], "judge", updates, RATE)
     with open(out, "a") as f:
         for (arm, s, own), w in zip(jobs, won):
             def score(firsts): return round(100 * float(w[[place[i] for i in firsts]].mean()), 1)
@@ -141,6 +175,12 @@ def table(path):
 if __name__ == "__main__":
     if sys.argv[1] == "--make":
         make(sys.argv[2], sys.argv[3])
+    elif sys.argv[1] == "--more":
+        more(sys.argv[2], sys.argv[3], int(sys.argv[4]))
+    elif sys.argv[1] == "--join":
+        join_parts(sys.argv[2])
+    elif sys.argv[1] == "--amounts":
+        study(*sys.argv[2:5], arms=AMOUNTS, updates=4 * UPDATES)
     elif sys.argv[1] == "--table":
         table(sys.argv[2])
     else:

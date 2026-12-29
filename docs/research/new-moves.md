@@ -35,3 +35,46 @@ Share of 160 test programs won, 40 for each of the 4 left-out sorts, within twic
 - **The problem is solved** only if 16 other sorts come within 5 points of the same sorts. Otherwise the gap is reported.
 
 Adding numbers to the description also makes the student a little bigger. If "turns" helps, that may be part of it. The arm without other sorts shows how much "turns" helps when there was nothing to learn it from.
+
+## Results
+
+80 students, 10 per arm, on one GPU in 171 seconds.
+
+| It reads | Besides base moves it trained on | Its own programs | New programs, base moves | A new sort of move |
+|---|---|---:|---:|---:|
+| now | no other sorts | 99.3 | 66.8 | 40.0 |
+| now | 4 other sorts | 98.8 | 64.0 | 38.9 |
+| now | 16 other sorts | 99.1 | 66.7 | **41.7** |
+| now | the same sorts | 99.2 | 63.8 | 49.0 |
+| turns | no other sorts | 99.6 | 66.8 | 31.9 |
+| turns | 4 other sorts | 99.6 | 62.0 | 33.9 |
+| turns | 16 other sorts | 99.6 | 63.7 | 37.0 |
+| turns | the same sorts | 99.1 | 62.5 | 46.4 |
+
+| On a new sort of move | Points (paired 95% interval) |
+|---|---|
+| now: 16 other sorts against none | +1.7 (-2.0 to +5.3) |
+| now: 16 against 4 | +2.8 (-0.2 to +5.9) |
+| now: still missing against the same sorts | +7.3 (+2.9 to +11.7) |
+| turns: 16 other sorts against none | +5.1 (+2.1 to +8.1) |
+| turns: 16 against 4 | +3.0 (-1.0 to +7.1) |
+| turns: still missing against the same sorts | +9.5 (+5.1 to +13.8) |
+| **turns against now, 16 other sorts** | **-4.8** (-8.9 to -0.6) |
+| turns against now, no other sorts | -8.2 (-12.8 to -3.5) |
+
+- **The description was not what was missing. The opposite: saying more made students worse.** The idea this study was built on is wrong, at least with 512 programs.
+- **Variety of moves:** not shown for students that read what options do now. Shown for those that read the turns (+5.1), but they end up lower all the same.
+- **Not solved.** 7 points are missing to what practice with the very sorts reaches.
+
+What stands out was not part of the question. Every student wins about 99% of its own programs and about 65% of new ones, also with nothing but familiar moves. It knows its 512 programs by heart. Then more numbers to read are more to learn by heart. A check of the data also showed that moments which look exactly alike hardly exist (2 of 98,496), so the missing information is rarely a dead end.
+
+## Second round: more programs
+
+Written after the results above and before any run of this round.
+
+Programs cost next to nothing, they are written by chance and solved in a fraction of a second. So: **does a student that cannot learn its programs by heart handle a new sort of move? And does saying more pay off then?**
+
+- **Arms:** 512, 2,048 and 8,192 programs. Half with base moves, half with 16 other sorts in equal parts. Each reading what options do now, and reading also how they turn.
+- **Training:** 25,600 updates for every arm, four times as many as before, because 8,192 programs cannot be learnt in 6,400. Everything else stays, also the test programs and the ten seeds with their left-out sorts.
+- **More programs help with a new sort of move** if 8,192 beat 512, with a paired 95% interval above zero. For each way of reading.
+- **Saying more pays off with enough programs** if "turns" beats "now" at 8,192 in the same way.
