@@ -1597,3 +1597,22 @@ From the training records on NablaEngine: half of the games start normally, half
 | PPO (79M) | 4.2M | 15.9M | 6.6M |
 
 The owner's reading (2026-12-29): training and playing on NablaEngine shows whether a method learns, original Kinetix shows whether it carries over to another physics. Both are reported from here on.
+
+### Protocol: Swing-Up with practice starts, noise .8 in place of .2. Fixed before launch. EXPERIMENTAL. Approved by the owner on 2026-12-29, at most .17 USD
+
+**What runs.** NablaPO, arm `demo-starts-noise-uncapped`, seeds 1, 2 and 3, 1,220 updates (5M decisions). One change from the runs at noise .2 (commit f6a1f68, arm `demo-starts-uncapped`): `learner.window.act_noise` .8.
+
+**What it answers.** Seed 3 never tried the right first push. Does more random trying stop NablaPO getting stuck?
+
+**Measure.** A seed has learned the level if ten saved averaged policies in a row win from the normal start without noise.
+
+1. **Main: in the training physics.** PlayGrad's CPU version of the level, which moves as NablaEngine does. The share of training games won on NablaEngine is reported next to it. It is not a fair measure across the two noises, because more noise can lose a game by itself.
+2. **Second: carrying over.** The same policies in original Kinetix, and the last ten.
+
+| Result in the training physics | Reading |
+|---|---|
+| All three seeds learn | Consistent with small noise being the cause of the failure. Three seeds against two of three is a hint, not proof |
+| Seed 3 learns, another does not | Which seed gets stuck changes. More noise alone does not make it reliable |
+| Seed 3 does not learn | More noise alone is not enough at this cap. Look at its first push |
+
+If all three learn but later than at noise .2 (.4M and .9M), that is the price of the noise and is reported. The default stays .2 whatever the result.
