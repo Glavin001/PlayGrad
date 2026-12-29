@@ -117,7 +117,7 @@ def worker(commit, scene, jobs, updates, deadline):
         t = time.monotonic()
         try:
             r = call("playgrad", "-m", "playgrad.stability.run", arm, scene, out, "--seed", str(seed),
-                     "--updates", str(updates), *flags, reserve=160)
+                     "--updates", str(updates), *flags, reserve=40 if "-ppo-" in name else 160)  # runs named -ppo- are not scored below
             row.update(train=r.returncode, train_s=time.monotonic() - t)
             if r.returncode:
                 row["error"] = r.stderr[-3000:]

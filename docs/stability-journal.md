@@ -1116,6 +1116,27 @@ How the average payoff of a window changes when all its first-motor commands mov
   win: compare how soon, a second seed is needed for any claim.
 - B gets 4,096 decisions per update where PPO gets 131,072, so its signal is noisier than PPO's. A failure of B alone says little.
 
+### Result: the cap was the obstacle, and slopes help
+
+Seed 1, all 20M decisions, commit 2bb0227. Original Kinetix, normal start, no noise. Every fourth saved policy was scored (61 per run).
+
+| Run | Change | Averaged policies that win | First win seen | Command on the ramp, end |
+|---|---|---|---|---|
+| Run 2 | PPO's settings, cap at 1 | 0 of 227 (all scored) | never | -.75 |
+| **A** | cap at 3 | **59 of 61** | **update 80, .33M decisions** | +2.97 |
+| **B** | A with trial and error in place of slopes | 51 of 61 | update 800, 3.3M (newest policy: 640, 2.6M) | +2.57 |
+| PPO, same starts, for reference | its own learner | all from its first win on | 18.4M | +2.08 |
+
+- **By the reading fixed before launch: the cap was the obstacle, and slopes are good enough here.** The slopes do not hurt on this level. The learner with slopes wins about 8 to 10 times sooner than the same learner without them. One seed.
+- The noise of the slopes along the winning run, measured above, is real but did not keep the learner from winning.
+- With slopes the last ten scored policies all win, and the share of won training games stays at 94 to 99% from the first 2.5M decisions on.
+
+### Protocol for the rest of the 1 USD. Fixed before launch
+
+1. **Repeat:** A and B with seeds 2 and 3, 1,220 updates (5M decisions). Claim "slopes help on this level" only if A wins before B on all three seeds.
+2. **Which change was needed:** the two arms that never won, with only the cap raised. `demo-starts-uncapped` (NablaPO's recipe, noise .2) and `demo-starts-noise-uncapped` (noise .8). Seed 1, 1,220 updates. A failure at 5M decisions does not exclude a later win.
+3. **No hint:** `normal-starts-ppo-uncapped`, seed 1, 20M decisions. Only this one can be compared with the paper's PPO. I expect it to fail, because from the normal start the car must first drive away from the goal, and nothing shows it why.
+
 ## Spend ledger
 
 | Date | Item | USD |
@@ -1136,7 +1157,8 @@ How the average payoff of a window changes when all its first-motor commands mov
 | 2026-12-29 | Car-Ramp, PPO with NablaPO's settings, one training run of 3 min. From the run time, because other apps ran at once. Scored on CPU | about 0.07 |
 | 2026-12-29 | Car-Ramp, NablaPO with noise .8, one training run and its scoring, 9 min. From the run time | about 0.16 |
 | 2026-12-29 | Car-Ramp, NablaPO with PPO's settings, one training run of 9 min, stopped by its time limit. From the run time. Scored on CPU | about 0.17 |
-| | **Total since the authorization, metered until 02:28 UTC on 2026-12-29, then by run time** | **about 20.3 of 20.4** |
+| 2026-12-29 | Car-Ramp, runs A and B, two training runs of at most 8 min. From the run time. Scored on CPU | about 0.28 |
+| | **Total since the authorization, metered until 02:28 UTC on 2026-12-29, then by run time** | **about 20.6 of 21.4** |
 
 From 02:29 UTC on 2026-12-29 other apps (`many-programs-*`) ran in the same workspace, so its metered total no longer measures PlayGrad alone.
 

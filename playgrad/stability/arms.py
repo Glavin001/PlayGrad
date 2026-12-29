@@ -126,6 +126,18 @@ ARMS["demo-starts-ppo-trial"] = Arm(
                    '                out["a_pi"], out["a_noise"] = jax.lax.stop_gradient(a_pi), jax.lax.stop_gradient(a - a_pi)\n')),
         TARGETS: ARMS["demo-starts-ppo-uncapped"].patches[TARGETS]},
     overrides=ARMS["demo-starts-ppo-uncapped"].overrides)
+# Which change was needed? The two arms that never won, each with only the cap raised.
+ARMS["demo-starts-uncapped"] = Arm(
+    "Does NablaPO's own recipe, noise .2, win from these starts once its targets may reach 3?",
+    patches=ARMS["demo-starts"].patches, overrides=(*ARMS["demo-starts"].overrides, "learner.targets.action_bound=3.0"))
+ARMS["demo-starts-noise-uncapped"] = Arm(
+    "The same with noise .8.",
+    patches=ARMS["demo-starts-noise"].patches, overrides=(*ARMS["demo-starts-noise"].overrides, "learner.targets.action_bound=3.0"))
+# Compared with demo-starts-ppo-uncapped, one change: no hint. Every episode starts normally, as in Kinetix.
+ARMS["normal-starts-ppo-uncapped"] = Arm(
+    "Does the learner win without any help from the winning run?",
+    patches=ARMS["demo-starts-ppo-uncapped"].patches,
+    overrides=tuple(x for x in ARMS["demo-starts-ppo-uncapped"].overrides if not x.startswith("task.family")))
 
 PROBES = (
     ('        logf = open(out / "log.jsonl", "a")\n',
