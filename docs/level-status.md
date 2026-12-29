@@ -63,7 +63,7 @@ Made by `scripts/level_status.py`.
 | `l/h12_platformer_1` (g) | L-Platformer-1 | 80% | yes | yes | not run | not run |
 | `l/h13_platformer_2` (g) | L-Platformer-2 | 100%, 5M | yes | yes | not run | not run |
 | `l/h14_simple_thruster` (g) | L-Thruster-Simple | 100%, 5M | yes | yes | not run | not run |
-| `l/h15_swing_up` | L-Swing-Up | 18% | yes | yes | not run | one of three seeds with the cap at 3 (won from 3.1M to 5.4M), none of three at 1.4, none of one at 1 |
+| `l/h15_swing_up` | L-Swing-Up | 18% | yes | yes | not run | one of three seeds with the cap at 3 (won from 3.1M to 5.4M), none of three at 1.4, none of one at 1. With practice starts along the scripted win: one of three, later lost, where PPO with the same starts wins and keeps it on three of three |
 | `l/h16_thruster_goal` (g) | L-Thruster-Goal | 100%, 5M | yes | yes | not run | not run |
 | `l/h17_unicycle` (g) | L-Unicycle-Goal | 100%, 10M | yes | yes | not run | not run |
 | `l/h1_car_left` | L-Car-Left-Easy | 100%, 5M | yes | yes | not run | not run |

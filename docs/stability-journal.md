@@ -1200,7 +1200,8 @@ Seed 1, 1,220 updates (5M decisions). Original Kinetix, normal start, no noise. 
 | 2026-12-29 | Engine steps and slopes on eight levels, one container of 3 min, no training. From the run time | about 0.05 |
 | 2026-12-29 | Thruster slope, six runs of 5M decisions, and the cap on Swing-Up, one run of 20M. Three containers of 4 to 6 min. From the run time. Scored on CPU | about 0.27 |
 | 2026-12-29 | Swing-Up at cap 1.4 (three seeds) and 3 (two seeds), 6M decisions each. Two containers of about 4.5 and 4 min. From the run time. Scored on CPU | about 0.15 |
-| | **Total since the authorization, metered until 02:28 UTC on 2026-12-29, then by run time** | **about 21.7 of 22.0** |
+| 2026-12-29 | Swing-Up with practice starts along the scripted win: NablaPO three seeds of 5M decisions, PPO three seeds of 79M. Four containers of about 4 min. From the run time. Scored on CPU | about 0.27 |
+| | **Total since the authorization, metered until 02:28 UTC on 2026-12-29, then by run time** | **about 22.0 of 22.25** |
 
 From 02:29 UTC on 2026-12-29 other apps (`many-programs-*`) ran in the same workspace, so its metered total no longer measures PlayGrad alone.
 
@@ -1457,3 +1458,41 @@ Commit 68e9abd. All five runs completed, 1,480 updates (6.06M decisions). Only `
 | Neither has ten in a row | The starts are not enough, or training makes use of the difference between the two physics. Look at the wins in training |
 
 Every result here has outside help. None counts as solving the level as Kinetix sets it, and none can be compared with the paper's PPO. NablaPO and PPO differ in more than slopes (network, noise, data per update).
+
+### Result: with the same starts PPO learns Swing-Up on every seed, NablaPO does not
+
+Commit f6a1f68. All six runs completed. Original Kinetix, **normal start**, no noise. Decisions in millions:
+
+| | Seed | First win | Ten saved policies in a row win from | Last ten saved policies |
+|---|---|---|---|---|
+| NablaPO, 5M | 1 | .33 | never (longest: seven) | none win |
+| | 2 | .57 | .90 | none win |
+| | 3 | never | never | none win |
+| PPO, 79M | 1 | 3.7 | 3.7 | all win |
+| | 2 | 15.7 | 15.7 | all win |
+| | 3 | 5.8 | 5.8 | all win |
+
+- **By the table fixed before launch: mixed, so no claim that NablaPO needs fewer decisions.** PPO is the reliable one: three seeds of three, and it keeps the win to the end of training. NablaPO has one of three and keeps none.
+- NablaPO had 5M decisions. Within the first 5M only PPO's seed 1 had won. Whether NablaPO's seed 3 would win later is not known.
+- **When NablaPO finds the way it is much sooner:** .33M and .57M against 3.7M to 15.7M for a first win. This is on two seeds of three, so it is a hint only.
+
+**Two separate failures of NablaPO.** The same policies in PlayGrad's MuJoCo version, normal start, every 40th update for NablaPO and selected ones for PPO:
+
+| | Seed 1 | Seed 2 | Seed 3 |
+|---|---|---|---|
+| NablaPO wins in our version | every one checked from .41M to the end | every one checked from .90M to the end | never |
+| PPO's first win in our version | 2.6M | 15.2M | 5.8M |
+
+1. **Seed 3 learned only the help.** About half of its training games are won to the end, the share that starts along the run, and it never wins from the normal start. It stops 1.72 from the goal at best, as the runs that push one way and hold still. PPO got over this on all seeds.
+2. **Seeds 1 and 2 did not forget.** They keep winning in our version and lose in the original.
+
+**Why the wins do not carry over: little margin, and less with more training.** Same policies, our version, with gravity or motor power changed by 2 or 5%, nine cases each:
+
+| | About 1.4M (NablaPO), 39M (PPO) | End of training |
+|---|---|---|
+| NablaPO, seeds 1 and 2 | 9, 9 | 6, 6 |
+| PPO, seeds 1, 2 and 3 | 8, 9, 9 | 7, 7, 9 |
+
+Gravity 2% higher is enough to lose for both NablaPO policies at the end. So a small difference between the two physics decides. PPO's policies lose margin too, but still win in the original. PPO trains with much more noise, which may be why. Not tested.
+
+This result has outside help and does not count as solving the level as Kinetix sets it.
