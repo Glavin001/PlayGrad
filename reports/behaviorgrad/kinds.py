@@ -3,6 +3,7 @@
     PYTHONPATH=. python reports/behaviorgrad/kinds.py --make KIND FOLDER                  # one of KINDS, or base
     PYTHONPATH=. python reports/behaviorgrad/kinds.py --more KIND FOLDER PART             # for the second round: one of 4 parts
     PYTHONPATH=. python reports/behaviorgrad/kinds.py --amounts DATA OUT.jsonl now|turns  # its students
+    PYTHONPATH=. python reports/behaviorgrad/kinds.py --limits DATA OUT.jsonl ARM         # the third round: one of LIMITS
     PYTHONPATH=. python reports/behaviorgrad/kinds.py DATA OUT.jsonl [now|turns]          # all students of one description
     python reports/behaviorgrad/kinds.py --table OUT.jsonl
 """
@@ -21,6 +22,7 @@ FIELDS, OPTIONS = 4, 6
 UPDATES, RATE, SEEDS = 6400, .003, range(10)
 ARMS = "no other sorts", "4 other sorts", "16 other sorts", "the same sorts"
 AMOUNTS = "512", "2048", "8192"  # programs, in the second round
+LIMITS = {"8192, 4x longer": (16 * UPDATES, 48), "8192, twice as wide": (4 * UPDATES, 96)}  # updates and width, in the third round
 BASE = "trade", "more", "less", "pour"
 KINDS = ("swap", "halve", "double", "sum", "minus", "gap", "larger", "smaller", "mirror", "clear", "fill", "copy", "turn", "rest", "pair", "clock", "split", "merge", "all", "equal")
 
@@ -119,8 +121,9 @@ def sorts(seed):
 def parts(arm, seed):
     """512 programs in every arm of the first round: at least half of them only have base moves"""
     new, others = sorts(seed)
-    if arm in AMOUNTS:
-        return [("base", int(arm) // 2)] + [(k, int(arm) // 32) for k in others]
+    if arm in AMOUNTS or arm in LIMITS:
+        amount = int(arm.split(",")[0])
+        return [("base", amount // 2)] + [(k, amount // 32) for k in others]
     return {"no other sorts": [("base", 512)], "4 other sorts": [("base", 256)] + [(k, 64) for k in others[:4]], "16 other sorts": [("base", 256)] + [(k, 16) for k in others],
             "the same sorts": [("base", 256)] + [(k, 64) for k in new]}[arm]
 
@@ -197,6 +200,9 @@ if __name__ == "__main__":
         join_parts(sys.argv[2])
     elif sys.argv[1] == "--amounts":
         study(*sys.argv[2:5], arms=AMOUNTS, updates=4 * UPDATES)
+    elif sys.argv[1] == "--limits":
+        updates, many.WIDTH = LIMITS[sys.argv[4]]
+        study(sys.argv[2], sys.argv[3], "now", arms=[sys.argv[4]], updates=updates)
     elif sys.argv[1] == "--table":
         (amounts if json.loads(open(sys.argv[2]).readline())["arm"] in AMOUNTS else table)(sys.argv[2])
     else:

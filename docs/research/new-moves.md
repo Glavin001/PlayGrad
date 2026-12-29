@@ -108,3 +108,14 @@ Programs cost next to nothing, they are written by chance and solved in a fracti
 - **Learning by heart was in the way.** With 512 programs a student wins all of its own and 67% of new ones. With 8,192 it no longer knows its own by heart, and is better at everything new.
 - **It is not at its end.** With 8,192 programs the students win only 75% of what they train on. More training or a larger network may help. That was not tested.
 - **Not shown:** whether new sorts of moves catch up with practised ones. The gap to familiar moves is still 26 points, though the two groups of test programs are not equally hard.
+
+## Third round: what holds them back?
+
+Written after the results above and before any run of this round.
+
+With 8,192 programs the students win 75% of what they train on. **Is that too little training, or too small a network?** It matters for the next study: what a student gains from reading the rules cannot show if it has no time or room to use it.
+
+- **Two new arms,** each with one change to the students with 8,192 programs: four times the updates (102,400), or twice the width (96 instead of 48 numbers, about four times the parameters). Same programs, same ten seeds, rate .003 without tuning. The 8,192 arm of the second round is what they are compared with.
+- **Training was too short** if the first arm wins more with a new sort of move, with a paired 95% interval above zero. **The network was too small** if the second does.
+- The same comparison for new programs with base moves and for its own programs is reported, but decides nothing.
+- A wider network may need another rate. If it does not help, that is not ruled out as the reason.
