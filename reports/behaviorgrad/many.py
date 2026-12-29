@@ -150,7 +150,7 @@ def make(family, path, amount, seed, other=None, source=None):
         except bg.TooLarge:
             continue
         n, moves = len(sol.states), len(sol.task.moves)
-        if not 4 <= sol.far[0] < math.inf:
+        if moves > OPTIONS or not 4 <= sol.far[0] < math.inf:
             continue
         nxt = np.array([[to[0][2] for to in line] if line else [i] * moves for i, line in enumerate(sol.next)])
         won = np.array([s.stage == bg.WIN for s in sol.states])

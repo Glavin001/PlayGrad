@@ -8,7 +8,7 @@ The question, arms and rules were written and committed before the runs. Results
 
 - **Known families.** The four of the first study: resources, jugs, switches, registers.
 - **Mixtures.** Moves of two families act on the same things, for example trades that need a lamp to be on, or a sum on what was poured. Six pairs.
-- **A new move.** A program of a known family with one more option of a sort no family has: swap two amounts, or halve one.
+- **A new move.** A program of a known family with one more option of a sort no family has: swap two amounts, or halve one. Jug programs with a new move have two jugs, because three jugs and one more move are more options than the student can read.
 
 **Every part is needed.** Without the moves of either family, or without the new move, the goal is out of reach or needs more moves. All other rules are those of the first study: at least 4 moves, at most 200 states, thoughtless habits win at most 20%, no test program in training.
 
