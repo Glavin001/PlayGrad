@@ -189,6 +189,16 @@ def amounts(path):
             half = 2.262 * statistics.stdev(d) / math.sqrt(len(d))
             cells.append(f"{statistics.mean(d):+.1f} ({statistics.mean(d) - half:+.1f} to {statistics.mean(d) + half:+.1f})")
         print(f"| {int(lots):,} against {int(few):,} | " + " | ".join(cells) + " |")
+    if any((arm, 0) in by for arm in LIMITS):
+        print("\n| Against 25,600 updates and width 48 | Its own programs | New programs, base moves | A new sort of move |\n|---|---|---|---|")
+    for arm in LIMITS:
+        if (arm, 0) in by:
+            cells = []
+            for k in ("trained", "base", "new"):
+                d = [by[arm, s][k] - by["8192", s][k] for s in SEEDS]
+                half = 2.262 * statistics.stdev(d) / math.sqrt(len(d))
+                cells.append(f"{statistics.mean(by[arm, s][k] for s in SEEDS):.1f}: {statistics.mean(d):+.1f} ({statistics.mean(d) - half:+.1f} to {statistics.mean(d) + half:+.1f})")
+            print(f"| {arm.split(', ')[1]} | " + " | ".join(cells) + " |")
 
 
 if __name__ == "__main__":

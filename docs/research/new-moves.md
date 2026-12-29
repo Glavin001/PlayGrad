@@ -119,3 +119,15 @@ With 8,192 programs the students win 75% of what they train on. **Is that too li
 - **Training was too short** if the first arm wins more with a new sort of move, with a paired 95% interval above zero. **The network was too small** if the second does.
 - The same comparison for new programs with base moves and for its own programs is reported, but decides nothing.
 - A wider network may need another rate. If it does not help, that is not ruled out as the reason.
+
+### Results of the third round
+
+20 students, 374 seconds on one GPU. Compared with the students of the second round with 8,192 programs, paired 95% intervals.
+
+| | Its own programs | New programs, base moves | A new sort of move |
+|---|---|---|---|
+| 25,600 updates, width 48 | 74.8 | 82.0 | 56.0 |
+| four times the updates | 85.5: +10.7 (+10.3 to +11.0) | 81.0: -1.0 (-4.1 to +2.1) | 56.2: **+0.2** (-1.8 to +2.3) |
+| twice the width | 76.0: +1.2 (+0.7 to +1.7) | 79.4: -2.6 (-5.5 to +0.3) | 56.6: **+0.7** (-0.8 to +2.2) |
+
+**Neither helps with a new sort of move,** by the rule above. More training only makes the students better at the programs they train on. More programs did help, so within these limits it is what they see that counts, not how long or with how large a network. The wider network was not tuned.
