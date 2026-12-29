@@ -1,0 +1,38 @@
+# BehaviorGrad's language, derived signals and learners. CPU only.
+name: behaviorgrad
+on:
+  push:
+    branches: [main]
+    paths: [behaviorgrad/**, tests/test_bg_*, docs/building-blocks.md, locks/behaviorgrad*, .github/workflows/behaviorgrad.yml]
+  pull_request:
+    paths: [behaviorgrad/**, tests/test_bg_*, docs/building-blocks.md, locks/behaviorgrad*, .github/workflows/behaviorgrad.yml]
+  workflow_dispatch:
+concurrency:
+  group: behaviorgrad-${{ github.ref }}
+  cancel-in-progress: true
+permissions:
+  contents: read
+jobs:
+  tests:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        part:
+          - tests/test_bg_*.py --ignore=tests/test_bg_blocks.py
+          - tests/test_bg_blocks.py -k "not thousand"
+          - tests/test_bg_blocks.py -k thousand
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Without JAX, writing and solving programs must work
+        run: |
+          python -m behaviorgrad report workshop
+          python -m behaviorgrad show delivery
+      - run: pip install -q --require-hashes -r locks/behaviorgrad-linux-x86_64.txt
+      - run: JAX_PLATFORMS=cpu PYTHONPATH=. python -m pytest -q ${{ matrix.part }}
