@@ -909,6 +909,18 @@ Read from the vector plots of arXiv 2410.23208v2 (Figures 16 to 18 and `car_ramp
 Car-Ramp has a second result: an agent pretrained for 5B decisions on random **L** levels (one pretraining seed) wins about 5% at once, .76 after 1M more decisions on the level and .93 after 5M. From scratch, 1B decisions give 0.
 So PPO learns Car-Ramp quickly once it wins now and then. Our `demo-starts` run reached the goal in 17% of its training games and did not. The two differ in the network they start from, so this is a hint and not a comparison.
 
+## Protocol: can PPO learn Car-Ramp from the same starts? Fixed before launch. EXPERIMENTAL
+
+- **Question:** NablaPO did not learn `l/h2_car_ramp` although half of its training games started along the winning run. Can PPO, in the same engine, from the same starts?
+- **Run:** one, seed 1, NablaEngine + Kinetix's PPO in the `matched` profile, untouched. Up to 600 updates = 79M decisions, stopped by the clock at the latest after nine minutes, at most 0.20 USD. The owner approved it.
+- **Starts:** `playgrad/ppo_demo_starts.py` uses the table, the share of one half and the clock of `demo-starts`. Checked on CPU before launch (`tests/test_ppo_demo_starts.py`): the states equal the table, the observations equal
+  NablaPO's, nothing else in PPO's settings or state changes, and two real updates run.
+- **Measure:** the average action, played from the **normal start** in original Kinetix. First win and sustained win, at 20M decisions (NablaPO's amount) and at the end. If it does not win, the saved policies also take over from points of the
+  run, as for NablaPO.
+- **Reading the result.** PPO wins: these starts are enough to learn the level, and the failure belongs to NablaPO as we run it. That does **not** say which part. PPO also differs in its noise (learned, starting at 1.0, against a fixed .2), its discount
+  (.995 against .99), its network and its amount of data per update. PPO does not win: the starts, or the level within this budget, are a problem for both.
+- One seed is a screen. PPO gets a hint here, so nothing in this run compares with the paper's PPO.
+
 ## Spend ledger
 
 | Date | Item | USD |

@@ -1,8 +1,9 @@
 """PPO side of the efficiency comparison: Kinetix's released single-level PPO, trained in Jax2D or in NablaEngine.
 
-python -m reference.ppo_study jax2d|nabla SCENE OUT --seed S --updates N     (Jax2D: Kinetix environment, NablaEngine: learner environment)
+python -m reference.ppo_study jax2d|nabla|nabla-demo SCENE OUT --seed S --updates N     (Jax2D: Kinetix environment, NablaEngine: learner environment)
 The recipe is the `matched` profile of scripts/kinetix_family_ppo.py: the released optimizer, batch and schedule, flat symbolic
 observations, continuous controls and the authored reward scale, as NablaPO gets. Only the seed and the stopping point are arguments.
+nabla-demo is nabla with training episodes that also start along a hand-written controller's winning run (playgrad/ppo_demo_starts.py).
 Saves OUT/dense/UPDATE.npz and OUT/ppo.json. reference/ppo_score.py plays the saves in original Kinetix.
 """
 import argparse
@@ -44,6 +45,8 @@ def trainer(simulator, scene, seed):
         assert "nablaengine" not in sys.modules
         return update, state, cfg, nullcontext
     from playgrad.native_ppo_bridge import flax_trace_api, native_ppo
+    if simulator == "nabla-demo":
+        from playgrad.ppo_demo_starts import native_ppo
     t = native_ppo(scene)
     t.config["seed"] = seed
     update, state = t.initialize()
@@ -58,7 +61,7 @@ def save(path, params):
 
 def main(argv=None):
     p = argparse.ArgumentParser(description=__doc__)
-    p.add_argument("simulator", choices=("jax2d", "nabla"))
+    p.add_argument("simulator", choices=("jax2d", "nabla", "nabla-demo"))
     p.add_argument("scene")
     p.add_argument("out", type=Path)
     p.add_argument("--seed", type=int, required=True)
@@ -67,7 +70,7 @@ def main(argv=None):
     a = p.parse_args(argv)
     begin = time.monotonic()
     device = jax.devices()[0].device_kind
-    if a.simulator == "nabla":
+    if a.simulator != "jax2d":
         native_paths()
     update, state, cfg, scope = trainer(a.simulator, a.scene, a.seed)
     (a.out / "dense").mkdir(parents=True)
