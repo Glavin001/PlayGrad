@@ -1529,3 +1529,41 @@ This result has outside help and does not count as solving the level as Kinetix 
 - With the gap out of the way NablaPO is earlier on two seeds of three and never wins on the third. Still no claim that it is faster.
 - **Copying the shortcut is not solved.** Moving the bodies the same way before each step of our version does not bring it nearer to the original (.37 after 100 decisions, was .36).
 - Checked on Swing-Up only. Other levels with fast jointed bodies may be affected.
+
+### Result: why NablaPO's seed 3 never learns Swing-Up with practice starts. Free CPU check, 2026-12-29
+
+**It fails at one decision: the first.** PlayGrad's MuJoCo version, no noise, averaged policies, `reference/first_push.py`:
+
+- Started at points of the scripted winning run, seed 3 wins from every tested point from decision 2 on, at updates 300, 600 and 1,200. From the exact start it never wins. There it pushes left, two decisions later right.
+- **With only the first command forced to the right, the policies of updates 300, 600, 900 and 1,200 all win**, after 114 to 122 decisions.
+- The raw first command, by update:
+
+| Update | 20 | 40 | 60 | 80 | 120 | 200 | 1,200 |
+|---|---|---|---|---|---|---|---|
+| Seed 1 | -1.28 | .38 | .41 | 1.96 | 2.98 | 3.02 | 2.99 |
+| Seed 2 | -1.75 | -.52 | .56 | 1.35 | 1.97 | 1.02 | 2.99 |
+| Seed 3 | -1.27 | -.38 | -1.66 | -1.82 | -2.79 | -2.43 | -2.96 |
+
+All three first go left. Seeds 1 and 2 cross to the right by update 60, seed 3 turns back.
+
+**The critic knows better, the slope points the wrong way.** Original Kinetix, seed 3's critic at update 610, the first motor held for eight decisions from the start (`reference/command_values.py`):
+
+| Command | -1 | -.75 | -.5 | -.25 | 0 | .25 | .5 | .75 | 1 |
+|---|---|---|---|---|---|---|---|---|---|
+| Score | .032 | .009 | -.016 | -.024 | .001 | .141 | .305 | .414 | .414 |
+
+Right is worth 13 times left, with a dip between them. NablaPO follows the slope where it stands, and at -1 that points further left. The slope is not missing: the recipe passes on the slope at the limit (`clamp_grad = "ste"`).
+
+**The noise is too small to see over the dip.** Average change of the score per unit to the right when left is held, 200 noise draws, standard error in brackets:
+
+| Noise | Around -1 | Around -3, where the policy is |
+|---|---|---|
+| .2 (NablaPO) | -.042 (.001) | .000 (.000) |
+| .4 | -.037 (.001) | .000 (.000) |
+| .8 | -.015 (.004) | -.001 (.000) |
+| 1.0 (PPO at its start) | +.003 (.006) | -.002 (.000) |
+| 2.0 | +.066 (.011) | -.005 (.002) |
+
+At cap 3 the raw command is so far outside that no noise in this table points it to the right. This holds left for all eight decisions. A policy that turns right after one good push makes the dip easier to cross than this table says.
+
+**Reading.** One seed. The method is stuck in a local best, not blind: it has the better answer in its critic and never tries it. That PPO's larger noise is what saves PPO here is likely, not tested. The failed Swing-Up runs without help also push one way and hold still, which looks the same but was not checked.
