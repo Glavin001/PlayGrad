@@ -63,3 +63,59 @@ return first[n - 1]
 This happens on a copy of the author's code. The author's own function stays the truth: both are compared on random inputs, and any difference is an error. The code is in [`names.py`](../../behaviorgrad/names.py). [`test_bg_natural.py`](../../tests/test_bg_natural.py) compares 50 small programs with plain Python.
 
 **An error found after the first commit of this code.** Random programs showed it: if one side of an `if` replaced a list (`row = new`) and the other side changed the old one (`row[2] = b`), the steps used the old list without the change. It is fixed and has a test. None of the measured programs does this.
+
+## Results
+
+**Both pass marks are met.** 25 programs, 10 trainings each, seeds 100 to 109, none left out and none stopped.
+
+- **Item 1:** all 14 versions have an error of at most 0.02 in 10 of 10 trainings. The highest single value is 0.0101 (`matching`).
+- **Item 2:** all 13 versions with a size have an error of at most 0.05 on larger inputs in 10 of 10 trainings. The highest single value is 0.0337 (`matrices`).
+- **Existing programs:** the ten that worked before still meet both marks.
+
+*Before* is the library at commit 2b56fc8 (`main`), *now* is commit e409690. The code changed after that: the error with lists described above, a table that is filled from the inputs in one line, and two messages. All 390 tests pass on the final code. For the 24 programs that are taught step by step, the final code gives the student exactly the same steps and numbers as the measured one. `product` has no steps. One of its trainings, and one each of `shortest, if`, `matrices` and `matrix_chain`, were repeated with the final code and gave the same errors to the last digit. Every cell has the average, the highest of the ten trainings in brackets, and how many meet the mark. *Stops* means that `bg.teach` ended with "more than 512 ways through this code". *None* means that there is no student that could take larger inputs.
+
+| The 14 versions | Error before | **Error now**, at most 0.02 | Larger inputs before | **Larger inputs now**, at most 0.05 |
+|---|---|---|---|---|
+| stock, if | 0.3297 (0.3774), 0 of 10 | 0.0004 (0.0006), 10 of 10 | none | 0.0007 (0.0014), 10 of 10 |
+| stock, min | 0.3297 (0.3774), 0 of 10 | 0.0003 (0.0005), 10 of 10 | none | 0.0006 (0.0013), 10 of 10 |
+| stock, list | 0.3297 (0.3774), 0 of 10 | 0.0002 (0.0003), 10 of 10 | none | 0.0004 (0.0007), 10 of 10 |
+| stock, backwards | 0.3297 (0.3774), 0 of 10 | 0.0003 (0.0004), 10 of 10 | none | 0.0006 (0.0011), 10 of 10 |
+| stretch, max | stops | 0.0023 (0.0035), 10 of 10 | none | 0.0027 (0.0037), 10 of 10 |
+| stretch, if | stops | 0.0008 (0.0016), 10 of 10 | none | 0.0022 (0.0056), 10 of 10 |
+| neighbours, two names | 0.2045 (0.2208), 0 of 10 | 0.0026 (0.0041), 10 of 10 | none | 0.0066 (0.0121), 10 of 10 |
+| neighbours, list | 0.2045 (0.2208), 0 of 10 | 0.0018 (0.0027), 10 of 10 | none | 0.0044 (0.0067), 10 of 10 |
+| shortest, min | stops | 0.0019 (0.0033), 10 of 10 | none | 0.0045 (0.0091), 10 of 10 |
+| shortest, if | stops | 0.0008 (0.0013), 10 of 10 | none | 0.0025 (0.0040), 10 of 10 |
+| shortest, function | stops | 0.0019 (0.0033), 10 of 10 | none | 0.0045 (0.0091), 10 of 10 |
+| tax | 0.0018 (0.0057), 10 of 10 | 0.0039 (0.0074), 10 of 10 | no size | no size |
+| matching | stops | 0.0069 (0.0101), 10 of 10 | none | 0.0074 (0.0086), 10 of 10 |
+| matrices | stops | 0.0032 (0.0083), 10 of 10 | none | 0.0195 (0.0337), 10 of 10 |
+
+The shortest way with `min` and the one with a function have the same numbers, because the student gets the same steps from both.
+
+| Existing programs | Error before | **Error now**, at most 0.02 | Larger inputs before | **Larger inputs now**, at most 0.05 |
+|---|---|---|---|---|
+| best_stretch | 0.0020 (0.0032), 10 of 10 | 0.0020 (0.0032), 10 of 10 | 0.0024 (0.0031), 10 of 10 | 0.0024 (0.0031), 10 of 10 |
+| no_neighbours | 0.0023 (0.0044), 10 of 10 | 0.0023 (0.0044), 10 of 10 | 0.0064 (0.0103), 10 of 10 | 0.0066 (0.0104), 10 of 10 |
+| project | 0.0012 (0.0025), 10 of 10 | 0.0012 (0.0025), 10 of 10 | 0.0194 (0.0540), 9 of 10 | 0.0191 (0.0534), 9 of 10 |
+| matrix_chain | 0.0030 (0.0036), 10 of 10 | 0.0031 (0.0037), 10 of 10 | 0.0063 (0.0073), 10 of 10 | 0.0064 (0.0076), 10 of 10 |
+| align | 0.0043 (0.0056), 10 of 10 | 0.0044 (0.0061), 10 of 10 | 0.0050 (0.0057), 10 of 10 | 0.0049 (0.0058), 10 of 10 |
+| shortest | 0.0058 (0.0075), 10 of 10 | 0.0026 (0.0035), 10 of 10 | 0.0258 (0.0525), 9 of 10 | 0.0059 (0.0079), 10 of 10 |
+| income_tax | 0.0006 (0.0011), 10 of 10 | 0.0007 (0.0010), 10 of 10 | no size | no size |
+| route | 0.0000 (0.0002), 10 of 10 | 0.0041 (0.0083), 10 of 10 | no size | no size |
+| trip | 0.0020 (0.0043), 10 of 10 | 0.0020 (0.0043), 10 of 10 | no size | no size |
+| product | 0.0020 (0.0028), 10 of 10 | 0.0020 (0.0028), 10 of 10 | no size | no size |
+| reserve | 0.2021 (0.2468), 0 of 10 | 0.0004 (0.0007), 10 of 10 | no size | no size |
+
+**What got worse**
+
+- `route`: from 0.0000 to 0.0041, at most 0.0083. Fixed numbers in its list now have a place in memory, so the student has more steps to learn than before.
+- `tax`: from 0.0018 to 0.0039, at most 0.0074.
+- `project` misses the mark on larger inputs in 1 of 10 trainings, seed 109, with 0.0534. Before, the same seed missed it with 0.0540.
+
+**What this does not show**
+
+- The student was told the fixed numbers on the shortest way, see "Added before the runs". Without them, larger inputs were not reliably below 0.05 in the trial.
+- "Larger" is 1.5 times the size taught, not more.
+- These 14 versions were known while the following of names was built. Whether it works for programs that nobody here wrote is item 7 of the roadmap.
+- How much better this is than learning from results alone is item 6. It was not measured here.

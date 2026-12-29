@@ -166,7 +166,9 @@ Error is the average distance from the right result on new inputs, divided by th
 
 #### Write it as you like
 
-`if` or `min`, a list, a dict or two names that swap, a loop or a function that calls itself: the framework follows ordinary Python by itself. A name, a list element or a dict entry that holds something calculated from the inputs gets a place in the student's memory. An `if` becomes one step for every name that differs between its sides. [What this was tested with](research/natural.md).
+`if` or `min`, a list, a dict or two names that swap, a loop or a function that calls itself: the framework follows ordinary Python by itself. A name, a list element or a dict entry that holds something calculated from the inputs gets a place in the student's memory. An `if` becomes one step for every name that differs between its sides.
+
+Tested with 14 ways of writing 7 calculations, 50 runs and 10 trainings each: the error was at most 0.011 in every training, and at most 0.034 on inputs 1.5 times as large. [The study](research/natural.md).
 
 Some code keeps several ways, one for every answer of the `if`. A few are fine, more than 512 are not. `bg.report(rule)` then names the line and the reason:
 

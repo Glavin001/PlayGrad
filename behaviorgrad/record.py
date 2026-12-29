@@ -262,8 +262,13 @@ class Table:
         if tape is not None and tape.record is not None:
             self.nth = self.name, tape.record.tables[self.name]
             tape.record.tables[self.name] += 1
+        follower = tape and tape.record and tape.record.follower
         for k, v in (start.items() if hasattr(start, "items") else enumerate(start or ())):
+            if follower:  # one line writes all of them. Its steps are told apart by the places they lead to
+                follower.loops.append([0, {f"start {n}": i for n, i in enumerate(self._index(k))}])
             self[k] = v
+            if follower:
+                follower.loops.pop()
 
     def _index(self, index):
         try:

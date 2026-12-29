@@ -4,6 +4,7 @@ import functools
 import inspect
 import linecache
 import math
+import re
 
 import numpy as np
 import pytest
@@ -386,6 +387,14 @@ def table_in_an_if(xs: six):
 
 
 @easy
+def table_from_the_inputs(xs: six):
+    row = bg.table({(0, i): x for i, x in enumerate(xs)})
+    for i in range(1, 6):
+        row[0, i] = max(row[0, i - 1], row[0, i])
+    return row[0, 5]
+
+
+@easy
 def one_side_changes_a_list(xs: six):
     first, second = [9, 9], 9
     for i, x in enumerate(xs):
@@ -562,13 +571,18 @@ def a_copy(xs: twelve):
     return a[0] - b[1] + b[0]
 
 
-@pytest.mark.parametrize("f, reason", [(leaves, "one side ends the calculation or the loop"), (gets_longer, "gets longer on one side only"), (not_followed, "cannot be followed")], ids=lambda x: getattr(x, "__name__", ""))
+@bg.rule
+def sorts(xs: twelve):
+    return sorted(xs)[5]  # here
+
+
+@pytest.mark.parametrize("f, reason", [(sorts, "the inputs decide"), (leaves, "one side ends the calculation or the loop"), (gets_longer, "gets longer on one side only"), (not_followed, "cannot be followed")], ids=lambda x: getattr(x, "__name__", ""))
 def test_the_line_and_the_reason_are_named(f, reason):
     lines, first = inspect.getsourcelines(f.__wrapped__ if hasattr(f, "__wrapped__") else f)
     here = first + next(i for i, l in enumerate(lines) if "# here" in l)
     said = " ".join(steps.obstacles(f))
     print(said)
-    assert reason in said and f"test_bg_natural.py:{here} " in said
+    assert reason in said and re.search(rf"test_bg_natural\.py:{here}\b", said)
 
 
 # All of them
@@ -589,6 +603,7 @@ def test_the_copy_does_the_same_in_one_way(f):
     s = steps.steps_of(f)
     assert len(s.ways) == 1
     assert s.values(x)[4] == pytest.approx(np.asarray(r.results(x)), rel=1e-4, abs=1e-3)
+    assert not s.torn  # no step where the student gets the same question and has to do something else
 
 
 @pytest.mark.parametrize("f", WAYS, ids=lambda f: f.__name__)

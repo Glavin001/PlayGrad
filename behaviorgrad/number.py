@@ -10,6 +10,7 @@ Trying both is what turns a plain `if` into distances, into probabilities and in
 from contextvars import ContextVar
 from fractions import Fraction
 import builtins
+from collections import Counter
 import functools
 import math
 import os
@@ -518,7 +519,7 @@ class Script(Tape):
     def __init__(self, answers, luck, dice, most=512):
         super().__init__()
         self.answers, self.luck, self.dice, self.known, self.thrown, self.most = list(answers), luck, dice, {}, 0, most
-        self.place, self.same = 0, Same()
+        self.place, self.same, self.lines = 0, Same(), None
 
     def next(self):
         if self.place == len(self.answers):
@@ -526,6 +527,8 @@ class Script(Tape):
                 raise RuntimeError(f"{line()} is still asking after {QUESTIONS} questions. If this is a loop, give it an end that does not depend on the state, for example `while x < 9 and n < 20`")
             self.answers.append(True)
         self.place += 1
+        if self.lines is not None:
+            self.lines[line()] += 1
         return self.answers[self.place - 1]
 
     def ask(self, fact):
@@ -563,13 +566,16 @@ class Path(NamedTuple):
 def every(run, luck=False, dice=None, most=512, record=None):
     """Run a function once for every combination of answers it can ask for. This is how a plain `if` becomes data.
     record: makes a new Record for every way."""
-    todo, paths, runs, wrong = [()], [], 0, None
+    todo, paths, runs, wrong, lines = [()], [], 0, None, Counter()
     while todo:
         script = todo.pop()
         runs += 1
         if runs > most:
-            raise RuntimeError(f"more than {most} ways through this code. Shorten its loops, or use bg.where, bg.min and bg.max, which do not branch")
+            asked = "".join(f"On one of them the inputs decide {lines.total()} questions, {times} of them in {where}. " for where, times in lines.most_common(1))
+            raise RuntimeError(f"more than {most} ways through this code. {asked}Shorten its loops, or use bg.where, bg.min and bg.max, which do not branch")
         with Script(script, luck, dice, most) as tape:
+            if runs == most:  # only this once, because it takes time
+                tape.lines = lines
             tape.record = record and record()
             try:
                 paths.append(Path(run(), tape.asked, tape.weight, False))
