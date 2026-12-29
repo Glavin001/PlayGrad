@@ -197,6 +197,21 @@ def test_rules_that_compile_to_something_else_are_never_taught():
         bg.teach(Odd, guide="gradient")
 
 
+def test_a_win_value_of_almost_nothing_is_enough():
+    """24 right moves in a row, and a wrong one starts again. Random play would need billions of games for one win."""
+    class Lock(bg.Game):
+        at = bg.Count(0, 24)
+
+        @bg.action
+        def turn(s, way: bg.Count(0, 3)):
+            if way == s.at * 7 % 4: s.at += 1
+            else: s.at = 0
+        def goal(s): return s.at == 24
+        def see(s): return [bg.where(s.at == i, 1, 0) for i in range(24)]
+    assert bg.gradient(Lock).win_value < 1e-12
+    assert bg.teach(Lock, guide="gradient").wins == 1
+
+
 # Worlds that cannot be listed as a whole
 
 @pytest.fixture(scope="module")

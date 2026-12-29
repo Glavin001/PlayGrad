@@ -30,3 +30,41 @@ Everything here is made by [`reports/behaviorgrad/gradients.py`](../../reports/b
 **The work stops here and the result is shown if** the gradient does not need fewer simulated moves than PPO in all three worlds, or does not win more games than best moves in `Doors`.
 
 **Changed since the plan, before these runs.** On `Adder` the student had 79% of the best possible win value after 2,000 updates and 90% after 8,680, and hardly improved any more. The gradient was right, but the step was not: it multiplies the odds, and where the student was sure of a wrong answer the right one had odds of almost 0. Odds below 0.1% now count as 0.1% when the target is calculated, and the learning rate of `bg.teach` with the gradient is 0.01 and not 0.003. This was chosen on seeds 0 to 4 of five worlds, including the three above.
+
+### Result
+
+10 runs each. Median, with the lowest and highest in brackets, until 95% of the test games are won.
+
+| World | Student | Setting | Runs that got there | Simulated moves | Updates | Games won at the end |
+|---|---|---|---:|---:|---:|---:|
+| `MakeTool` | PPO | rate 0.01, 8 games | 10 of 10 | 938 (723 to 1,270) | 44 | 100% |
+| | Best moves | 0.01 | 10 of 10 | 1,792 (1,773 to 1,818) | 40 | 100% |
+| | **Gradient** | 0.01 | 10 of 10 | **558** | 16 | 100% |
+| | Plain gradient | 0.01 | 10 of 10 | **558** | 2 | 100% |
+| `Deliver` | PPO | 0.01, 8 games | 10 of 10 | 2,456 (1,594 to 3,024) | 56 | 100% |
+| | Best moves | 0.01 | 10 of 10 | 1,402 (1,375 to 2,982) | 40 | 100% |
+| | **Gradient** | 0.01 | 10 of 10 | **140** | 24 | 100% |
+| | Plain gradient | 0.01 | 10 of 10 | **140** | 13 | 100% |
+| `Doors` | PPO | 0.01, 64 games | 10 of 10 | 2,043 (498 to 2,953) | 84 | 100% |
+| | Best moves | 0.001 | 0 of 10 | | | 50% (49 to 52) |
+| | **Gradient** | 0.01 | 10 of 10 | **24** | 40 | 100% |
+| | Plain gradient | 0.01 | 10 of 10 | **24** | 14 | 100% |
+
+- **The gradient needs fewer simulated moves than PPO** in 30 of 30 runs: 1.7 times fewer in `MakeTool`, 18 times in `Deliver`, 85 times in `Doors`. All its moves go into listing the states once. After that, every new gradient costs calculation and no moves.
+- **It wins more than best moves in `Doors`** in 10 of 10 runs.
+- **The sized step does not help here.** The plain gradient got there with fewer updates in all three worlds. Untrained students win now and then in these worlds, so the plain gradient is not small.
+- **In seconds there is no difference.** Every run takes 3 to 6 seconds, most of it for compiling.
+- Updates are only comparable within a few: best moves are tested every 20 updates, the gradient every 8, the plain gradient every one, PPO after every batch.
+- Tuning ran twice, because the first time I was editing the library at the same time. The 124 runs that both have in common gave the same result.
+
+### Where the gradient step fails
+
+A lock with 24 right moves in a row, where the right move changes at every step (0, 3, 2, 1, 0, …). It depends on what the student sees:
+
+| The student sees | Learning rate | Gradient | Best moves |
+|---|---:|---|---|
+| Each position as its own input | 0.01 | Opens it after 24 to 32 updates | Not tried |
+| The position as one number | 0.01 | 1 of 6 runs | 0 of 1 |
+| The position as one number | 0.003 | 3 of 3 runs, 2,768 to 3,776 updates | 3 of 3 runs, 1,920 to 3,220 updates |
+
+Larger steps, up to always taking the best move, and two other loss functions did not make it reliable either. So the hard part is to fit this pattern with a small network. `bg.teach` now waits for 500 rounds without progress, not 100, before it gives up. Its default learning rate still fails on this lock.
