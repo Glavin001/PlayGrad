@@ -79,6 +79,57 @@ Larger steps, up to always taking the best move, and two other loss functions di
 - 10 runs each. Error: average distance from the right result on 4,000 new inputs, divided by the standard deviation of the results.
 - **Passed for a block if** the second student has a smaller error than the first in at least 9 of 10 runs. The third is only reported.
 
+### Result
+
+Error on new inputs. 0 is perfect, about 0.8 is what a constant answer gets.
+
+| Block | Inputs | 50 results | 50 results and gradients | Gradient better in | As many results as numbers |
+|---|---:|---:|---:|---:|---:|
+| subtract | 2 | 0.007 | 0.001 | 10 of 10 | 0.006 |
+| add | 2 | 0.008 | 0.001 | 10 of 10 | 0.005 |
+| multiply | 2 | 0.029 | 0.004 | 10 of 10 | 0.013 |
+| negative | 1 | 0.004 | 0.000 | 10 of 10 | 0.003 |
+| power | 1 | 0.032 | 0.002 | 10 of 10 | 0.030 |
+| divide | 2 | 0.032 | 0.009 | 10 of 10 | 0.015 |
+| remainder | 2 | 0.635 | 0.969 | 0 of 10 | 0.439 |
+| whole division | 2 | 0.049 | 0.122 | 0 of 10 | 0.041 |
+| whole sum | 2 | 0.014 | 0.003 | 10 of 10 | 0.007 |
+| root | 1 | 0.007 | 0.001 | 10 of 10 | 0.005 |
+| exponential | 1 | 0.003 | 0.000 | 10 of 10 | 0.002 |
+| logarithm | 1 | 0.005 | 0.001 | 10 of 10 | 0.004 |
+| waves | 1 | 0.101 | 0.044 | 9 of 10 | 0.076 |
+| squash | 1 | 0.002 | 0.000 | 10 of 10 | 0.001 |
+| size | 1 | 0.012 | 0.013 | 4 of 10 | 0.009 |
+| smallest and largest | 2 | 0.019 | 0.024 | 2 of 10 | 0.014 |
+| sort | 3 | 0.042 | 0.019 | 10 of 10 | 0.016 |
+| python min and max | 3 | 0.102 | 0.045 | 10 of 10 | 0.031 |
+| pick by condition | 2 | 0.064 | 0.077 | 5 of 10 | 0.036 |
+| if else | 2 | 0.061 | 0.076 | 4 of 10 | 0.036 |
+| and or not | 2 | 0.139 | 0.185 | 2 of 10 | 0.087 |
+| same answer | 2 | 0.120 | 0.177 | 1 of 10 | 0.068 |
+| answer as number | 2 | 0.133 | 0.159 | 3 of 10 | 0.070 |
+| flags | 3 | 0.012 | 0.002 | 10 of 10 | 0.005 |
+| one of | 2 | 0.459 | 0.376 | 9 of 10 | 0.320 |
+| choice | 3 | 0.057 | 0.019 | 10 of 10 | 0.013 |
+| sum of a row | 3 | 0.016 | 0.002 | 10 of 10 | 0.007 |
+| lookup | 4 | 0.896 | 0.791 | 10 of 10 | 0.766 |
+| assign and swap | 2 | 0.007 | 0.001 | 10 of 10 | 0.006 |
+| write at a position | 5 | 0.578 | 0.502 | 10 of 10 | 0.517 |
+| recursion | 2 | 0.153 | 0.029 | 10 of 10 | 0.095 |
+| for loop | 4 | 0.302 | 0.024 | 10 of 10 | 0.022 |
+| while with a limit | 2 | 0.612 | 0.967 | 0 of 10 | 0.409 |
+
+**Passed: 23 of 33. Not passed: 10.** Two of these have a kink (`size`, which is the absolute value, and `smallest and largest`), with small errors either way. In the other eight the result jumps. The mean error is *higher* than with results alone wherever the result jumps: `//`, `%`, `if` on a comparison, flags made from comparisons, and a `while` that stops at a limit. The derivative is right in all these places. But it is 0 on both sides of a jump, and it does not contain the jump. A student that is told "the slope is 0 here" and has seen only 50 results learns the flat parts and gets the steps wrong. This is the same limit that [NablaEngine](https://github.com/sailab-ai/NablaEngine/blob/main/docs/engines.md) names for physics: its gradient does not see contacts that have not happened yet.
+
+### When to leave the gradient out
+
+How much of the change of a result is missing from its gradient can be calculated: take two random inputs, add up the slope along the straight line between them, and compare with the real change. In the 33 blocks above
+
+- the gradient helps (better in at least 9 of 10 runs) in 23 of the 25 blocks where at most 1.1% is missing,
+- it helps in none of the 8 blocks where 13.8% or more is missing.
+
+**This rule was found on the results above, so it has to prove itself on programs it has not seen.** Written before the runs: 40 random programs of two blocks, one after the other. 50 runs of the program, 10 students each, seeds 10 to 19. The rule says: use the gradient if at most 5% is missing, otherwise results alone. Prediction: its mean error is lower than that of always using the gradient, and lower than that of always using results alone.
+
 ## Main measurement
 
 ### Protocol, written before the runs

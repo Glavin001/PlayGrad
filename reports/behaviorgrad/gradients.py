@@ -12,6 +12,8 @@ Run from the repository root:
     python reports/behaviorgrad/gradients.py rules-table OUT.jsonl
     python reports/behaviorgrad/gradients.py blocks OUT.jsonl                 # test 3: does the gradient of every building block teach?
     python reports/behaviorgrad/gradients.py blocks-table OUT.jsonl
+    python reports/behaviorgrad/gradients.py pairs OUT.jsonl                  # when to leave the gradient out: 40 programs of two blocks
+    python reports/behaviorgrad/gradients.py pairs-table OUT.jsonl
 """
 import json
 import math
@@ -304,6 +306,44 @@ def teachable():
             yield name
 
 
+def pair(i):
+    """Two building blocks, one after the other: a program that test 3 has not seen"""
+    import sys as system
+    system.path.insert(0, "tests")
+    import numpy as np
+    from behaviorgrad.blocks import BLOCKS
+    from behaviorgrad.calculation import Rule, compiled, teach
+    from test_bg_blocks import after
+    found, rng = 0, random.Random(7)
+    while True:  # the i-th pair whose result varies, is finite, and has a gradient that is not always 0
+        names = rng.choice(list(BLOCKS)), rng.choice(list(BLOCKS))
+        f, kinds = after(BLOCKS[names[0]], BLOCKS[names[1]])
+        f.kinds, f.hidden, f.seen = kinds, [], list(kinds)
+        r = Rule(f)
+        y, slope, known, _ = r.all(r.draw(np.random.default_rng(0), 256))
+        if np.isfinite(y).all() and .01 < y.std() < 1e3 and (known & (slope != 0)).any():
+            if found == i:
+                break
+            found += 1
+    out = dict(block=", then ".join(names), left_out=compiled(f).left_out, errors={})
+    for who, how in ("results", "true"), ("gradient", "gradient"):
+        students = [teach(f, FEW, seed, guide=how, updates=1500) for seed in SEEDS]
+        out["errors"][who] = [s.error / s.spread for s in students]
+    return out
+
+
+def pairs_table(path):
+    rows = sorted(read(path), key=lambda r: r["left_out"])
+    print("| Program | Left out by the gradient | 50 results | 50 results and gradients | Gradient better in |\n|---|---:|---:|---:|---:|")
+    for r in rows:
+        a, b = r["errors"]["results"], r["errors"]["gradient"]
+        print(f"| {r['block']} | {r['left_out']:.1%} | {statistics.mean(a):.3f} | {statistics.mean(b):.3f} | {sum(y < x for x, y in zip(a, b))} of {len(a)} |")
+    for name, pick in ("always results", lambda r: "results"), ("always the gradient", lambda r: "gradient"), ("the rule", lambda r: "gradient" if r["left_out"] <= .05 else "results"), ("the better one", lambda r: min(r["errors"], key=lambda k: statistics.mean(r["errors"][k]))):
+        print(f"<!-- {name}: mean error {statistics.mean(statistics.mean(r['errors'][pick(r)]) for r in rows):.4f} -->")
+    right = sum((statistics.mean(r["errors"]["gradient"]) < statistics.mean(r["errors"]["results"])) == (r["left_out"] <= .05) for r in rows)
+    print(f"<!-- the rule picks the better one in {right} of {len(rows)} -->")
+
+
 def blocks_table(path):
     rows = read(path)
     print("| Block | Inputs | 50 results | 50 results and gradients | Gradient better in | As many results as numbers |\n|---|---:|---:|---:|---:|---:|")
@@ -409,6 +449,12 @@ if __name__ == "__main__":
         print(json.dumps(block(rest[0])))
     elif how == "blocks":
         every(rest[0], [(name,) for name in teachable()], how="block")
+    elif how == "pair":
+        print(json.dumps(pair(int(rest[0]))))
+    elif how == "pairs":
+        every(rest[0], [(i,) for i in range(40)], how="pair")
+    elif how == "pairs-table":
+        pairs_table(rest[0])
     elif how == "blocks-table":
         blocks_table(rest[0])
     else:

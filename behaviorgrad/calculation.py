@@ -90,6 +90,20 @@ class Rule:
             slope[some] = np.asarray(self._forward(np.asarray(x)[some]))
         return value, slope, known, steps
 
+    @functools.cached_property
+    def left_out(self):
+        """The share of the change of the result that the gradient does not contain, because the result jumps.
+        On 64 straight lines between random inputs: |real change - slope added up along the line|, divided by |real change|. Whole numbers, flags and choices stay fixed on a line."""
+        lines, points = 64, 65
+        rng = np.random.default_rng(1)
+        a, b = self.draw(rng, lines), self.draw(rng, lines)
+        b = np.where(self.jumps, a, b).astype(np.float32)
+        at = (np.arange(points, dtype=np.float32) + .5) / points
+        _, slope, known, _ = self.all((a[:, None] + (b - a)[:, None] * at[None, :, None]).reshape(-1, a.shape[1]))
+        slope = np.where(known & np.isfinite(slope), slope, 0).reshape(lines, points, -1)
+        real = np.asarray(self.results(b), np.float64) - np.asarray(self.results(a), np.float64)
+        return float(np.abs(real - (slope * (b - a)[:, None]).sum(2).mean(1)).mean() / max(np.abs(real).mean(), 1e-9))
+
     def rows(self, inputs):
         """A list of named inputs as an array"""
         return np.array([[float(kind.code(i[k] if at is None else i[k][at])) for k, at, kind in self.parts] for i in inputs], np.float32)
