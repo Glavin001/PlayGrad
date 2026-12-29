@@ -964,6 +964,32 @@ The owner's question: PPO learned Car-Ramp from these starts and NablaPO did not
 - **Reading.** Still wins: these settings are not the reason. The cause is then among the differences not matched. Does not win: the settings are at least part of the reason, unless they only hurt PPO. The next test would be PPO's settings in NablaPO.
   A late or unstable win lies in between and is reported as such. One seed is a screen.
 
+### Result: with NablaPO's settings PPO does not learn it either
+
+One run, seed 1, 40M decisions. Original Kinetix, normal start: **0 of 89 saved policies win**, newest or averaged, best score .07. The first PPO run won from 18.4M on. In training the share of won games stayed at 12 to 17% (NablaPO about 17%).
+
+| Policies taking over along the controller's run | Wins (#), hazard (x), neither (.) |
+|---|---|
+| First PPO run, 19.9M | `###################` |
+| PPO with NablaPO's settings, 19.9M | `..x..........######` |
+| PPO with NablaPO's settings, 39.8M | `.xxxxxxxxxxxx######` |
+| NablaPO, 19.9M | `.............x#x###` |
+
+- **So the settings matter, and the physics gradients are not needed to explain NablaPO's failure here.** With these settings a method that uses no gradients through the physics gets stuck at the same place.
+- **It does not clear the gradients.** NablaPO might still fail with PPO's settings. It is also possible that some of these settings only hurt PPO. One seed.
+- **Which setting is open.** Six changed together: noise, discount, lambda, network, input normalization, value at the time limit.
+
+Evidence on the noise, without training: the first PPO run's policies at its breakthrough, 32 noisy games from each of the eight points of the run-up (points 5 to 12 of 0 to 18; `reference/demo_points.py ... NOISE`).
+
+| Policy | Games won from the run-up at noise .2 | at noise .8, what it trained with |
+|---|---|---|
+| 14.7M decisions | 0% at every point | 0 to 3% |
+| 15.2M | 0 to 3% | 3 to 28% |
+| 15.7M | 100% | 44 to 84% |
+
+- **At the moment of the breakthrough the large noise found wins that noise of .2 almost never finds**, and half a million decisions later the policy had learned them. That makes the noise the first suspect.
+- Against it as the only cause: the matched run's own policies win nothing from the run-up at noise .8 either (10.0M, 19.9M and 39.8M). A policy may have to be shaped by the noise during training, or another setting matters too.
+
 ## Spend ledger
 
 | Date | Item | USD |
@@ -981,7 +1007,8 @@ The owner's question: PPO learned Car-Ramp from these starts and NablaPO did not
 | 2026-12-28 | Level check: searches, panel in two simulators, compilation | about 3.4 |
 | 2026-12-28 | Car-Ramp with `demo-starts`, one training run | about 0.19 |
 | 2026-12-29 | Car-Ramp, PPO with the same starts, one training run of 6 min. Scored on CPU | about 0.13 |
-| | **Total since the authorization, from the metered change in the workspace** | **about 19.8 of 20** |
+| 2026-12-29 | Car-Ramp, PPO with NablaPO's settings, one training run of 3 min. From the run time, because other apps ran at once. Scored on CPU | about 0.07 |
+| | **Total since the authorization, metered until 02:28 UTC on 2026-12-29, then by run time** | **about 19.9 of 20** |
 
 From 02:29 UTC on 2026-12-29 other apps (`many-programs-*`) ran in the same workspace, so its metered total no longer measures PlayGrad alone.
 

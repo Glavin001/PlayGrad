@@ -1,8 +1,9 @@
 """From how far back does a trained policy win? Original Kinetix, CPU, no training.
 
-python -m reference.demo_points RUN LEVEL [OUT.json [UPDATE,UPDATE,...]]     (environment .venv-kinetix)
+python -m reference.demo_points RUN LEVEL [OUT.json [UPDATE,UPDATE,... [NOISE]]]     (environment .venv-kinetix)
 Plays the level's hand-written controller once from the normal start and keeps every state. Then a policy takes over at each of these states. Two references show
 what the starts are worth by themselves: no input at all, and the policy before training. RUN/dense/*.npz are the saved policies of `demo-starts`, any other arm or PPO (its average action).
+With NOISE (default .2, the noise of NablaPO's training) the policies also play 32 noisy games from each point.
 """
 import json
 from pathlib import Path
@@ -42,7 +43,7 @@ while True:
     if done:
         assert info["GoalR"]
         break
-EVERY, NOISY, LONGEST = 4, 4, 120  # every fourth state. The controller's whole run is shorter than LONGEST
+EVERY, NOISY, LONGEST = 4, 32 if len(sys.argv) > 5 else 4, 120  # every fourth state. The controller's whole run is shorter than LONGEST
 points = list(range(0, len(states), EVERY))
 starts = jax.tree.map(lambda *x: jnp.stack(x), *(states[k] for k in points))
 
@@ -57,7 +58,8 @@ def episode(net, idle, sigma, state, k):
     return jax.lax.scan(body, (env.get_obs(state), state, True), jax.random.split(k, LONGEST))[1].sum()
 
 
-sigma = jnp.array([0.] + [.2] * NOISY)  # .2 is the noise in training
+NOISE = float(sys.argv[5]) if len(sys.argv) > 5 else .2
+sigma = jnp.array([0.] + [NOISE] * NOISY)
 many = jax.jit(jax.vmap(jax.vmap(episode, (None, None, 0, None, 0)), (None, None, None, 0, None)))
 updates = ([0, 2, 8, 28, 76, 152] if ppo else [0, 60, 240, 960, 2440, 4860]) if len(sys.argv) < 5 else list(map(int, sys.argv[4].split(",")))
 rows = []
@@ -66,6 +68,6 @@ for name, u, idle in [("no input", 0, True), *((f"update {u}", u, False) for u i
     end = np.asarray(many(load(run / f"dense/{u:06d}.npz", "actor"), idle, sigma, starts, jax.random.split(key, NOISY + 1)))
     rows.append(dict(policy=name, points=points, end=end[:, 0].tolist(), noisy_goals=(end[:, 1:] == 1).mean(1).tolist(), noisy_hazards=(end[:, 1:] == -1).mean(1).tolist()))
     print(f"{name:12}", "".join({1: "#", -1: "x"}.get(int(x), ".") for x in end[:, 0]),
-          f"noisy: goal {(end[:, 1:] == 1).mean():.2f}, hazard {(end[:, 1:] == -1).mean():.2f}", flush=True)
+          " ".join(f"{100 * x:.0f}" for x in (end[:, 1:] == 1).mean(1)) if NOISY > 4 else "", f"noisy: goal {(end[:, 1:] == 1).mean():.2f}, hazard {(end[:, 1:] == -1).mean():.2f}", flush=True)
 if len(sys.argv) > 3:
-    Path(sys.argv[3]).write_text(json.dumps(dict(level=level, decisions=len(states), rows=rows)))
+    Path(sys.argv[3]).write_text(json.dumps(dict(level=level, noise=NOISE, decisions=len(states), rows=rows)))
