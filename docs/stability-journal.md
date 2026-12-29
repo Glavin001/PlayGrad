@@ -1202,7 +1202,8 @@ Seed 1, 1,220 updates (5M decisions). Original Kinetix, normal start, no noise. 
 | 2026-12-29 | Swing-Up at cap 1.4 (three seeds) and 3 (two seeds), 6M decisions each. Two containers of about 4.5 and 4 min. From the run time. Scored on CPU | about 0.15 |
 | 2026-12-29 | Swing-Up with practice starts along the scripted win: NablaPO three seeds of 5M decisions, PPO three seeds of 79M. Four containers of about 4 min. From the run time. Scored on CPU | about 0.27 |
 | 2026-12-29 | Swing-Up with practice starts, NablaPO at noise .8, three seeds of 5M decisions, one container of about 5 min. From the run time. Scored on CPU | about 0.09 |
-| | **Total since the authorization, metered until 02:28 UTC on 2026-12-29, then by run time** | **about 22.1 of 22.25** |
+| 2026-12-29 | Swing-Up without help, NablaPO at noise .8, three seeds of 6M decisions, one container of about 5 min. From the run time. Scored on CPU | about 0.08 |
+| | **Total since the authorization, metered until 02:28 UTC on 2026-12-29, then by run time** | **about 22.15 of 22.25** |
 
 From 02:29 UTC on 2026-12-29 other apps (`many-programs-*`) ran in the same workspace, so its metered total no longer measures PlayGrad alone.
 
@@ -1633,7 +1634,7 @@ Commit d54aa4d. All three runs completed. Practice starts for all, played from t
 - **By the table fixed before launch: consistent with small noise being the cause.** 57 of 61 policies win on every seed in the training physics, 54 or 55 of 61 in the original.
 - The first push goes to the right at every save from update 20 on, on all seeds. At noise .2 all three first went left.
 - Training games won: at least 99% from .41M to the end on all seeds, in spite of the larger noise.
-- **More reserve as well.** With gravity or motor power changed by 2 or 5%, the policies win nine of nine cases at 1.4M and at the end on all seeds. At noise .2 seeds 1 and 2 fell from nine to six. This was the likely reason the wins carry over, and was not predicted in the protocol.
+- **More reserve as well.** With gravity or motor power changed by 2 or 5%, the policies win nine of nine cases at 1.4M and at the end on all seeds. At noise .2 seeds 1 and 2 fell from nine to six. I took this for the likely reason the wins carry over. The next result weakens that: a policy without help also wins nine of nine and still loses in the original.
 
 **What it does not show.**
 - The noise was chosen after seeing seed 3 fail, on the same level and seeds. It needs new seeds or other levels before any claim.
@@ -1656,3 +1657,22 @@ Commit d54aa4d. All three runs completed. Practice starts for all, played from t
 | None | Finding the win, not learning it, is the obstacle. Noise at each decision does not produce a planned detour |
 
 The noise was chosen on this level with help. The default stays .2 whatever the result.
+
+### Result: without help more noise does not make NablaPO find Swing-Up reliably
+
+Commit ba3e48e. All three runs completed, 1,480 updates (6.06M decisions). Normal starts only. Averaged policy, no noise, ten saved policies in a row win from:
+
+| Without help | Training physics: seeds 1, 2, 3 | Last ten win | Original Kinetix: seeds 1, 2, 3 | Last ten win |
+|---|---|---|---|---|
+| Noise .2 (earlier runs) | .98M, never, never | 10, 0, 0 | 3.1M, never, never | 0 for seeds 2 and 3, seed 1 lost it after 5.4M |
+| Noise .8 | 2.79M, never, never | 10, 0, 0 | 2.79M, never, never | 0, 0, 0 |
+
+Training games won at noise .8: 23,762, 906 and 0.
+
+- **By the table fixed before launch: more noise is not enough to find the swing reliably.** One seed of three, as at noise .2.
+- **Seed 2 found the win and forgot it.** It won 906 training games between updates 27 and 127, once 499 of the 512 games within five updates, then none for the rest of the run. **It won because of the noise:** at update 40 the newest policy wins 6 of 8 noisy games and none without noise. By update 60 it wins neither. No saved averaged policy ever won.
+- Seed 3 never won a game. It ends 2.1 from the goal.
+- **Seed 1 keeps the win in the training physics and loses it in the original** in the last ten saves. It wins nine of nine cases with gravity or motor power changed by up to 5%, so that check does not predict what happens in the original.
+- With practice starts the same setting learned on three of three. So for this level the obstacle is finding and keeping the first wins, not learning from many of them.
+
+**Observation, not a tested cause.** All 512 games run in step here, so wins arrive in one burst, followed by many updates without any. NablaPO's own code spreads its games over time at the start (`with_age`), PlayGrad's task does not. That is a difference from the released method.
