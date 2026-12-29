@@ -84,6 +84,10 @@ ARMS = {
 ARMS["demo-starts"] = Arm(
     "Does the learner win a level if half of its training episodes start along a hand-written controller's winning run?",
     patches=ARMS["fp32-targets"].patches, overrides=("task.family=playgrad_kinetix_demo_starts",))
+# Compared with demo-starts, one change: the noise added to every action in training. .8 is what Kinetix's PPO had on the motor when it learned Car-Ramp.
+ARMS["demo-starts-noise"] = Arm(
+    "Does the learner win from the same starts if its training noise is .8 in place of .2?",
+    patches=ARMS["demo-starts"].patches, overrides=(*ARMS["demo-starts"].overrides, "learner.window.act_noise=0.8"))
 
 PROBES = (
     ('        logf = open(out / "log.jsonl", "a")\n',

@@ -990,6 +990,17 @@ Evidence on the noise, without training: the first PPO run's policies at its bre
 - **At the moment of the breakthrough the large noise found wins that noise of .2 almost never finds**, and half a million decisions later the policy had learned them. That makes the noise the first suspect.
 - Against it as the only cause: the matched run's own policies win nothing from the run-up at noise .8 either (10.0M, 19.9M and 39.8M). A policy may have to be shaped by the noise during training, or another setting matters too.
 
+## Protocol: does NablaPO learn Car-Ramp with larger training noise? Fixed before launch. EXPERIMENTAL
+
+- **Why:** PPO learned the level from these starts with its own settings and failed with NablaPO's, and its large noise found wins on the run-up that noise of .2 does not find. The owner had decided to keep .2 and approved this test
+  after seeing that evidence. The default of all other runs stays .2.
+- **Run 1:** arm `demo-starts-noise`, seed 1, 20M decisions. One change from `demo-starts`: action noise .8 in place of .2. At most 0.20 USD.
+- **Run 2, only if run 1 never wins:** NablaPO with every setting of PPO that can be matched, same starts, at most 0.20 USD. Its details are written down before its launch.
+- **Measure:** as before, first and sustained win from the normal start in original Kinetix, without noise. Then the takeover points along the run.
+- **Reading run 1.** Sustained win: the small noise was the obstacle, for this level and seed. Next would be other seeds, and whether noise .8 harms the levels NablaPO already wins, before any change of the default. No win: larger noise alone is not
+  enough. A few wins that do not last are partial support only.
+- Not a result against the paper's PPO: training gets a hint.
+
 ## Spend ledger
 
 | Date | Item | USD |
@@ -1012,5 +1023,5 @@ Evidence on the noise, without training: the first PPO run's policies at its bre
 
 From 02:29 UTC on 2026-12-29 other apps (`many-programs-*`) ran in the same workspace, so its metered total no longer measures PlayGrad alone.
 
-The owner authorized 20 USD of further Modal spend on 2026-12-28, counted from the image build row.
+The owner authorized 20 USD of further Modal spend on 2026-12-28, counted from the image build row. On 2026-12-29 the owner added 0.40 USD for two NablaPO runs on Car-Ramp.
 Ten containers launched before the ten-minute limit was known ran up to 20 minutes. Every later one stayed under ten.
