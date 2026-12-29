@@ -131,8 +131,9 @@ def habits(options, open_):
     return may, may & (after <= after.min(1, keepdims=True))
 
 
-def make(family, path, amount, seed, other=None):
-    """Programs that need at least 4 moves and are rarely won without thought, each a different one, solved and read by the language."""
+def make(family, path, amount, seed, other=None, source=None):
+    """Programs that need at least 4 moves and are rarely won without thought, each a different one, solved and read by the language.
+    source(chance) -> (program, less): every program in less lacks a part, and has to be harder or impossible to win."""
     import numpy as np
     import behaviorgrad as bg
     from behaviorgrad.reading import OPTION, PAIR, QUANTITY, Reader
@@ -143,8 +144,9 @@ def make(family, path, amount, seed, other=None):
     names = []
     while len(out["first"]) < amount:
         tried += 1
+        program, less = source(r) if source else (globals()[family](r), [])
         try:
-            sol = bg.solve(globals()[family](r), most=STATES)
+            sol = bg.solve(program, most=STATES)
         except bg.TooLarge:
             continue
         n, moves = len(sol.states), len(sol.task.moves)
@@ -157,6 +159,8 @@ def make(family, path, amount, seed, other=None):
         if luck > .2 or name in seen:  # the same program under other names counts once
             continue
         seen.add(name)
+        if any(bg.solve(p, most=STATES).far[0] <= sol.far[0] for p in less):
+            continue
         read = Reader(sol.task)
         said = [read(s) for s, w in zip(sol.states, won) if not w]
         q, o, p = np.zeros((n, FIELDS, QUANTITY)), np.zeros((n, OPTIONS, OPTION)), np.zeros((n, OPTIONS, FIELDS, PAIR))
@@ -279,20 +283,20 @@ def share(wins, params, d, most=256):
     return np.concatenate([np.asarray(wins(params, d, full[a:a + most])) for a in range(0, len(full), most)])[:len(i)]
 
 
-def run(folder, arm, seed, rate=None):
+def put(d):
+    import jax.numpy as jnp
+    return {k: jnp.asarray(v) for k, v in d.items()} | dict(first=d["first"])
+
+
+def fit(train, how, total, rate, seed):
+    """Teach one student all these programs. Returns it, and the moves it played"""
     import jax
     import jax.numpy as jnp
     import numpy as np
     import optax
-    how, amount, total = (*(ARMS | LONG)[arm], UPDATES)[:3]
-    rate, began = rate or RATES[arm.removesuffix(", 4x")], time.time()
-    held_out = FAMILIES[seed % 4]
-    train = join([load(Path(folder) / "train", f) for f in FAMILIES if f != held_out], [amount // 3 + (i < amount % 3) for i in range(3)])
-    known, new = [load(Path(folder) / "test", f) for f in FAMILIES if f != held_out], load(Path(folder) / "test", held_out)
-    put = lambda d: {k: jnp.asarray(v) for k, v in d.items()} | dict(first=d["first"])
     d = put(train)
     init, apply = network()
-    look, play, wins, best, first = tools(apply)
+    look, play, _, best, first = tools(apply)
     key, draw = jax.random.key(seed), np.random.default_rng(seed)
     params = init(key)
     opt = optax.chain(optax.clip_by_global_norm(1.), optax.adam(optax.cosine_decay_schedule(rate, total)))
@@ -351,7 +355,20 @@ def run(folder, arm, seed, rate=None):
         params, held = reward(params, held, d, order, *(jnp.asarray(np.asarray(v).reshape(-1)) for v in (i_, m, old, gain, goal, live * 1.)))
         updates += 40
     assert all(bool(jnp.isfinite(v).all()) for v in jax.tree.leaves(params)), "the student fell apart"
-    result = dict(arm=arm, seed=seed, rate=rate, held_out=held_out, trained=round(100 * float(share(wins, params, d).mean()), 1),
+    return params, moves
+
+
+def run(folder, arm, seed, rate=None):
+    import jax
+    how, amount, total = (*(ARMS | LONG)[arm], UPDATES)[:3]
+    rate, began = rate or RATES[arm.removesuffix(", 4x")], time.time()
+    held_out = FAMILIES[seed % 4]
+    train = join([load(Path(folder) / "train", f) for f in FAMILIES if f != held_out], [amount // 3 + (i < amount % 3) for i in range(3)])
+    known, new = [load(Path(folder) / "test", f) for f in FAMILIES if f != held_out], load(Path(folder) / "test", held_out)
+    params, moves = fit(train, how, total, rate, seed)
+    init, apply = network()
+    wins = tools(apply)[2]
+    result = dict(arm=arm, seed=seed, rate=rate, held_out=held_out, trained=round(100 * float(share(wins, params, put(train)).mean()), 1),
                   unseen=round(100 * statistics.mean(float(share(wins, params, put(k)).mean()) for k in known), 1), new=round(100 * float(share(wins, params, put(new)).mean()), 1), moves=moves)
     if arm.startswith("512 programs") and seed < 100:  # not while tuning
         result["untrained"] = round(100 * float(share(wins, init(jax.random.key(seed + 1000)), put(new)).mean()), 1)
@@ -391,24 +408,24 @@ def adapt(params, data, kit, programs=16, most=100, every=5):
     return out
 
 
-def untaught(folder):
+def untaught(folder, families=FAMILIES):
     """The chance to win within twice the fewest moves: by any allowed option, and by whatever gets closest to the goal right away"""
     import numpy as np
     print("| Test programs | Any allowed move | Closest to the goal at once |\n|---|---:|---:|")
-    for family in FAMILIES:
+    for family in families:
         d, cells = load(Path(folder) / "test", family), []
         for pick in habits(d["options"], d["open"]):
             cells.append(f"{100 * np.mean([chance(pick[a:b], d['next'][a:b] - a, d['won'][a:b], 2 * d['far'][a]) for a, b in zip(d['first'], [*d['first'][1:], len(d['won'])])]):.0f}")
         print(f"| {family} | " + " | ".join(cells) + " |")
 
 
-def study(folder, path, arms=(), seeds=range(8)):
+def study(folder, path, arms=(), seeds=range(8), script=__file__):
     jobs, running, free = [(a, s) for s in seeds for a in arms or ARMS], [], list(range(4))  # one core for each
     with open(path, "a") as out:
         while jobs or running:
             while jobs and len(running) < 4:
                 a, s = jobs.pop(0)
-                running.append(subprocess.Popen(["taskset", "-c", str(free.pop()), sys.executable, __file__, folder, a, str(s)], stdout=subprocess.PIPE, text=True))
+                running.append(subprocess.Popen(["taskset", "-c", str(free.pop()), sys.executable, script, folder, a, str(s)], stdout=subprocess.PIPE, text=True))
             done = next((p for p in running if p.poll() is not None), None)
             if done is None:
                 time.sleep(.5)
