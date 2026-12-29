@@ -44,7 +44,8 @@ def play(out, *names):
 
 
 def compare(file):
-    """{level: largest difference in what the policy sees, decisions with another ending / with an ending in the original, largest difference in pay, median difference in speed}
+    """{level: largest difference in what the policy sees, decisions with another ending / with an ending in the original, largest difference in pay, median difference in speed,
+    how far a goal or hazard is from its place in the original after 48 decisions without any command}
 
     Pay is compared exactly: our rule on the original's own positions, for decisions that do not end the game."""
     import jax
@@ -69,7 +70,13 @@ def compare(file):
                 other += x["event"] != d["event"][i]
                 if len(level.slots):
                     speed.append(np.abs(np.reshape(x["v"], (-1, 3)) - v2[i])[:, :2].max())
-            rows[name] = [float(np.abs(np.asarray(seen) - d["obs"]).max()), f"{other}/{len(last)}", float(pay.max(initial=0)), float(np.median(speed))]
+            idle, x, q0 = 0., start, z[f"{name}|q"][0][:, list(level.slots)]  # game 0 has no commands
+            for _ in range(int(z[f"{name}|live"][0].sum()) - 1):
+                x = level.step(x, [0.] * 6) if not x["terminated"] else x
+            special = [k for i, k in level.slots.items() if next(b["role"] for b in level.active if b["id"] == i) in (2, 3)]
+            if special and not x["terminated"]:
+                idle = np.linalg.norm((np.reshape(x["q"], (-1, 3)) - q0[int(z[f"{name}|live"][0].sum()) - 1])[special, :2], axis=1).max()
+            rows[name] = [float(np.abs(np.asarray(seen) - d["obs"]).max()), f"{other}/{len(last)}", float(pay.max(initial=0)), float(np.median(speed)), float(idle)]
     return rows
 
 
@@ -78,4 +85,4 @@ if __name__ == "__main__":
         play(*sys.argv[2:])
     else:
         for name, row in compare(sys.argv[2]).items():
-            print(f"{name:32} seen {row[0]:.1e}   other endings {row[1]}   pay {row[2]:.1e}   speed {row[3]:.3f}")
+            print(f"{name:32} seen {row[0]:.1e}   other endings {row[1]}   pay {row[2]:.1e}   speed {row[3]:.3f}   drift {row[4]:.3f}")

@@ -1268,3 +1268,43 @@ normal size along the slope raises the score. `reference/slope_use.py` tries it:
 - The direction is mostly right, jumps included. The size is not to be trusted on Walker and Hopper, where a few slopes are up to 19 times the usual one. NablaPO's cut at 3 times the median is meant for these.
 - This is the pay within 8 decisions only. It says nothing about the critic's slope, which must carry everything later, and which was the noisy part on Car-Ramp's ramp.
 - So smoothing the engine's contact slopes (`contact_surrogate`) is not the first thing to try.
+
+## 2026-12-29. Before the thruster test and the cap test: what had to be fixed
+
+The owner asked what else to fix before spending. Checked on CPU, no cost.
+
+**Two of the three levels proposed for the cap test were unsuitable, and earlier notes here already said why.**
+
+- `l/car_swing_around`: its goal ball rolls away by itself in our version, not in the original. It starts .007 inside a wall. Kinetix tolerates overlaps up to .01, MuJoCo pushes the ball out. A pair `gap` has no effect in this MuJoCo version, and a softer contact for
+  the pair (time constant .3 to 10) still lets it roll. **Not fixed, do not train on it.** With no commands, no other level has a goal or hazard more than .104 from its place in the original after 48 decisions. Now part of `tests/test_level_steps.py`, which had missed it because one decision is too short.
+- `l/h6_lorry`: a win is about 1.5% luck as authored.
+
+**Can the settings matter at all?** Hand-written winning runs with NablaPO's noise of .2, 24 games each (`reference/command_limits.py`):
+
+| Level | Full power sent as 1 | Full power sent as 3 |
+|---|---|---|
+| `l/h15_swing_up` | 0 | 24 |
+| `l/h2_car_ramp` | 17 | 24 |
+| `l/car_swing_around` | 12 | 9 |
+
+| Level | "Off" sent as 0 | "Off" sent as -1 |
+|---|---|---|
+| `m/h16_thrustcontrol_right` | 5 | 24 |
+| `l/h12_platformer_1` | 19 | 24 |
+| `l/h5_flappy_bird` | 6 | 24 |
+
+- The cap can matter on Swing-Up, not on Car-Swing-Around.
+- The owner asked whether a negative thruster command should be an error, and 0 be used for off. Kinetix declares -1 to 1 for all six and clips thrusters to 0 to 1 without a word. An error is not possible in training, because noise makes half of the zeros negative.
+  Keeping the policy's aim at 0 or above would hurt: noise then turns the thruster on half of the time. So a policy must be able to aim below 0, and what it needs is a slope there.
+
+**Written and tested:** `thruster-slope` (`playgrad.transfer.ThrusterSlopeTask`): the command of a thruster that is off gets the slope it has when it turns on, as NablaPO's own repair does at -1 and 1. Motors, level, reward and scoring are unchanged. In training an off thruster pushes with
+1e-4 of its power. `uncapped`: NablaPO's recipe, normal starts, targets up to 3. Both arms train on CPU in `tests/test_stability.py`. The scorer now refuses a run without saved policies in place of reporting 0 of 0.
+
+### Protocol. Fixed before launch, not launched, needs the owner's approval
+
+1. **Thrusters.** `m/h16_thrustcontrol_right`: PPO needs about 80M decisions, one thruster must go off and on again, nothing has to move away from the goal first. Arms `fp32-targets` and `thruster-slope`, seeds 1, 2 and 3, 1,220 updates (5M decisions), one container per arm.
+   Measure: decisions until ten saved averaged policies in a row win in original Kinetix without noise. Claim "helps" only if `thruster-slope` is earlier on all three seeds. If a seed is cut by the time limit, compare up to the shorter run and say so.
+2. **Cap.** `l/h15_swing_up`, arm `uncapped`, seed 1, 4,880 updates (20M decisions). Comparison: the same recipe with cap 1 never won there in 20M (0 of 244 policies, seed 1). Claim only if ten in a row win. A failure does not show that the cap is harmless.
+   My expectation: uncertain. The level also has a detour, and nothing shows the learner the way.
+
+Cost: three containers, at most .58 USD, about .45 expected. Scored on CPU.

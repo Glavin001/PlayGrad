@@ -138,6 +138,13 @@ ARMS["normal-starts-ppo-uncapped"] = Arm(
     "Does the learner win without any help from the winning run?",
     patches=ARMS["demo-starts-ppo-uncapped"].patches,
     overrides=tuple(x for x in ARMS["demo-starts-ppo-uncapped"].overrides if not x.startswith("task.family")))
+# Compared with fp32-targets, one change each. No hint: every episode starts normally.
+ARMS["uncapped"] = Arm(
+    "Does NablaPO's own recipe win a level that needs full power once its targets may reach 3?",
+    patches=ARMS["fp32-targets"].patches, overrides=("learner.targets.action_bound=3.0",))
+ARMS["thruster-slope"] = Arm(
+    "Does it cost a level that a thruster has no slope while it is off?",
+    patches=ARMS["fp32-targets"].patches, overrides=("task.family=playgrad_kinetix_thruster_slope",))
 
 PROBES = (
     ('        logf = open(out / "log.jsonl", "a")\n',

@@ -23,6 +23,7 @@ FAMILY = "playgrad_kinetix_engine"
 DISK_FAMILY = "playgrad_kinetix_free_disk"
 CENTERED_FAMILY = "playgrad_kinetix_centered"
 DEMO_FAMILY = "playgrad_kinetix_demo_starts"
+THRUSTER_FAMILY = "playgrad_kinetix_thruster_slope"
 INITIAL_SCENES = ("s/h4_thrust_aim", "s/h2_one_wheel_car", "m/arm_left", "l/h16_thruster_goal")
 FAMILY_SCENES = ("l/h4_cartpole", "l/mjc_hopper", "l/mjc_walker", "l/mjc_half_cheetah",
                  "l/hard_cartpole_thrust", "l/hard_cartpole_wheels", "l/mjc_hopper_easy",
@@ -30,12 +31,14 @@ FAMILY_SCENES = ("l/h4_cartpole", "l/mjc_hopper", "l/mjc_walker", "l/mjc_half_ch
 # The levels where the paper's PPO does worst (docs/paper-ppo.json), without those that a loader bug played at the wrong gravity then
 STRUGGLE_SCENES = ("l/h2_car_ramp", "l/h6_lorry", "l/lever_puzzle", "l/rail", "l/grasp_hard", "s/h9_explode_then_thrust_over",
                    "l/car_swing_around", "l/h15_swing_up", "l/car_launch")
-SCENES = INITIAL_SCENES + FAMILY_SCENES + STRUGGLE_SCENES
+# One thruster must go off and on again, nothing has to move away from the goal first, and the paper's PPO needs about 80M decisions
+THRUSTER_SCENES = ("m/h16_thrustcontrol_right",)
+SCENES = INITIAL_SCENES + FAMILY_SCENES + STRUGGLE_SCENES + THRUSTER_SCENES
 
 
 @dataclass(frozen=True)
 class TransferConfig(BenchConfig):
-    family: str = opt(FAMILY, "Kinetix continuous controls with NablaEngine", choices=("bench", FAMILY, DISK_FAMILY, CENTERED_FAMILY, DEMO_FAMILY))
+    family: str = opt(FAMILY, "Kinetix continuous controls with NablaEngine", choices=("bench", FAMILY, DISK_FAMILY, CENTERED_FAMILY, DEMO_FAMILY, THRUSTER_FAMILY))
 
 
 class EngineTask(BenchTask):
@@ -152,6 +155,36 @@ class DemoStartTask(EngineTask):
         return (CanonicalEnv if eval_mode else DemoStartEnv)(self.make_task(), self.cfg)
 
 
+@jax.custom_vjp
+def thruster_floor(a):
+    """At least 1e-4, with the slope of a thruster that just turns on. NablaPO's own `soft_clamp` does the same at -1 and 1."""
+    return jnp.maximum(a, 1e-4)
+
+
+thruster_floor.defvjp(lambda a: (thruster_floor(a), None), lambda _, g: (g,))
+
+
+class ThrusterSlopeEnv(CanonicalEnv):
+    """A thruster takes 0 to 1 and is off below. The learner repairs the slope of a command beyond -1 and 1 only, so a thruster
+    that is off has slope 0 and hardly comes back. Here the command of a thruster that is off gets the slope it has when it turns on."""
+
+    def applied(self, action):
+        a = super().applied(action)
+        motors = self.task.motors
+        return jnp.concatenate([a[..., :motors], thruster_floor(a[..., motors:])], -1)
+
+
+class ThrusterSlopeTask(EngineTask):
+    """EXPERIMENTAL. One change from EngineTask: the slope of thrusters that are off. Level, reward and learner are untouched.
+    An off thruster pushes with 1e-4 of its power in training. Scores are from the original game, where it is off."""
+    name = THRUSTER_FAMILY
+
+    def make_env(self, lib=None, eval_mode=False):
+        env = ThrusterSlopeEnv(self.make_task(), self.cfg)
+        env.task.motors = self.physics.level.fixed["num_motor_bindings"]
+        return env
+
+
 def raw_mean(mean, reference):
     """Normalizer mean for original observations: (x - reference) - mean = x - (reference + mean)."""
     return mean + reference
@@ -168,7 +201,7 @@ def resolved_transfer(task, root=ROOT, *, free_disk=False):
     if cls.name not in registry.names():
         registry.register(cls.name, cls)
     require(registry.get(cls.name) is cls, "task registration collision")
-    for experiment in (CenteredTask, DemoStartTask):
+    for experiment in (CenteredTask, DemoStartTask, ThrusterSlopeTask):
         if experiment.name not in registry.names():
             registry.register(experiment.name, experiment)
     result = resolve(Path(root)/CONFIG, overrides(task, free_disk=free_disk))

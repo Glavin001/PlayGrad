@@ -22,7 +22,7 @@ volume = modal.Volume.from_name("playgrad-stability")
 
 @app.function(image=modal.Image.from_id(IMAGE), gpu="L4", cpu=4, memory=16384, timeout=600, retries=0,
               volumes={"/vol": volume}, restrict_modal_access=True)
-def worker(commit, scene, jobs, updates, deadline):
+def worker(commit, scene, jobs, updates, deadline, score=True):
     start, rows = time.monotonic(), []
     env = {**os.environ, "WANDB_MODE": "disabled", "MPLBACKEND": "Agg", "SDL_VIDEODRIVER": "dummy",
            "DK_CACHE_DIR": "/vol/cache/engine", "NABLAPO_JAX_CACHE": "/vol/cache/jax"}
@@ -132,7 +132,7 @@ def worker(commit, scene, jobs, updates, deadline):
         t = time.monotonic()
         try:
             r = call("playgrad", "-m", "playgrad.stability.run", arm, scene, out, "--seed", str(seed),
-                     "--updates", str(updates), *flags, reserve=40 if "-ppo-" in name else 160)  # runs named -ppo- are not scored below
+                     "--updates", str(updates), *flags, reserve=160 if score and "-ppo-" not in name else 40)  # runs named -ppo- are not scored below
             row.update(train=r.returncode, train_s=time.monotonic() - t)
             if r.returncode:
                 row["error"] = r.stderr[-3000:]
@@ -144,7 +144,7 @@ def worker(commit, scene, jobs, updates, deadline):
         if row.get("train"):
             break  # a broken job will not improve on the next seed
     runs = [f"/vol/{commit[:8]}/{r['name']}" for r in rows if "plain" not in r["name"] and "-ppo-" not in r["name"]]
-    if not runs:
+    if not runs or not score:
         return rows
     r = call("kinetix", "-m", "reference.stability_score", *runs, "--scene", scene, path="/work:/work/upstream/Kinetix")
     rows.append(dict(name="kinetix", score=r.returncode, tail=(r.stdout + (r.stderr[-1500:] if r.returncode else ""))[-1500:]))
@@ -161,6 +161,7 @@ if __name__ == "__main__":
     p.add_argument("--updates", type=int, default=4880)
     p.add_argument("--deadline", type=int, default=540, help="seconds per container. The owner limits a job to ten minutes")
     p.add_argument("--spent", type=float, required=True, help="spend since the $20 authorization, from the journal ledger")
+    p.add_argument("--no-score", action="store_true", help="more training time. Score on CPU afterwards with reference.stability_score")
     p.add_argument("--execute", action="store_true")
     a = p.parse_args()
     if a.deadline > 540:
@@ -173,4 +174,4 @@ if __name__ == "__main__":
         raise SystemExit("Refused: the worst case exceeds the authorized budget")
     if a.execute:
         with app.run(detach=True):
-            print([worker.spawn(a.commit, a.scene, g, a.updates, a.deadline).object_id for g in groups])
+            print([worker.spawn(a.commit, a.scene, g, a.updates, a.deadline, not a.no_score).object_id for g in groups])

@@ -27,16 +27,19 @@ def rows(tmp_path_factory):
     for p in ours:
         for line in p.communicate()[0].splitlines():
             x = line.split()
-            found[x[0]] = float(x[2]), int(x[5].split("/")[0]), float(x[7]), float(x[9])
+            found[x[0]] = float(x[2]), int(x[5].split("/")[0]), float(x[7]), float(x[9]), float(x[11])
         assert p.returncode == 0
     return found
 
 
 @pytest.mark.parametrize("name", LEVELS)
 def test_same_as_the_original(rows, name):
-    seen, endings, pay, speed = rows[name]
+    seen, endings, pay, speed, drift = rows[name]
     assert seen < 1e-5, "the policy sees something else"
     assert endings <= 1, "decisions end differently"  # a touch that one of the two games just misses
     assert pay < 1e-5, "decisions are paid differently"
     # Contacts and joints are soft in ours, so every level has its own usual difference, measured on 2026-12-29. A larger one is a change of ours or of the original
     assert speed < 1.25 * USUAL[name] + .02, "bodies move differently"
+    # KNOWN DEFECT: the goal ball of this level starts .007 inside a wall. Kinetix tolerates that, MuJoCo pushes it out and it rolls away. Do not train on it
+    # Next largest: .104 in s/h9_explode_then_thrust_over, whose bodies start deep inside each other
+    assert (drift < .12) == (name != "l/car_swing_around"), "a goal or hazard drifts away by itself"

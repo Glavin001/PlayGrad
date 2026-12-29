@@ -107,6 +107,8 @@ def score_starts(runs, scene, n=256):
 def score(run, scene, fn, noise=.05, copies=17, batch=32, pattern="dense/*.npz"):
     out = {}
     paths = sorted(Path(run).glob(pattern))
+    if not paths:
+        raise SystemExit(f"{run}: no saved policies to score")
     for name in ("actor", "live"):
         rows = []
         for i in range(0, len(paths), batch):

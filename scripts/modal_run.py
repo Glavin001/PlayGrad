@@ -38,6 +38,7 @@ FAMILY_SCENES = ("l/h4_cartpole", "l/mjc_hopper", "l/mjc_walker", "l/mjc_half_ch
                  "l/mjc_walker_easy", "l/mjc_half_cheetah_easy")
 STRUGGLE_SCENES = ("l/h2_car_ramp", "l/h6_lorry", "l/lever_puzzle", "l/rail", "l/grasp_hard", "s/h9_explode_then_thrust_over",
                    "l/car_swing_around", "l/h15_swing_up", "l/car_launch")
+THRUSTER_SCENES = ("m/h16_thrustcontrol_right",)
 TASKS = {**{k: ("s/h2_one_wheel_car", "m/arm_left") for k in JOINT_CHECKS},
          "hopper-replay": ("l/mjc_hopper",),
          "frozen-family": ("l/mjc_walker", "l/mjc_half_cheetah"),
@@ -52,7 +53,7 @@ TASKS = {**{k: ("s/h2_one_wheel_car", "m/arm_left") for k in JOINT_CHECKS},
          "engine-quick": ("forest-quick",),
          "bench-official": ("cartpole-swingup", "cartpole-swingup_sparse", "cheetah-run", "hopper-hop", "hopper-stand",
                             "walker-walk", "walker-run", "walker-stand", "brax-halfcheetah", "brax-hopper", "brax-walker2d"),
-         "bench-transfer": ("s/h4_thrust_aim", "s/h2_one_wheel_car", "m/arm_left", "l/h16_thruster_goal", *FAMILY_SCENES, *STRUGGLE_SCENES)}
+         "bench-transfer": ("s/h4_thrust_aim", "s/h2_one_wheel_car", "m/arm_left", "l/h16_thruster_goal", *FAMILY_SCENES, *STRUGGLE_SCENES, *THRUSTER_SCENES)}
 
 
 def digest(path):
