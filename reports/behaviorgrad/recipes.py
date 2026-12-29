@@ -3,7 +3,7 @@ The protocol is in docs/research/behaviorgrad.md. Run from the repository root:
 
     JAX_PLATFORMS=cpu PYTHONPATH=. python reports/behaviorgrad/recipes.py all 0          # one arm, one seed
     JAX_PLATFORMS=cpu PYTHONPATH=. python reports/behaviorgrad/recipes.py --study OUT.jsonl
-    python reports/behaviorgrad/recipes.py --table OUT.jsonl
+    python reports/behaviorgrad/recipes.py --table OUT.jsonl [ARM TO COMPARE WITH]
 """
 import json
 import math
@@ -21,6 +21,9 @@ ARMS = {  # how it learns, and from what
     "win": ("reward", ()), "progress": ("reward", ("progress",)), "derived reward": ("reward", ("derived",)),
     "copy": ("copy", ("best",)), "copy, solving free": ("copy", ("best", "free")), "best only": ("judge", ("best",)), "any win in time": ("judge", ("time",)), "all": ("judge", SIGNALS),
     **{f"all but {s}": ("judge", tuple(x for x in SIGNALS if x != s)) for s in SIGNALS}}
+KEPT = "best", "regret", "allowed"  # second round: "steps" cost least to leave out, so it went first
+SECOND = {f"all but steps, {s}": ("judge", tuple(x for x in KEPT if x != s)) for s in KEPT}
+ARMS |= SECOND
 RATES = {  # tuned on seeds 100 to 103
     "win": 3e-4, "progress": 3e-4, "derived reward": 1e-3, "copy": .01, "copy, solving free": 3e-3, "any win in time": 3e-3, "best only": .01, "all": 3e-3,
     "all but best": .01, "all but regret": 3e-3, "all but allowed": 3e-3, "all but steps": .01}
@@ -276,16 +279,16 @@ def run(arm, seed, budget=None, rate=None, test=None):
 T95 = {4: 3.182, 5: 2.776, 48: 2.012}
 
 
-def table(path):
+def table(path, base="all"):
     rows = [json.loads(line) for line in open(path)]
     arms = {}
     for r in rows:
         arms.setdefault(r["arm"], {})[r["seed"]] = r
-    print("| Learns from | Runs | Moves spent | Unseen books | Longer books | Mean | Against all signals (95% interval) |\n|---|---:|---:|---:|---:|---:|---|")
+    print(f"| Learns from | Runs | Moves spent | Unseen books | Longer books | Mean | Against {base} (95% interval) |\n|---|---:|---:|---:|---:|---:|---|")
     for arm, by in sorted(arms.items(), key=lambda x: -statistics.mean(r["mean"] for r in x[1].values())):
         cells = [str(len(by)), f"{statistics.mean(r['spent'] for r in by.values()):,.0f}"] + [f"{statistics.mean(r[k] for r in by.values()):.1f}" for k in ("unseen", "longer", "mean")]
-        gap = [r["mean"] - arms["all"][s]["mean"] for s, r in by.items() if s in arms.get("all", {})]
-        if arm != "all" and len(gap) > 1:
+        gap = [r["mean"] - arms[base][s]["mean"] for s, r in by.items() if s in arms.get(base, {})]
+        if arm != base and len(gap) > 1:
             half = T95[len(gap)] * statistics.stdev(gap) / math.sqrt(len(gap))
             cells.append(f"{statistics.mean(gap):+.1f} ({statistics.mean(gap) - half:+.1f} to {statistics.mean(gap) + half:+.1f})")
         else:
@@ -305,7 +308,7 @@ def table(path):
 
 
 def study(path, arms=()):
-    jobs = [(a, s) for s in range(48) for a in arms or ARMS if s < (5 if ARMS[a][0] == "reward" else 48)]
+    jobs = [(a, s) for s in range(48) for a in arms or [a for a in ARMS if a not in SECOND] if s < (5 if ARMS[a][0] == "reward" else 48)]
     running = []
     with open(path, "a") as out:
         while jobs or running:
@@ -328,6 +331,6 @@ if __name__ == "__main__":
     if sys.argv[1] == "--study":
         study(sys.argv[2], sys.argv[3:])
     elif sys.argv[1] == "--table":
-        table(sys.argv[2])
+        table(*sys.argv[2:4])
     else:
         print(json.dumps(run(sys.argv[1], int(sys.argv[2]), *([int(sys.argv[3])] if len(sys.argv) > 3 else []), *([float(sys.argv[4])] if len(sys.argv) > 4 else []))))

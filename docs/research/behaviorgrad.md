@@ -36,6 +36,31 @@ A signal is good if it passes three tests:
 
 **Decision rule.** A signal stays in the default only if leaving it out costs at least 5 points, with a paired 95% interval above zero. If several fail, the one that costs least is removed first and the rest are tested again without it. This repeats until every signal left passes, or only one is left.
 
+### Results, first round
+
+Share of games won. Copying and judging: 48 runs each. PPO: 5 runs each.
+
+| Learns from | Moves spent | Unseen books | Longer books | Mean | Against all (paired 95% interval) |
+|---|---:|---:|---:|---:|---|
+| all but steps | 12,778 | 96.5 | 88.6 | **92.6** | +7.2 (+4.5 to +9.8) |
+| all | 12,757 | 92.4 | 78.4 | 85.4 | |
+| all but regret | 12,775 | 92.8 | 78.1 | 85.4 | +0.0 (-1.0 to +1.0) |
+| copy, solving free | 10,062 | 93.9 | 67.6 | 80.8 | -4.6 (-9.3 to +0.0) |
+| best only | 12,787 | 88.6 | 68.5 | 78.5 | -6.9 (-9.8 to -4.0) |
+| all but allowed | 12,746 | 88.3 | 67.5 | 77.9 | -7.5 (-9.6 to -5.5) |
+| copy | 12,686 | 66.8 | 28.7 | 47.7 | -37.7 (-41.7 to -33.6) |
+| any win in time | 13,122 | 63.0 | 29.8 | 46.4 | -39.0 (-43.3 to -34.7) |
+| all but best | 12,883 | 13.7 | 9.6 | 11.6 | -73.8 (-82.8 to -64.8) |
+| progress | 300,348 | 98.9 | 94.0 | 96.4 | +9.8 (-9.6 to +29.1) |
+| win | 300,173 | 96.7 | 87.4 | 92.0 | +5.4 (-14.2 to +24.9) |
+| derived reward | 311,728 | 94.3 | 81.3 | 87.8 | +1.1 (-17.3 to +19.6) |
+
+- **Learnable at low cost.** Judging every option reaches 85 to 93 with about 13,000 moves. PPO rewarded for the win stands at 70 after 20,000 moves and passes 90 after 50,000.
+- **PPO gets there too.** With twenty times more moves it does as well, and with a hand-written progress reward it has the highest mean of all. The derived signals save experience here. They do not reach a higher score.
+- **Not everything derived helps.** Teaching the number of steps to win makes students worse. The cost of a mistake adds nothing on top of the best moves. As a reward for PPO the derived signal is no better than the win alone, because solving eats most of its budget.
+- **The most open signal taught least.** "Any win in time" rejects no solution that passes the test, and reaches 46. Accepting every best move, and not only one demonstration, is the better balance here.
+- **By the rule,** `best` and `allowed` stay so far, `regret` and `steps` fail. `steps` costs least to leave out, so it is removed and the other three are tested again.
+
 ## Part 2. Does an open signal teach a better method than the author's steps?
 
 **Task.** [How much stock is needed at the start](../../behaviorgrad/programs/planning.py) so that a row of changes from -5 to 5 never runs out. The author wrote a loop from left to right. The problem can also be solved in parallel, because stretches can be joined in any grouping. The language finds this out itself: `bg.meaning` says that `stock` and `low` are facts about a stretch and that they are enough.
