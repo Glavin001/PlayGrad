@@ -179,6 +179,12 @@ def test_it_teaches_machines_too(program):
     assert all((np.asarray(a) == np.asarray(b)).all() for a, b in zip(jax.tree.leaves(one.params), jax.tree.leaves(two.params))), "same seed, same student"
 
 
+def test_a_small_budget_does_not_return_an_untrained_student():
+    """All moves go into the list of states. After that more training costs none."""
+    taught = bg.teach(MakeTool, guide="gradient", budget=10)
+    assert taught.wins == 1 and taught.cost["moves simulated"] == 558
+
+
 def test_rules_that_compile_to_something_else_are_never_taught():
     class Odd(bg.Game):
         a = bg.Count(0, 5, start=(0, 5))

@@ -432,7 +432,7 @@ def _by_gradient(program, teacher, budget, seed, student, losses, games, updates
             best, since = value, 0
         if verbose:
             print(f"round {cost['rounds']:>4}  {cost['moves simulated']:>9,} moves  win value {value:.4g}  {wins:.0%} won", flush=True)
-        if good == 2 or since * updates > (STUCK if pool is None else STUCK // 5) or pool is None and cost["moves simulated"] >= budget:
+        if good == 2 or since * updates > (STUCK if pool is None else STUCK // 5):  # a listed world simulates nothing more, so the budget does not end it
             break
         g = w.common(near, after, visits)
 
