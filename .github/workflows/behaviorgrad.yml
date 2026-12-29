@@ -20,7 +20,8 @@ jobs:
       fail-fast: false
       matrix:
         part:
-          - tests/test_bg_*.py --ignore=tests/test_bg_blocks.py
+          - tests/test_bg_natural.py tests/test_bg_steps.py
+          - tests/test_bg_*.py --ignore=tests/test_bg_blocks.py --ignore=tests/test_bg_natural.py --ignore=tests/test_bg_steps.py
           - tests/test_bg_blocks.py -k "not thousand"
           - tests/test_bg_blocks.py -k thousand
     steps:
