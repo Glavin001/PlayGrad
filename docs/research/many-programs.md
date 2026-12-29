@@ -58,6 +58,40 @@ Share of programs won with the student's favourite moves, within twice the fewes
 - "It learns a new program faster" only if the updates from many programs are fewer than from nothing, over the 8 runs, with a paired 95% interval that excludes zero.
 - The four families are also shown one by one, because a mean can hide a family where nothing carries over.
 
+## Results, first round
+
+40 runs, 8 per arm. In brackets the lowest and highest run.
+
+| Taught with | Programs it trained on | New programs, known families | New programs, new family |
+|---|---:|---:|---:|
+| 8 programs | 100.0 | 17.9 (14 to 23) | 8.6 (0 to 22) |
+| 64 programs | 97.7 | 34.8 (28 to 40) | 10.9 (1 to 24) |
+| 512 programs | 55.4 | **44.3** (35 to 58) | **13.0** (0 to 31) |
+| 512, copy | 70.4 | 41.8 (33 to 51) | 12.2 (0 to 37) |
+| 512, win | 20.1 | 20.6 (4 to 34) | 10.2 (3 to 22) |
+
+| Paired comparison (95% interval) | New programs, known families | New programs, new family |
+|---|---|---|
+| 512 against 8 programs | +26.4 (+22.1 to +30.7) | +4.4 (-4.6 to +13.3) |
+| 512 against 64 programs | +9.5 (+5.8 to +13.2) | +2.1 (-4.2 to +8.4) |
+| 512 programs against copying | +2.5 (-0.6 to +5.6) | +0.8 (-9.4 to +10.9) |
+| 512 programs against rewarding the win | +23.7 (+16.2 to +31.3) | +2.8 (-4.8 to +10.3) |
+
+| New family | Untrained | After many programs | Updates to learn one new program, from many | from nothing |
+|---|---:|---:|---:|---:|
+| resources | 1 | 24 | 11 | 20 |
+| jugs | 0 | 0 | 21 | 42 |
+| switches | 0 | 0 | 39 | 75 |
+| registers | 11 | 27 | 24 | 37 |
+
+By the rules above:
+
+- **More programs make a more general student: not shown.** They clearly help on new programs of known families. On a new family the interval includes zero.
+- **Judging every option generalises better: not shown.** Not against copying one perfect game, and on a new family not against rewarding the win either.
+- **It learns a new program faster: yes.** 19.7 updates fewer (10.3 to 29.2), about half, in all four families. Part of it is that some programs are won at once.
+
+Nothing at all carries over to jugs and switches at first sight. In these an option hardly ever has the same effect twice (1% and 4% of the options, against 100% in resources and 38% in registers). That was looked up afterwards and four families are too few to prove a cause.
+
 ## Second round: was it too little training?
 
 Written after 27 of the 40 runs above, before any run of this round. The student that judges every option won only about half of the programs it was training on. So its results on new programs may show too little training instead of a limit. It also learns about far more moments than the copying student: every state it meets, not one path per program.
