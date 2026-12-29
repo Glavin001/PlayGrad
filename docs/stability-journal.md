@@ -1280,7 +1280,7 @@ The owner asked what else to fix before spending. Checked on CPU, no cost.
   the pair (time constant .3 to 10) still lets it roll. **Not fixed, do not train on it.** With no commands, no other level has a goal or hazard more than .104 from its place in the original after 48 decisions. Now part of `tests/test_level_steps.py`, which had missed it because one decision is too short.
 - `l/h6_lorry`: a win is about 1.5% luck as authored.
 
-**Can the settings matter at all?** Hand-written winning runs with NablaPO's noise of .2, 24 games each (`reference/command_limits.py`):
+**Can the settings matter at all?** Hand-written winning runs with NablaPO's noise of .2, 24 games each (`reference/command_limits.py`), in PlayGrad's MuJoCo version, not in original Kinetix:
 
 | Level | Full power sent as 1 | Full power sent as 3 |
 |---|---|---|
@@ -1364,3 +1364,34 @@ From the logs and saved critics of the six runs above, no new training. `referen
 - **Likely reason it is not kept, not tested:** the critic is fitted only on the newest 4,096 decisions, 8 from each of 512 games. Once no game wins, no win is in its data. PPO's configs here use 64 to 512 decisions from each of 2,048 games per update, and limit how far one update moves the policy.
 - NablaPO has a switch for this: `configs/tech/replay_starts.toml` starts windows from states of earlier updates (`learner.collector.replay_steps`). It is off in the bench recipe used here.
 - **A difference from NablaPO that the audit missed:** NablaPO starts its games at random ages so that they are spread over the episode. `CanonicalEnv.with_age` in PlayGrad ignores this, because the generic limit of 1,000 steps does not fit the 256 here. So all 512 games run in step: in the runs that never won, 98 to 99% of the timeouts fall in updates in which more than 200 games end together. It cannot explain how seed 2 lost its second win, because its games were spread out by then. It may make the first win harder to find. Not tested.
+
+## 2026-12-29. Should the cap follow the noise? 1 + k x noise
+
+The owner's question: NablaPO's targets stop at 1 and training adds noise of .2, so a policy that wants full power gets less. The cap of 3 is arbitrary. Would 1 + k x noise do? CPU only, no cost, no training. 100 games per cap, the same noise for every cap.
+
+**Setup check.** Mean power that arrives when full power is asked for: .92 at cap 1, .98 at 1.2, .998 at 1.4, 1.00 at 1.6 and 3, as expected. The earlier 24-game results come out the same (Swing-Up 0 and 24, Car-Ramp 17 and 24), but only in PlayGrad's MuJoCo version: that is where they were measured, which the table above did not say. In original Kinetix the first 24 games give 0 and 2, and 9 and 24.
+
+| Wins of 100 at cap | 1 | 1.2 | 1.4 | 1.6 | 3 |
+|---|---|---|---|---|---|
+| `l/h2_car_ramp`, hand-written, original | 32 | 88 | 99 | 100 | 100 |
+| `l/h2_car_ramp`, hand-written, ours | 66 | 100 | 100 | 100 | 100 |
+| `l/h15_swing_up`, hand-written, ours | 0 | 17 | 100 | 100 | 100 |
+| `l/h15_swing_up`, hand-written, original | 0 | 2 | 14 | 10 | 10 |
+| the same, no noise on commands of exactly 0 (`--still`) | 98 | 100 | 100 | 100 | 100 |
+| `l/h15_swing_up`, original, trained policy of update 560 (`reference/cap_policy.py`) | 0 | 70 | 97 | 99 | 99 |
+| the same, update 900 | 0 | 99 | 100 | 100 | 100 |
+| the same, update 1100 | 0 | 99 | 100 | 100 | 100 |
+
+**Why the hand-written Swing-Up run loses in the original at every cap.** Not lost power: all of it arrives at cap 3. The run switches the motor off (exactly 0) when the link is already faster than the motor. In both games a command is a target speed, so the least noise on a 0 makes the motor brake hard. Noise only on these commands gives 3 wins of 40, noise only on the others 40 of 40. All losses are timeouts. In our version the same run has more time to spare. So that row says nothing about caps. The trained policies ask for full power in 94 to 98% of decisions and are the fairer test there. They are from one seed, trained with cap 3.
+
+**Is it the rule, or just 1.4?** Noise doubled to .4, so 1 + 2 x noise is 1.8:
+
+| Wins at cap | 1.2 | 1.4 | 1.8 | 3 |
+|---|---|---|---|---|
+| `l/h2_car_ramp`, original, of 100 | 55 | 84 | 96 | 100 |
+| `l/h2_car_ramp`, ours, of 60 | 40 | 57 | 60 | 60 |
+| `l/h15_swing_up`, ours, of 60 | 0 | 2 | 55 | 60 |
+
+- **At the noise in use, k = 2 (cap 1.4) is the smallest k tested that matches cap 3 on both levels.** k = 1 is not enough.
+- The needed cap grows with the noise: 1.4 is enough at .2 and not at .4. At .4 k = 2 is close to cap 3 but a little below, so it is the least that will do, without a margin.
+- **This shows only that the levels can be won at these caps.** Whether NablaPO learns as well at 1.4 as at 3 is untested. The default cap stays 1.
