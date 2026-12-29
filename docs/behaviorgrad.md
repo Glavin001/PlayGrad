@@ -57,7 +57,60 @@ taught = bg.teach(MakeTool)       # wins 100% of games, taught by an exact solut
 bg.play(MakeTool, taught.choose)
 ```
 
-Look at it. This writes a page for the browser, from the program alone:
+## The gradient
+
+The student does not have to copy a perfect player. The program can calculate which way to change *this* student so that it wins more often, or sooner:
+
+```python
+>>> t = bg.task(MakeTool)
+>>> print(bg.gradient(MakeTool).at(t.start(trees=0, plank=2, ore=2)))
+prepare(trees=0, log=0, plank=2, handle=0, ore=2, tool=0)
+  win value 0.3859, visits 0.0943
+  carve  gradient +0.4322  win value after it 0.8182  odds 16.7%
+  chop   gradient -0.0116  win value after it 0.3744  odds 16.7%
+  ...
+  burn   gradient -0.3859  win value after it 0.0000  odds 16.7%
+```
+
+| Word | Meaning |
+|---|---|
+| Win value of a state | Average of 0.97 ^ (moves until the win), if the student plays on with its present odds. Never winning counts 0 |
+| Gradient of a move | Win value if this move is made now, minus the win value of the state |
+| Visits | How often the student gets into this state. A visit after k moves counts 0.97 ^ k |
+
+`visits x odds x gradient` is the derivative of the win value at the start with respect to the student's raw output for that move. The rules run exactly. Nothing is softened, and no reward is written.
+
+```python
+taught = bg.teach(MakeTool, guide="gradient")
+bg.gradient(MakeTool, taught)                     # the gradient for the student as it is now
+```
+
+**Use it when the student sees less than the solver.** In [`Doors`](../behaviorgrad/programs/doors.py) a prize is behind one of two doors, and a note says which. The best moves never include reading the note, because a player who knows everything does not need it. A student that learns best moves wins half of its games. A student that learns from the gradient reads the note and wins all. [The measurements](research/gradient.md).
+
+For a calculation, the gradient says how the result changes with every input:
+
+```python
+>>> print(bg.gradient(trip, SA=2, SB=6, AB=1, AT=7, BT=3))
+result 6. One more of an input changes it by
+  SA: +1
+  SB: +0
+  AB: +1
+  AT: +0
+  BT: +1
+```
+
+`bg.teach(trip, budget=50)` learns from 50 runs of the program, their results and their gradients. Whole numbers, flags and choices that run into `//`, `%`, a comparison or a position have no derivative there. `bg.gradient` then says `none` and names the line. [What every building block does](building-blocks.md).
+
+| Program | How the gradient is calculated | Kind |
+|---|---|---|
+| Up to 200,000 states | For the list of all states | exact |
+| Up to three continuous quantities with a range | On a grid. Checked in real games after every round | estimated |
+| A new world every game, such as a new recipe book | Every game is listed from its own start | exact |
+| Anything larger | Not at all. It says why, and the other guides still work | |
+
+## Look at it
+
+This writes a page for the browser, from the program alone:
 
 ```python
 bg.draw(MakeTool, "tool.html")    # or: python -m behaviorgrad draw workshop
@@ -99,6 +152,7 @@ One definition runs in four ways: as plain Python, on numbers that remember wher
 | `bg.Reward(program)` | A reward for any reinforcement learner. It never changes which policy is best |
 | `bg.relabel(program, state, move)` | One experience as it would have looked in every other stage |
 | `bg.lessons(program, starts)` | The fewest starts whose best play contains every different decision |
+| `bg.gradient(program, student)` | The win value of a student, and the gradient of every move in every state. For a rule: the slope of the result for every input |
 | `bg.report(program)` | Will this teach, and what is broken |
 | `bg.draw(program, file)` | A page with the signals and slopes. `moves=` shows a given game, for a rule `saw=24` fixes an input |
 | `bg.teach(program, guide=…)` | A trained student, with its cost |
@@ -131,7 +185,8 @@ A coach and tried plans only know some ways to win. There the student's own way 
 
 These choices were measured. They are why the defaults are what they are.
 
-- **Judge every option.** On a recipe with 20 moves the gradient of winning is down to 0.00002 halfway. The judgement of the options is still 0.6, at any length.
+- **Tell the student about every option.** One played game only says something about the moves that were made.
+- **A small gradient is not a useless one.** On a recipe with 20 moves the gradient of winning, as it reaches the student, is down to 0.00002 halfway. An earlier version of this page therefore called it too small to use. That was wrong: its direction is exact, only its size is small. `guide="gradient"` takes a step of the same size in every state. A lock that needs 24 right moves in a row has a win value of 0.00000000000004 for an untrained student, and it still learns to open it.
 - **Judge a move as if the rest is played well.** So a mistake is charged to the move that made it.
 - **Never play equally good moves off against each other.**
 - **Teach all best moves, and what is allowed. Nothing more.** On unseen recipes these two signals did as well as all four together, or better. The number of steps to win made students worse, the cost of a mistake added nothing. [The study](research/behaviorgrad.md#part-1-do-derived-signals-teach-something-general).
@@ -160,6 +215,7 @@ These choices were measured. They are why the defaults are what they are.
 | `"relax"`, the default | Every option is judged by the best way known so far. Your way comes first, and the student's own joins as soon as it wins. All equally good options are right |
 | `"true"` | Only the result. It learns from its own wins. Enough if random play wins now and then (`bg.report` shows how often) |
 | `"method"` | Do as I do: one move is right. For procedures that have to be followed |
+| `"gradient"` | What makes this student win more often, or sooner, as it plays now. No way of playing is given, neither yours nor a perfect one. See [the gradient](#the-gradient) |
 
 In [this program](../behaviorgrad/programs/sorting.py) students write a sorting algorithm. The goal says that every input ends up sorted, and the author only knows bubble sort. Held to the method, students write its 10 steps for five places. With `"relax"` all 10 test runs found 9, which is the fewest possible, and they wrote 9 different algorithms. [How the three guides compare](research/behaviorgrad.md#part-3-how-firmly-should-a-student-be-held-to-the-known-method).
 
@@ -264,7 +320,8 @@ It takes games whose quantities are whole numbers with a range, whose moves cost
 
 - Exact judgement needs a world that can be listed. The rest is estimated, and says so.
 - Several loops or many independent `if`s in one action multiply the ways through it. The limit is 512.
-- A teacher sees the whole state. If `see(s)` hides something that matters, `bg.report` says so, but no signal can teach what cannot be seen.
+- A solver sees the whole state. If `see(s)` hides something that matters, best moves can teach the wrong thing. `bg.report` says so, and how often a student taught by the gradient would still win. If there is nothing to find out, no signal helps.
+- `see(s)` shows one moment. A student that has to remember what it saw needs the memory as a quantity of the program, like `read` in `Doors`.
 - `bg.Grid` needs ranges and, like `bg.Tries`, does not handle `bg.chance`.
 - "Best" means fewest steps, or lowest cost if actions return one. If another yardstick matters, let the actions return it.
 - `bg.check` needs answers made of `bg.Real`. For answers made of choices write a game with one move per choice.

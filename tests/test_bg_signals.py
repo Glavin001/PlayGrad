@@ -8,6 +8,9 @@ import pytest
 import behaviorgrad as bg
 from behaviorgrad.programs.addition import Adder
 from behaviorgrad.programs.delivery import Deliver
+from behaviorgrad.programs.doors import Doors
+from behaviorgrad.programs.planning import reserve
+from behaviorgrad.programs.roads import trip
 from behaviorgrad.programs.scheduling import batch_time
 from behaviorgrad.programs.workshop import MakeTool, Workshop
 from behaviorgrad.report import _success
@@ -167,14 +170,20 @@ def test_the_plain_gradient_fades_with_length_and_the_derived_signal_does_not():
             def build(s): bg.need(s.handle >= 1 and s.part >= parts); s.handle -= 1; s.tool += 1
             def goal(s): return s.tool >= 1
         return Long
-    plain, told = [], []
+    plain, told, worth = [], [], []
     for parts in (1, 4, 8):
         out = bg.report(longer(parts))
-        rows = list(out["signal per decision, by steps to win"].values())
-        plain.append(min(float(r.split()[2].strip(",")) for r in rows))
-        told.append(min(float(r.split()[-1]) for r in rows))
-        assert out["wins by following the signal"] == pytest.approx(1)
+        sol, by = bg.solve(longer(parts)), {}
+        for far, x in zip(sol.far, _success(sol, [0], int(2 * sol.far[0]) + 1)[1]):
+            if 0 < far < math.inf:
+                by.setdefault(far, []).append(x)
+        marks = sorted(by)
+        plain.append(min(max(by[d]) for d in (marks[0], marks[len(marks) // 2], marks[-1])))
+        told.append(min(b for _, b in out.strength.values()))
+        worth.append(float(out["win value of an untrained student"]))
+        assert out["wins by best moves"] == pytest.approx(1)
     assert plain[0] > 5 * plain[1] and plain[1] > 25 * plain[2] and min(told) > .5  # measured: 2.8e-3, 4.8e-4, 1.7e-5 against .6 throughout
+    assert worth[0] > 1.5 * worth[1] > 4 * worth[2]  # .39, .21, .066. Without the limit on moves it fades more slowly
 
 
 # Broken programs
@@ -222,7 +231,45 @@ def test_the_report_finds_views_that_hide_what_matters():
         def open(s, door: bg.Choice("left", "right")): s.done = s.side == door
         def goal(s): return s.done
         def see(s): return s.done
-    assert any("look the same" in p for p in bg.report(Mixed)["problems"])
+    out = bg.report(Mixed)
+    assert any("look the same" in p for p in out["problems"]) and out["wins with these views, taught by the gradient"] == pytest.approx(.5, abs=.01)
+
+
+def test_the_report_says_whether_the_gradient_copes_with_hidden_things():
+    """In Doors the student can read a note first. In Mixed above there is nothing to read."""
+    out = bg.report(Doors)
+    assert out["wins with these views, taught by the gradient"] == pytest.approx(1) and any("look the same" in p for p in out["problems"])
+    assert out["moves that never help a player who sees everything"] == ["look"]
+
+
+def test_all_mistakes_are_listed_at_once():
+    class Store(bg.Game):
+        wood = bg.Count(start=2)
+        chair = bg.Count()
+        @bg.action
+        def build(s): bg.need(s.wod >= 2); s.wood -= 2; s.chairs += 1
+        @bg.action
+        def sell(s, n): s.chair -= n
+
+    class Wrong(bg.Machine):
+        game = Store
+        def make(s):
+            if s.chair >= 1: return "sel"
+        def sell(s):
+            s.wood = 1
+            return bg.WIN
+    with pytest.raises(TypeError) as e:
+        bg.task(Wrong)
+    text = str(e.value)
+    for part in ("Wrong has 5 mistakes", "build: no field 'wod'. Did you mean 'wood'? (test_bg_signals.py:", "build: no field 'chairs'. Did you mean 'chair'?",
+                 "sell: say what each argument can be", "Wrong.make returns 'sel', which is not a stage. Did you mean 'sell'?", "Wrong.sell changes wood"):
+        assert part in text, text
+
+
+def test_the_report_of_a_calculation_names_every_input():
+    out = bg.report(trip)
+    assert out["gradient of SA"].startswith("0 to 1, 0 for") and out["problems"] == []
+    assert "none, because of 0 + change[0] < 0 in planning.py:" in bg.report(reserve)["gradient of change[0]"]
 
 
 def test_good_programs_have_no_problems():

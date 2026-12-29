@@ -104,8 +104,9 @@ class GridWorld(World):
     kind = "estimated"
 
     def __init__(self, program, cells=20_000, settings=5, starts=1000):
+        """program: or a Grid that exists already"""
         from scipy.sparse import csr_matrix
-        g = self.solution = Grid(program, cells, settings)
+        g = self.solution = program if isinstance(program, Grid) else Grid(program, cells, settings)
         b = g.batch
         self.task, self.moves, self.cost = g.task, g.moves, g.cost
         n, m = len(g.rows["stage"]), len(g.moves)

@@ -13,12 +13,15 @@
 
 `task(MakeChair)` checks the program and gives the one object that everything else works on.
 """
+import ast
 import difflib
 import functools
 import inspect
 import itertools
 import math
+import os
 import random
+import textwrap
 from typing import NamedTuple
 
 from .number import Num, Pick, Refused, Tape, closest, every, lack, library, nearest, plain
@@ -164,6 +167,11 @@ def rule(f):
     return f
 
 
+def is_rule(program):
+    """A bg.rule, and not a Game, a Machine, a Task or a bg.check"""
+    return inspect.isfunction(program) and hasattr(program, "kinds") and not hasattr(program, "answer")
+
+
 # The checked program
 
 class State:
@@ -227,26 +235,40 @@ class Task:
             self.rules = {"play": lambda s: WIN if goal(s) else LOSE if lost and lost(s) else None}
         else:
             self.rules = {"play": lambda s: None}
-        if not self.actions or not self.rules:
-            raise TypeError(f"{self.name} has no {'stages' if self.actions else 'actions. Mark them with @bg.action'}")
+        self.State = type(self.name, (State,), {"__slots__": tuple(self.fields), "fields": tuple(self.fields)})
+        wrong = []  # all mistakes, so that the author sees them at once
+        if not self.actions:
+            wrong.append(TypeError(f"{self.name} has no actions. Mark them with @bg.action"))
+        if not self.rules:
+            wrong.append(TypeError(f"{self.name} has no stages"))
         for k, f in self.actions.items():
             if "stage" in f.__code__.co_names:
-                raise TypeError(f"{k} reads the stage. The world must not depend on the task, or its experience cannot be reused between stages")
-        self.State = type(self.name, (State,), {"__slots__": tuple(self.fields), "fields": tuple(self.fields)})
+                wrong.append(TypeError(f"{k} reads the stage. The world must not depend on the task, or its experience cannot be reused between stages"))
+        written = self.actions | (self.rules if machine else {}) | {k: special[k] for k in ("setup", "see", "goal", "lost") if special[k]}
+        for k, f in written.items():
+            wrong += [AttributeError(f"{k}: no field {x!r}{_close(x, self.fields)} ({where})") for x, where in _strangers(f, self.State)]
         self.kinds = {k: {n: p.annotation for n, p in list(inspect.signature(f, eval_str=True).parameters.items())[1:]} for k, f in self.actions.items()}
         self.controls, self.moves = None, []
         for k, kinds in self.kinds.items():
             if any(not isinstance(v, Kind) for v in kinds.values()):
-                raise TypeError(f"{k}: say what each argument can be, for example amount: bg.Count(1, 3)")
+                wrong.append(TypeError(f"{k}: say what each argument can be, for example amount: bg.Count(1, 3)"))
+                continue
             values = {n: v.values() for n, v in kinds.items()}
             if None in values.values():
                 if len(self.actions) > 1:
-                    raise TypeError(f"{k} takes a continuous number, so it must be the only action. Give it the other controls as arguments")
+                    wrong.append(TypeError(f"{k} takes a continuous number, so it must be the only action. Give it the other controls as arguments"))
                 self.controls = kinds
             else:
                 self.moves += [Move(k, tuple(zip(values, v))) for v in itertools.product(*values.values())]
         self.stages = list(self.rules)
-        self._graph()
+        unknown = {str(e).split(":")[0] for e in wrong if isinstance(e, AttributeError)}
+        if "setup" not in unknown:
+            self._graph(wrong, unknown | ({"play"} if unknown & {"goal", "lost"} else set()))
+        if len(wrong) == 1:
+            raise wrong[0]
+        if wrong:
+            kind = type(wrong[0]) if len({type(e) for e in wrong}) == 1 else TypeError
+            raise kind(f"{self.name} has {len(wrong)} mistakes:\n" + "\n".join(f"  {e}" for e in wrong))
 
     # Running
 
@@ -405,11 +427,14 @@ class Task:
         d = nearest([p for p in every(run) if self.hops.get(p.result, math.inf) < left])
         return left - 1 + d / (1 + d)
 
-    def _graph(self):
-        """Which stage can lead to which, found by trying every answer in every stage."""
+    def _graph(self, wrong, skip):
+        """Which stage can lead to which, found by trying every answer in every stage. Adds the mistakes it finds to `wrong`. Stages in `skip` have one already."""
         probe = self.start()
         self.graph = {}
         for stage in self.stages:
+            self.graph[stage] = set()
+            if stage in skip:
+                continue
             probe._stage = stage
             s = self.wrap(probe)
 
@@ -420,10 +445,14 @@ class Task:
                     if k not in self.watched and _tree(getattr(new, k)) != _tree(getattr(s, k)):
                         raise TypeError(f"{self.name}.{stage} changes {k}. A machine watches the world, only actions change it")
                 return to
-            to = {p.result for p in every(run)}
-            for t in to - {WIN, LOSE, *self.stages}:
-                raise ValueError(f"{self.name}.{stage} returns {t!r}, which is not a stage{_close(t, self.stages)}")
-            self.graph[stage] = to - {stage}
+            try:
+                to = {p.result for p in every(run)}
+            except (TypeError, ValueError, AttributeError) as e:
+                wrong.append(e)
+                continue
+            strange = sorted(map(str, to - {WIN, LOSE, *self.stages}))
+            wrong += [ValueError(f"{self.name}.{stage} returns {t!r}, which is not a stage{_close(t, self.stages)}") for t in strange]
+            self.graph[stage] = {t for t in to if str(t) not in strange} - {stage}
         self.hops, edge = {WIN: 0}, {WIN}
         while edge:  # stages from each stage to the win
             edge = {s for s, to in self.graph.items() if s not in self.hops and to & edge}
@@ -459,6 +488,22 @@ def _members(cls):
         if c not in (object, Game, Machine):
             found |= {k: v for k, v in vars(c).items() if not k.startswith("__")}
     return found
+
+
+def _strangers(f, State):
+    """(name, file:line) for everything that a function reads from or writes to its state and that does not exist. Found in its source, so in every branch."""
+    try:
+        lines, first = inspect.getsourcelines(f)
+        tree = ast.parse(textwrap.dedent("".join(lines))).body[0]
+    except (OSError, TypeError, SyntaxError, IndexError):
+        return []  # no source of its own, for example a lambda. Running it finds the first mistake
+    if not isinstance(tree, ast.FunctionDef) or not tree.args.args:
+        return []
+    s, found = tree.args.args[0].arg, {}
+    for x in ast.walk(tree):
+        if isinstance(x, ast.Attribute) and isinstance(x.value, ast.Name) and x.value.id == s and not hasattr(State, x.attr):
+            found.setdefault(x.attr, f"{os.path.basename(f.__code__.co_filename)}:{first + x.lineno - 1}")
+    return list(found.items())
 
 
 def _close(word, words):

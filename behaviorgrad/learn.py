@@ -28,7 +28,7 @@ from .gradient import Pool, sized, world
 from .grid import Grid
 from .tries import Tries, _dice
 from .number import every
-from .program import Real, task
+from .program import LOSE, WIN, Real, is_rule, task
 from .solve import GAMMA, Coach, Search, Solution, Stages, TooLarge
 
 DEAD = 20.  # a move that loses the game counts as a mistake of this many steps
@@ -183,7 +183,7 @@ def teach(program, budget=None, seed=0, student=None, teacher=None, ways=(), gui
     A wrong one is pushed towards meeting the conditions, and with "relax" also towards the nearest known answer that is right."""
     if guide not in GUIDES:
         raise ValueError(f"guide is one of {', '.join(GUIDES)}")
-    if hasattr(program, "kinds") and not hasattr(program, "answer"):
+    if is_rule(program):
         from .calculation import teach as calculate
         return calculate(program, budget or 1000, seed, student, "gradient" if guide == "relax" else guide, rate, updates, rows, weight, verbose)
     if guide == "gradient":
@@ -194,6 +194,7 @@ def teach(program, budget=None, seed=0, student=None, teacher=None, ways=(), gui
     if hasattr(program, "answer"):
         return _answers(program, ways, guide, budget or 1_000_000, seed, student, rows, rate, until, verbose)
     t, b = task(program), batch(program)
+    b.agree(_some_states(t), t.settings())
     if guide == "true":
         teacher = None
     elif teacher is None:
@@ -306,6 +307,20 @@ def teach(program, budget=None, seed=0, student=None, teacher=None, ways=(), gui
     if not own:
         top, kept = (float(wins), long), params
     return Taught(top[0], *_ready(b, student, moves, kept), history, dict(cost), "its own wins" if guide == "true" else _name(teacher), _odds(b, student, kept))
+
+
+def _some_states(t, n=64):
+    """States from random games, to compare the compiled rules with plain Python"""
+    rng, moves, found, tried = random.Random(0), t.settings(), {}, 0
+    while len(found) < n and tried < 4 * n:
+        s, limit = t.start(rng), rng.randint(1, 40)
+        for _ in range(limit):
+            tried += 1
+            if s.stage in (WIN, LOSE):
+                break
+            found[s.key()] = s
+            s = t.step(s, rng.choice(moves), rng)
+    return list(found.values())[:n]
 
 
 def _player(b, student, options, limit):

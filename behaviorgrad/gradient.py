@@ -14,7 +14,7 @@ from collections import defaultdict
 import math
 from typing import NamedTuple
 
-from .program import LOSE, WIN, task
+from .program import LOSE, WIN, is_rule, task
 from .solve import GAMMA, Solution, TooLarge
 
 SETTLED = 1e-11  # the balance is found when no win value changes by more than this part of itself
@@ -263,7 +263,7 @@ def gradient(program, *args, **named):
     """For a game: gradient(program, student=None, starts=None, most=200_000), see the top of this file.
     student: what bg.teach returned, a function from a state to its odds in the order of task(program).moves, or None for equal odds.
     For a bg.rule: gradient(rule, **inputs), how the result changes with every input. See calculation.py."""
-    if hasattr(program, "kinds"):
+    if is_rule(program):
         from .calculation import slopes
         return slopes(program, **named)
     return _of_a_game(program, *args, **named)
@@ -296,7 +296,15 @@ FLOOR = .001
 def sized(odds, g, worth):
     """The odds to aim for: a step along the gradient that has the same size in every state, however small the gradient is there.
     Odds below FLOOR count as FLOOR. Otherwise a student that is sure of a wrong move would keep it: 1e-9 times any step is still nothing."""
-    import numpy as np
+    try:
+        import numpy as np
+    except ImportError:
+        out = []
+        for ps, gs, v in zip(odds, g, worth):
+            size = max(map(abs, gs))
+            row = [max(p, FLOOR) * math.exp(2 * x / size if size > 1e-9 * v else 0) for p, x in zip(ps, gs)]
+            out.append([x / sum(row) for x in row])
+        return out
     size = np.abs(g).max(1, keepdims=True)
     there = size > 1e-9 * np.asarray(worth)[:, None]  # below this it is rounding, not a gradient
     target = np.maximum(odds, FLOOR) * np.exp(2 * np.where(there, g / np.where(there, size, 1), 0))

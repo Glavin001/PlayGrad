@@ -110,6 +110,6 @@ def test_the_command_line(capsys):
     from behaviorgrad.__main__ import find, main
     assert find("run_up:JustGo") is JustGo and find("workshop") is MakeTool
     main(["report", "workshop"])
-    assert "wins by following the signal: 1" in capsys.readouterr().out
+    assert "wins by best moves: 1" in capsys.readouterr().out
     main(["show", "workshop"])
     assert "plays carve" in capsys.readouterr().out
