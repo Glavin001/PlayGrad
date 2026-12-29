@@ -743,6 +743,10 @@ shelf after about 140 decisions and is 4 units away at the end. NablaEngine does
 its 45-degree stop hard, and the original loses about 0.2 more of 6.4. It then creeps over the top instead of sweeping over it, so it needs 133 decisions instead of 107. A single push followed by
 free swinging agrees within 1.6% of the energy after 145 decisions. This is a difference in contact-like events, not a wrong mass, motor or gravity.
 
+**Hits on loose pillars differ.** `l/h0_angrybirds`, a ball that rolls along the floor into the left pillar, 17 speeds from .8 to 4 units/s in steps of .2: the pillar falls from 3.0 upward in the original, but from
+2.4 upward and also at 1.6 and 1.8 in PlayGrad's MuJoCo version. A sliding ball without spin: from 3.4 against from 2.0. After the hit the ball keeps less speed in PlayGrad (rolling at 2.4: .85 against 1.34).
+So the pillars are easier to knock over there, and a policy could learn hits that fail in the original. The cause was not looked for, and NablaEngine itself was not measured. No training has used this level.
+
 **A held pose can move the swimmer, in both games.** `l/mjc_swimmer`: a stiff motor that holds one bent pose makes the light chain vibrate, and for some poses it travels up to 3 units. Which pose does so differs
 (tail and head bend 0 and .7 in PlayGrad, -1.2 and -.7 in the original). The joints overshoot their .79 stop up to 1.3 in both. So this comes with the level, not from the port, but a policy that learned to
 vibrate in one game cannot be expected to transfer.

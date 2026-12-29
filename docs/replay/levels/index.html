@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><title>PlayGrad level replays</title>
-<meta name="claude:search" content="Playable recordings of 67 levels of the Kinetix 2D physics game, each won by a short hand-written script. Pick a level, play, pause, change speed or drag the timeline. On four levels a trained NablaPO policy plays beside the script. A curve shows the distance to the goal. White game scenes with cars, legs and thrusters on a white or navy page.">
+<meta name="claude:search" content="Playable recordings of 70 levels of the Kinetix 2D physics game, each won by a short hand-written script. Pick a level, play, pause, change speed or drag the timeline. On four levels a trained NablaPO policy plays beside the script. A curve shows the distance to the goal. White game scenes with cars, legs and thrusters on a white or navy page.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;700;800&display=swap">
 <style>
@@ -44,7 +44,7 @@ output{font-variant-numeric:tabular-nums;font-weight:700;min-width:4em}
 <div><h2>What this does not show</h2><p>The scripts prove that a level can be won. They do not show that a learner could find the way. For Car launch and MuJoCo swimmer an automated search helped to choose the settings. Each trained policy is the last one saved in a single run of 20M decisions; the paper's PPO had 100M. In Car swing around, the goal ball rolls away in our training version but lies still in the original, so that failure is not a clean test. In Pinball, PPO wins because the ball falls away from the goal by itself.</p></div></div></section></main>
 <script>{
 const $=i=>document.getElementById(i),still=matchMedia('(prefers-reduced-motion: reduce)').matches,fill={plain:'#a0a0a0',green:'#00cc00',goal:'#0066cc',hazard:'#ff6666'};
-const away=['l/h2_car_ramp','l/h15_swing_up','l/car_swing_around','l/lever_puzzle','s/h9_explode_then_thrust_over','l/hard_pinball'];
+const away=['l/h2_car_ramp','l/h15_swing_up','l/car_swing_around','l/lever_puzzle','l/rail','s/h9_explode_then_thrust_over','l/hard_pinball'];
 const short={'l/h2_car_ramp':'The car starts too close to the ramp to jump the red strip. The script backs up first, then drives flat out and flies over. The trained policy drives straight toward the goal and stays stuck on the ramp.'};
 const name=l=>{const s=l.slice(2).replace(/^h\d+_/,'').replace(/^mjc_/,'MuJoCo ').replace(/^hard_/,'').replace(/_/g,' ');return s[0].toUpperCase()+s.slice(1)};
 const wins={goal:'Wins',time:'Out of time',hazard:'Hits red'},ns='http://www.w3.org/2000/svg';

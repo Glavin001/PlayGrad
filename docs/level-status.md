@@ -12,7 +12,7 @@ Made by `scripts/level_status.py`.
 - **(g):** the authors designed this level with weaker gravity: `l/h4_cartpole` 2.2, `l/h5_flappy_bird` 4.4, `l/h7_maze_1` 0, `l/h8_maze_2` 0, `l/h11_obstacle_avoidance` 1.6, `l/h12_platformer_1` 1.8, `l/h13_platformer_2` 1.8, `l/h14_simple_thruster` 0, `l/h16_thruster_goal` 4.4, `l/h17_unicycle` 1.2. A bug in Kinetix lost it and plays every
   level at 9.81. We restored it in both simulators (`playgrad/gravity.py`), so these levels differ from the public Kinetix. The columns "won here" and "controller" are at the restored gravity.
 
-71 of 74 levels were won here. 69 have a hand-written controller that wins. 4 have both of our training results. The paper's PPO never won 8: `s/h9_explode_then_thrust_over`, `l/grasp_hard`, `l/h2_car_ramp`, `l/h5_flappy_bird`, `l/h6_lorry`, `l/lever_puzzle`, `l/mjc_walker`, `l/rail`.
+71 of 74 levels were won here. 70 have a hand-written controller that wins. 4 have both of our training results. The paper's PPO never won 8: `s/h9_explode_then_thrust_over`, `l/grasp_hard`, `l/h2_car_ramp`, `l/h5_flappy_bird`, `l/h6_lorry`, `l/lever_puzzle`, `l/mjc_walker`, `l/rail`.
 
 | Level | Name in the paper | Paper's PPO: best solve rate, first at 90% or more | Won here in original Kinetix | Hand-written controller | Our PPO in original Kinetix | NablaEngine + NablaPO |
 |---|---|---|---|---|---|---|
@@ -57,7 +57,7 @@ Made by `scripts/level_status.py`.
 | `l/gears` | L-Gears | 78% | yes | yes | not run | not run |
 | `l/grasp_easy` | L-Grasper | 58% | yes | yes | not run | not run |
 | `l/grasp_hard` | L-Grasper-Hard | 0% | yes | yes | not run | not run |
-| `l/h0_angrybirds` | L-Catapult | 61% | yes | not yet | not run | not run |
+| `l/h0_angrybirds` | L-Catapult | 61% | yes | yes | not run | not run |
 | `l/h10_morph_direction_2` | L-Car-One-Wheel-Left | 100%, 5M | yes | yes | not run | not run |
 | `l/h11_obstacle_avoidance` (g) | L-Thruster-Small-Obstacles-Left | 40% | yes | yes | not run | not run |
 | `l/h12_platformer_1` (g) | L-Platformer-1 | 80% | yes | yes | not run | not run |
