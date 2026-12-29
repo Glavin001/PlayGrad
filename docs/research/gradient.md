@@ -68,3 +68,13 @@ A lock with 24 right moves in a row, where the right move changes at every step 
 | The position as one number | 0.003 | 3 of 3 runs, 2,768 to 3,776 updates | 3 of 3 runs, 1,920 to 3,220 updates |
 
 Larger steps, up to always taking the best move, and two other loss functions did not make it reliable either. So the hard part is to fit this pattern with a small network. `bg.teach` now waits for 500 rounds without progress, not 100, before it gives up. Its default learning rate still fails on this lock.
+
+## Test 3: does the gradient of every building block teach?
+
+### Protocol, written before the runs
+
+- Every block of [`blocks.py`](../../behaviorgrad/blocks.py) with an input whose gradient exists and is not always 0. Chosen by calculation, not by hand.
+- The usual small network learns the block from random inputs, in 1,500 updates with learning rate 0.003. The gradient term has weight 1. On seeds 100 to 102 of `trip`, `product`, `shortest` and `sort`, weights from 0.1 to 10 did about equally well.
+- Three students: 50 results, 50 results with their gradients, and as many results as the second gets numbers: 50 x (1 + inputs).
+- 10 runs each. Error: average distance from the right result on 4,000 new inputs, divided by the standard deviation of the results.
+- **Passed for a block if** the second student has a smaller error than the first in at least 9 of 10 runs. The third is only reported.
