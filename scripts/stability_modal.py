@@ -14,7 +14,7 @@ import modal
 
 IMAGE = "im-03FMDmiIgscfEllz3oF1Zr"  # Dockerfile.modal at 196f408
 RATE = (.74 + 4 * .0473 + 16 * .008) / 3600  # L4, 4 cores, 16 GiB. `modal billing rates`, 2026-12-28
-BUDGET = 22.  # authorized by the owner: 20 on 2026-12-28, counted from that point, then .40, 1 and .60 on 2026-12-29
+BUDGET = 22.25  # authorized by the owner: 20 on 2026-12-28, counted from that point, then .40, 1, .60 and .25 on 2026-12-29
 
 app = modal.App("playgrad-stability")
 volume = modal.Volume.from_name("playgrad-stability")

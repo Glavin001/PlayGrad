@@ -4,12 +4,15 @@ from pathlib import Path
 import subprocess
 import sys
 
-ROOT, SCENE = Path(__file__).resolve().parents[1], "l/h2_car_ramp"
+import pytest
+
+ROOT, SCENE = Path(__file__).resolve().parents[1], sys.argv[1] if __name__ == "__main__" else None
 
 
-def test_starts_and_two_updates():
+@pytest.mark.parametrize("scene", ("l/h2_car_ramp", "l/h15_swing_up"))
+def test_starts_and_two_updates(scene):
     env = {**os.environ, "JAX_PLATFORMS": "cpu", "PYTHONPATH": str(ROOT)}
-    r = subprocess.run([sys.executable, __file__], cwd=ROOT, env=env, capture_output=True, text=True, timeout=600)
+    r = subprocess.run([sys.executable, __file__, scene], cwd=ROOT, env=env, capture_output=True, text=True, timeout=600)
     assert r.returncode == 0, r.stdout[-3000:] + r.stderr[-5000:]
 
 

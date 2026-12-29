@@ -1435,3 +1435,25 @@ Commit 68e9abd. All five runs completed, 1,480 updates (6.06M decisions). Only `
 - **What the other five do.** The three runs at cap 1.4, and seed 2 at cap 3, push one way at full power and hold the upper link out at 1.4 rad, about 1.9 from the goal against 2.2 to 2.3 when hanging. Seed 3 at cap 3 pushes one way with the pendulum almost hanging. None of them swings back. It is the same trap as on Thruster-Control-Right: the nearest place that can be held.
 - **How seed 1 found it.** At updates 158 and 159, 49 and 387 of the 512 games won together, while the policy was still changing a lot from one update to the next. The wins vanished and came back several times before they stayed.
 - **Likely reason, not tested:** all games start alike, run in step and follow one policy with noise of .2, so 512 games are close to one attempt. The slopes look 8 decisions ahead and favour moving nearer. Finding a way that leads away from the goal first is then left to chance.
+
+### Protocol: Swing-Up with the same starts for NablaPO and PPO. Fixed before launch. EXPERIMENTAL. The owner raised the budget by .25 USD for it on 2026-12-29, at most .55 in all
+
+**The owner's idea.** Practice starts along the scripted winning run, for both methods. 70 of 74 levels have a scripted run that wins in our version and can supply them. Tried before on Car-Ramp only.
+
+**What runs.** `l/h15_swing_up`, both on NablaEngine, half of the training games start at a random moment of the winning run (107 decisions), half normally. Seeds 1, 2 and 3 each.
+
+- NablaPO: arm `demo-starts-uncapped`, its own recipe with cap 3, 1,220 updates (5M decisions).
+- PPO: `ppo-nabla-demo`, Kinetix's released recipe, 600 updates (79M decisions). It has no cap.
+
+**What it answers.** Swing-Up runs fail mostly because they never find the win. Once both are shown the way, does the learner with slopes learn it from fewer decisions?
+
+**Measure.** Original Kinetix, normal start, no noise. PPO's average action, NablaPO's averaged policy. Decisions until the first of ten saved policies in a row that win. NablaPO is saved every .08M decisions, PPO every .13M up to 2.1M and then every .52M. First single win and wins in training are reported too.
+
+| Result | Reading |
+|---|---|
+| NablaPO is earlier on all three seeds | With the same help, NablaPO needs fewer decisions on this level |
+| Mixed, or within PPO's saving interval | No claim |
+| PPO wins on all three, NablaPO on none | The trouble is in NablaPO, not only in finding the win. It had 5M decisions, PPO 79M: compare up to 5M and say so |
+| Neither has ten in a row | The starts are not enough, or training makes use of the difference between the two physics. Look at the wins in training |
+
+Every result here has outside help. None counts as solving the level as Kinetix sets it, and none can be compared with the paper's PPO. NablaPO and PPO differ in more than slopes (network, noise, data per update).

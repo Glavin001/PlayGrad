@@ -2,6 +2,7 @@
 import jax
 import jax.numpy as jnp
 import numpy as np
+import pytest
 
 from nablapo.config import resolve
 from playgrad.engine import Engine
@@ -11,9 +12,11 @@ from playgrad.transfer import DemoStartTask, EngineTask, demo, overrides, resolv
 from scripts.official_nabla import CONFIG, ROOT
 
 SCENE = "l/h2_car_ramp"
+LENGTHS = {SCENE: 75, "l/h15_swing_up": 107}  # decisions the winning run needs
 
 
-def test_only_the_training_starts_differ():
+@pytest.mark.parametrize("SCENE", LENGTHS)
+def test_only_the_training_starts_differ(SCENE):
     base = resolved_transfer(SCENE)[0]
     result = resolve(ROOT / CONFIG, [*overrides(SCENE), *ARMS["demo-starts"].overrides])
     assert {k for k in base.values if base.values[k] != result.values[k]} == {"task.family"}
@@ -31,7 +34,7 @@ def test_only_the_training_starts_differ():
     assert same(task.make_env(eval_mode=True).batch_reset(key, n), b)  # scored from the normal start
 
     run, t = demo(SCENE), np.asarray(a.ts.t)
-    assert 70 < len(run["step"]) < 80 and list(run["step"]) == list(range(len(run["step"])))
+    assert len(run["step"]) == LENGTHS[SCENE] and list(run["step"]) == list(range(len(run["step"])))
     normal = t == 0
     assert .48 < normal.mean() < .54 and set(t) == set(run["step"].tolist())
     np.testing.assert_array_equal(a.ts.qpos, run["q"][t])
@@ -57,4 +60,24 @@ def test_each_start_can_still_be_won():
             q = np.array([[*b["position"], b["rotation"]] for b in level.bodies], float)
             q[list(level.slots)] = np.reshape(state["q"], (-1, 3))
             state = level.step(state, code.act(0, q, 0 * q, layout, memory, SimpleNamespace(**code.PARAMS)))
+        assert state["event"] == 1, k
+
+
+def test_each_swing_up_start_can_still_be_won():
+    """The same for Swing-Up. Its controller remembers which way it pushes, so its commands are taken from the whole run."""
+    from types import SimpleNamespace
+
+    from solutions.run import Layout, controller
+    scene = "l/h15_swing_up"
+    level, layout, code, run = Level(scene), Layout(scene), controller(scene), demo(scene)
+    q, memory, commands = np.array([[*b["position"], b["rotation"]] for b in level.bodies], float), {}, []
+    v, slots = np.zeros_like(q), list(level.slots)
+    for t in range(len(run["step"])):
+        q[slots], v[slots] = np.reshape(run["q"][t], (-1, 3)), np.reshape(run["v"][t], (-1, 3))
+        commands.append(np.clip(code.act(t, q.copy(), v.copy(), layout, memory, SimpleNamespace(**code.PARAMS)), -1, 1) * layout.used)
+    for k in range(0, len(commands), 10):
+        state = level.reset() | {n: x[k].tolist() for n, x in run.items()}
+        for u in [*commands[k:], *[commands[-1]] * 5]:
+            if not (state["terminated"] or state["truncated"]):
+                state = level.step(state, u)
         assert state["event"] == 1, k
