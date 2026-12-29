@@ -349,7 +349,7 @@ def _odds(b, student, params):
     return lambda states: np.exp(np.asarray(f(b.see(b.pack(states))), np.float64))
 
 
-ROUND, STUCK = 8, 500  # updates for each gradient, and rounds without a better win value before the training ends. More rounds simulate no more moves
+ROUND, STUCK = 8, 4000  # updates for each gradient, and updates without a better win value before the training ends. More updates simulate no more moves
 NEW, MIXED, REST = 16, 32, 7  # with a new world every game: games listed at a time, games in one round, and rounds before new games are listed
 
 
@@ -432,7 +432,7 @@ def _by_gradient(program, teacher, budget, seed, student, losses, games, updates
             best, since = value, 0
         if verbose:
             print(f"round {cost['rounds']:>4}  {cost['moves simulated']:>9,} moves  win value {value:.4g}  {wins:.0%} won", flush=True)
-        if good == 2 or since > (STUCK if pool is None else STUCK // 5) or pool is None and cost["moves simulated"] >= budget:
+        if good == 2 or since * updates > (STUCK if pool is None else STUCK // 5) or pool is None and cost["moves simulated"] >= budget:
             break
         g = w.common(near, after, visits)
 

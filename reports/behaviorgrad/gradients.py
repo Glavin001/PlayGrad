@@ -12,8 +12,8 @@ Run from the repository root:
     python reports/behaviorgrad/gradients.py rules-table OUT.jsonl
     python reports/behaviorgrad/gradients.py blocks OUT.jsonl                 # test 3: does the gradient of every building block teach?
     python reports/behaviorgrad/gradients.py blocks-table OUT.jsonl
-    python reports/behaviorgrad/gradients.py pairs OUT.jsonl                  # when to leave the gradient out: 40 programs of two blocks
-    python reports/behaviorgrad/gradients.py pairs-table OUT.jsonl
+    python reports/behaviorgrad/gradients.py pairs OUT.jsonl 7                # when to leave the gradient out: 40 programs of two blocks. 8: the second set
+    python reports/behaviorgrad/gradients.py pairs-table OUT.jsonl .05        # with the limit of the first rule. 1: of the second
 """
 import json
 import math
@@ -144,7 +144,9 @@ def books(who, seed, setting=None, most=BUDGET):
         setting = dict(rate=r["rate"])
     else:
         import behaviorgrad as bg
+        from behaviorgrad import learn
         from behaviorgrad.programs.recipes import Book
+        learn.STUCK = math.inf
         test, history = books_test(), []
 
         def watch(params, cost):
@@ -261,7 +263,9 @@ def ppo(program, seed, watch, student, options, limit, rate, games):
 def run(world, who, seed, setting):
     import jax.numpy as jnp
     import behaviorgrad as bg
+    from behaviorgrad import learn
     from behaviorgrad.learn import Net
+    learn.STUCK = math.inf  # here only the limits of the protocol end a run
     program = find(world)
     t = bg.task(program)
     options, limit = jnp.array([[float(v) for _, v in m.args] for m in t.settings()]) if t.controls else jnp.arange(len(t.moves)), t.limit or 100
@@ -306,7 +310,7 @@ def teachable():
             yield name
 
 
-def pair(i):
+def pair(i, draw=7):
     """Two building blocks, one after the other: a program that test 3 has not seen"""
     import sys as system
     system.path.insert(0, "tests")
@@ -314,13 +318,16 @@ def pair(i):
     from behaviorgrad.blocks import BLOCKS
     from behaviorgrad.calculation import Rule, compiled, teach
     from test_bg_blocks import after
-    found, rng = 0, random.Random(7)
+    found, rng, had = 0, random.Random(draw), set()
     while True:  # the i-th pair whose result varies, is finite, and has a gradient that is not always 0
         names = rng.choice(list(BLOCKS)), rng.choice(list(BLOCKS))
         f, kinds = after(BLOCKS[names[0]], BLOCKS[names[1]])
         f.kinds, f.hidden, f.seen = kinds, [], list(kinds)
         r = Rule(f)
         y, slope, known, _ = r.all(r.draw(np.random.default_rng(0), 256))
+        if draw != 7 and names in had:  # the first set held one program twice
+            continue
+        had.add(names)
         if np.isfinite(y).all() and .01 < y.std() < 1e3 and (known & (slope != 0)).any():
             if found == i:
                 break
@@ -332,16 +339,16 @@ def pair(i):
     return out
 
 
-def pairs_table(path):
+def pairs_table(path, limit=1.):
     rows = sorted(read(path), key=lambda r: r["left_out"])
     print("| Program | Left out by the gradient | 50 results | 50 results and gradients | Gradient better in |\n|---|---:|---:|---:|---:|")
     for r in rows:
         a, b = r["errors"]["results"], r["errors"]["gradient"]
         print(f"| {r['block']} | {r['left_out']:.1%} | {statistics.mean(a):.3f} | {statistics.mean(b):.3f} | {sum(y < x for x, y in zip(a, b))} of {len(a)} |")
-    for name, pick in ("always results", lambda r: "results"), ("always the gradient", lambda r: "gradient"), ("the rule", lambda r: "gradient" if r["left_out"] <= .05 else "results"), ("the better one", lambda r: min(r["errors"], key=lambda k: statistics.mean(r["errors"][k]))):
+    for name, pick in ("always results", lambda r: "results"), ("always the gradient", lambda r: "gradient"), (f"gradient if at most {limit:.0%} is missing", lambda r: "gradient" if r["left_out"] <= limit + .001 else "results"), ("the better one", lambda r: min(r["errors"], key=lambda k: statistics.mean(r["errors"][k]))):
         print(f"<!-- {name}: mean error {statistics.mean(statistics.mean(r['errors'][pick(r)]) for r in rows):.4f} -->")
-    right = sum((statistics.mean(r["errors"]["gradient"]) < statistics.mean(r["errors"]["results"])) == (r["left_out"] <= .05) for r in rows)
-    print(f"<!-- the rule picks the better one in {right} of {len(rows)} -->")
+    right = sum((statistics.mean(r["errors"]["gradient"]) < statistics.mean(r["errors"]["results"])) == (r["left_out"] <= limit + .001) for r in rows)
+    print(f"<!-- this rule picks the better one in {right} of {len(rows)} -->")
 
 
 def blocks_table(path):
@@ -450,11 +457,11 @@ if __name__ == "__main__":
     elif how == "blocks":
         every(rest[0], [(name,) for name in teachable()], how="block")
     elif how == "pair":
-        print(json.dumps(pair(int(rest[0]))))
+        print(json.dumps(pair(*map(int, rest))))
     elif how == "pairs":
-        every(rest[0], [(i,) for i in range(40)], how="pair")
+        every(rest[0], [(i, rest[1]) for i in range(40)], how="pair")
     elif how == "pairs-table":
-        pairs_table(rest[0])
+        pairs_table(rest[0], float(rest[1]))
     elif how == "blocks-table":
         blocks_table(rest[0])
     else:

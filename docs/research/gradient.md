@@ -130,6 +130,66 @@ How much of the change of a result is missing from its gradient can be calculate
 
 **This rule was found on the results above, so it has to prove itself on programs it has not seen.** Written before the runs: 40 random programs of two blocks, one after the other. 50 runs of the program, 10 students each, seeds 10 to 19. The rule says: use the gradient if at most 5% is missing, otherwise results alone. Prediction: its mean error is lower than that of always using the gradient, and lower than that of always using results alone.
 
+**Result: the rule is wrong.** Mean error over the 40 programs:
+
+| | Mean error |
+|---|---:|
+| Always results alone | 0.407 |
+| **Always the gradient** | **0.322** |
+| The rule: gradient if at most 5% is missing | 0.335 |
+| The better one of the two for every program | 0.302 |
+
+The gradient still helps when 15% to 40% of the change is missing. It clearly hurts only in the four programs where more than 100% is missing.
+
+<details><summary>All 40 programs</summary>
+
+| Program | Left out by the gradient | 50 results | 50 results and gradients | Gradient better in |
+|---|---:|---:|---:|---:|
+| one of, then choice | 0.0% | 0.611 | 0.527 | 10 of 10 |
+| fixed table, then choice | 0.0% | 0.737 | 0.634 | 9 of 10 |
+| negative, then assign and swap | 0.0% | 0.019 | 0.002 | 10 of 10 |
+| divide, then squash | 0.0% | 0.033 | 0.010 | 10 of 10 |
+| size, then power | 0.0% | 0.052 | 0.007 | 10 of 10 |
+| negative, then power | 0.0% | 0.071 | 0.012 | 10 of 10 |
+| one of, then divide | 0.0% | 0.746 | 0.551 | 10 of 10 |
+| flags, then divide | 0.0% | 0.289 | 0.088 | 10 of 10 |
+| recursion, then divide | 0.0% | 0.445 | 0.185 | 10 of 10 |
+| while with a limit, then divide | 0.1% | 0.243 | 0.061 | 10 of 10 |
+| carry, then sort | 0.2% | 0.213 | 0.115 | 10 of 10 |
+| divide, then recursion | 0.2% | 0.384 | 0.302 | 9 of 10 |
+| while with a limit, then flags | 0.5% | 0.089 | 0.021 | 10 of 10 |
+| size, then exponential | 0.8% | 0.044 | 0.009 | 10 of 10 |
+| sort, then negative | 1.0% | 0.194 | 0.133 | 10 of 10 |
+| negative, then size | 1.2% | 0.039 | 0.009 | 10 of 10 |
+| multiply, then for loop | 1.4% | 0.588 | 0.290 | 10 of 10 |
+| choice, then root | 1.7% | 0.518 | 0.279 | 10 of 10 |
+| multiply, then negative | 1.8% | 0.238 | 0.124 | 10 of 10 |
+| recursion, then logarithm | 1.9% | 0.523 | 0.274 | 9 of 10 |
+| power, then for loop | 2.0% | 0.477 | 0.204 | 10 of 10 |
+| for loop, then negative | 2.2% | 0.486 | 0.235 | 10 of 10 |
+| for loop, then exponential | 3.0% | 0.503 | 0.280 | 10 of 10 |
+| for loop, then recursion | 4.6% | 0.634 | 0.578 | 8 of 10 |
+| write at a position, then waves | 4.6% | 0.815 | 1.146 | 0 of 10 |
+| multiply, then power | 5.8% | 0.300 | 0.296 | 6 of 10 |
+| remainder, then write at a position | 14.9% | 0.551 | 0.505 | 9 of 10 |
+| recursion, then pick by condition | 15.8% | 0.455 | 0.268 | 10 of 10 |
+| recursion, then pick by condition | 15.8% | 0.455 | 0.268 | 10 of 10 |
+| and or not, then sum of a row | 17.6% | 0.238 | 0.111 | 10 of 10 |
+| different answer, then pick by condition | 40.5% | 0.399 | 0.266 | 9 of 10 |
+| if else, then and or not | 57.4% | 0.455 | 0.352 | 10 of 10 |
+| if else, then whole sum | 100.0% | 0.199 | 0.184 | 6 of 10 |
+| choice, then whole sum | 100.0% | 0.283 | 0.288 | 5 of 10 |
+| assign and swap, then one of | 100.0% | 0.480 | 0.335 | 10 of 10 |
+| and or not, then whole sum | 100.0% | 0.266 | 0.252 | 7 of 10 |
+| recursion, then remainder | 112.5% | 0.792 | 0.905 | 2 of 10 |
+| squash, then while with a limit | 224.0% | 0.629 | 0.729 | 2 of 10 |
+| whole division, then while with a limit | 283.4% | 0.848 | 0.975 | 1 of 10 |
+| assign and swap, then remainder | 418.9% | 0.951 | 1.077 | 1 of 10 |
+
+</details>
+
+**Second rule.** 100% is a limit that needs no tuning. Above it, the slope added up along a line is further from the real change than 0 is: the gradient is worse than no information. On the 40 programs above this rule has a mean error of 0.311, but it was found on them. Written before the runs: 40 new programs, drawn with another seed, same protocol. Prediction: use the gradient if at most 100% is missing, otherwise results alone, has a lower mean error than always using the gradient, and a lower one than always using results alone.
+
 ## Main measurement
 
 ### Protocol, written before the runs
