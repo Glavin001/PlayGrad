@@ -2,7 +2,7 @@
 
     bg.gradient(trip, SA=2, SB=6, AB=1, AT=7, BT=3)      how the result changes with every input. One backward pass gives all of them
                                                          .steps: every decision on the way, with what each option gives, what it read and its slopes
-    bg.teach(trip, budget=50)                            learns from 50 runs of the program: their results and their gradients
+    bg.teach(trip, budget=50)                            learns from 50 runs of the program: every step of them, or their results and gradients if it cannot be taught in steps
     bg.teach(trip, budget=50, guide="steps")             learns every step of the program and then works through them by itself. See steps.py
 
 The rule runs exactly. A whole number, a flag or a choice that runs into `//`, `%`, a comparison or a position has no derivative there:
@@ -228,13 +228,16 @@ HOW = dict(true="results", gradient="results and the gradient", method="results 
 
 def teach(f, runs=1000, seed=0, student=None, guide="relax", rate=None, updates=None, rows=256, weight=1., verbose=False, tests=4000):
     """Learn a calculation from `runs` runs of the program with random inputs.
-        "relax"     "gradient", or "true" if the gradient leaves out more than 100% of the change of the result, as with a % b
+        "relax"     "steps" if every line of the program can be learned that way. bg.report names the lines that cannot, before any training.
+                    Otherwise "gradient", or "true" if the gradient leaves out more than 100% of the change of the result, as with a % b
         "gradient"  loss = (student's result - result)^2 + weight * sum over inputs of (student's own gradient - gradient)^2
         "true"      only the first part
         "method"    the student also has to tell the steps that the author named with bg.step
         "steps"     another student, which works through every decision of the program by itself. Loss and student: steps.py. A rule without decisions is taught as with "relax"
+    A student of your own is taught with "gradient" or "true", because "steps" needs its own kind.
     Results are divided by their standard deviation and inputs by half their range, so weight means the same for every rule."""
     from .learn import Net
+    from .steps import obstacles
     if guide not in ("relax", *HOW):
         raise ValueError(f"for a calculation guide is one of relax, {', '.join(HOW)}")
     if f.hidden:
@@ -242,6 +245,8 @@ def teach(f, runs=1000, seed=0, student=None, guide="relax", rate=None, updates=
     asked = dict(updates=updates, rate=rate)
     r, draw, updates, rate = compiled(f), np.random.default_rng(seed), updates or 4000, rate or 3e-3
     r.agree(r.draw(np.random.default_rng(0), 64))
+    if guide == "relax" and student is None and not obstacles(f):
+        guide = "steps"
     if guide == "steps":
         try:
             return _in_steps(f, r, draw, runs, seed, student, asked["updates"], asked["rate"], rows, verbose, tests)

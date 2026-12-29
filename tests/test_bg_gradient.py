@@ -12,6 +12,7 @@ import behaviorgrad as bg
 from behaviorgrad.batch import Batch, Differs
 from behaviorgrad.blocks import BLOCKS
 from behaviorgrad.calculation import Rule
+from behaviorgrad.learn import Net
 from behaviorgrad.gradient import Pool, World, sized, world
 from behaviorgrad.grid import GridWorld
 from behaviorgrad.number import plain
@@ -406,7 +407,8 @@ def test_what_the_gradient_leaves_out_is_what_jumps():
     assert Rule(product).left_out < .001 and Rule(trip).left_out < .01  # it bends, but it does not jump
     assert Rule(stairs).left_out == pytest.approx(1) and .2 < Rule(step).left_out < .5
     assert Rule(rest).left_out > 2  # the slope is always 1, but x % 2 never gets above 2
-    assert "results" == bg.teach(rest, 50, updates=100).teacher and "results and the gradient" == bg.teach(step, 50, updates=100).teacher
+    own = Net(1)  # a student of your own is not taught in steps
+    assert "results" == bg.teach(rest, 50, updates=100, student=own).teacher and "results and the gradient" == bg.teach(step, 50, updates=100, student=own).teacher
     assert "results and the gradient" == bg.teach(rest, 50, updates=100, guide="gradient").teacher
     assert any("jumps against its slope" in p for p in bg.report(rest)["problems"]) and bg.report(step)["problems"] == bg.report(trip)["problems"] == []
 

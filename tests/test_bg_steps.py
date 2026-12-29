@@ -10,6 +10,7 @@ import behaviorgrad as bg
 from behaviorgrad import steps
 from behaviorgrad.blocks import BLOCKS
 from behaviorgrad.calculation import compiled
+from behaviorgrad.learn import Net
 from behaviorgrad.programs import matching, roads, tables
 from behaviorgrad.programs.doors import Doors
 from behaviorgrad.programs.repair import Repair
@@ -156,6 +157,12 @@ def test_ten_runs_teach_the_shortest_way(monkeypatch):
 def test_it_follows_an_if_a_loop_and_a_position(f, limit):
     t = bg.teach(f, budget=50, guide="steps", updates=2000)
     assert t.error / t.spread < limit
+
+
+def test_steps_are_the_default_unless_a_line_stands_in_the_way():
+    assert bg.teach(roads.shortest, budget=5, updates=20).teacher == "every step of the program"
+    assert steps.obstacles(tables.knapsack) and bg.teach(tables.knapsack, budget=5, updates=20).teacher == "results and the gradient"
+    assert bg.teach(roads.shortest, budget=5, updates=20, student=Net(1)).teacher == "results and the gradient"
 
 
 def test_one_formula_is_taught_as_before():

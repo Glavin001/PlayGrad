@@ -17,7 +17,7 @@ import jax
 import jax.numpy as jnp
 import numpy as np
 
-from behaviorgrad.calculation import compiled, teach as today
+from behaviorgrad.calculation import LEFT_OUT, compiled, teach as calculate
 from behaviorgrad.programs import matching, roads, tables
 from behaviorgrad.steps import FLAGS, Parts, teach
 
@@ -96,7 +96,7 @@ def run(name, who, runs, seed):
     f, larger = PROGRAMS[name]
     began, out = time.time(), dict(program=name, student=who, runs=runs, seed=seed)
     if who == "today":
-        t = today(f, runs, seed, tests=1000)
+        t = calculate(f, runs, seed, guide="gradient" if compiled(f).left_out <= LEFT_OUT else "true", tests=1000)  # the default of bg.teach when this was measured
         return out | dict(error=t.error / t.spread, seconds=round(time.time() - began, 1))
     x = compiled(f).draw(np.random.default_rng(seed), runs)
     t = teach(f, x, seed, SHOWN.get(who, SHOWN["all four"]), student=One if who == "one network" else Parts)

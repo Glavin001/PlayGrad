@@ -177,8 +177,8 @@ def teach(program, budget=None, seed=0, student=None, teacher=None, ways=(), gui
         With the gradient: "sized" takes a step of the same size in every state, "plain" follows the bare gradient.
     watch: watch(params, cost) is called before every round, and ends the training if it returns True.
 
-    A bg.rule is taught from `budget` runs of it, 1,000 if not given. Its guides are "gradient", which "relax" means here too unless the result jumps, "true" for results alone, and "method" for
-    results and the steps the author named. `weight` is that of the gradient or the steps against the results. See calculation.py.
+    A bg.rule is taught from `budget` runs of it, 1,000 if not given. Its guides are "steps" for every decision of the program, which "relax" means here if every line can be learned that way,
+    "gradient", "true" for results alone, and "method" for results and the steps the author named. `weight` is that of the gradient or the steps against the results. See calculation.py.
 
     A bg.check is taught too. Its ways are functions from the question to an answer. A right answer is left alone, whoever found it.
     A wrong one is pushed towards meeting the conditions, and with "relax" also towards the nearest known answer that is right."""

@@ -26,6 +26,7 @@ from .record import NoDecision, NoSteps, Record, follow
 FADE = .6    # part of the training after which student.rare costs nothing any more
 HANDS = 12   # numbers that one option may read
 FLAGS = 6    # the first options, and the first times that a line runs, are also told apart by name, not only by number
+CROOKED = .1  # up to this share of the options of a line may read a number that no straight-line formula finds
 WAYS = 12    # different answers of earlier `if`s that one line may depend on
 SHOW = "steps", "options", "reads", "slopes"
 MET = {"<": 0, "<=": 1, ">": 2, ">=": 3, "==": 4, "!=": 5}
@@ -312,6 +313,23 @@ class Desk:
     def memory(self, x):
         """What is there before the first step: the inputs and constants such as first[0] = 0"""
         return jnp.asarray(self.fixed).at[self.inputs].set(x)
+
+
+@functools.lru_cache(maxsize=None)
+def obstacles(f):
+    """Why the student could not learn this rule in steps, one sentence for every line that stands in the way. Known before any training."""
+    try:
+        s = steps_of(f)
+        crooked = Desk(f).crooked()
+    except NoDecision as e:
+        return [str(e)]
+    except (NoSteps, RuntimeError) as e:
+        return [f"it cannot be taught step by step. {e}"]
+    out = {line: f"{line} cannot be learned in steps: earlier `if`s decide whether it is {a} or {b}. Pick what changes with bg.min, bg.max or bg.where, or write it into a bg.table" for line, a, b in s.torn}
+    for line, share, step, option, name in crooked:
+        if share > CROOKED:
+            out.setdefault(line, f"{line} cannot be learned in steps: which number it reads follows no straight-line formula of step and option for {share:.0%} of them, for example {name} for {step.cell.name}" + f", option {','.join(map(str, option))}" * bool(option))
+    return list(out.values())
 
 
 class Parts:
