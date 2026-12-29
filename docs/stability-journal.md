@@ -878,6 +878,20 @@ Then, as the protocol asks, the saved policies took over from 19 points of the c
   +1 without a slope, so that reward reaches the policy only through the critic. PPO learns from the outcome itself and needs no slope. PPO on the same engine with the same starts would separate
   "NablaPO cannot use this reward" from "the level is hard to learn". Against the hypothesis: NablaPO does win nine of nine runs on walking levels with the same +1, though there the distance reward already points at the goal.
 
+### What the critic learned about momentum, and what the policy does with it. CPU, 2026-12-29
+
+`reference/command_values.py` holds one command for eight decisions (the learner's window) from states of the hand-written winning run in original Kinetix, and scores it as the learner does: discounted
+reward plus the critic's value afterwards. Last saved policy and critic of each run, seed 1.
+
+- **The objective is not the obstacle.** At the discount of .99 the winning run is worth .56 at the start and parking on the ramp .06. Backing up costs at most .17 of reward, and the car earns it back.
+- **Normal starts:** training reached the goal 0 times. The critic scores full reverse at the start -.105 and forward +.05. Nothing tells the policy to back up.
+- **`demo-starts`:** training reached the goal 17,420 times, and the critic did learn from it. During the run-up (decision 43, 3.8 units/s) it scores full drive 1.44 and the policy's own choice .12.
+  The policy still commands .63. The motor is a speed servo, so .63 brakes a car that is already faster.
+- **Why it does not climb there is open.** At decision 38 the score is flat (.12 to .14) for every command from -1 to .75 and .54 at 1: no slope to follow. At decision 43 there is a slope from .25 upward, and it is still not
+  followed. Untested candidates: gradients through wheel contact, clipping, and the noise of .2 around the command. PPO compares outcomes and needs no slope, so PPO with the same starts would separate the cases.
+- **Limits:** one seed, one level, a few states of one run, policy and critic trained in NablaEngine and judged in original Kinetix. The critic matches the logged value at the start (.057 against .058).
+  A first version of this check used the wrong activation and epsilon and gave impossible values. It was discarded.
+
 ## Spend ledger
 
 | Date | Item | USD |
