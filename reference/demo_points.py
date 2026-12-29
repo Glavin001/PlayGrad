@@ -2,7 +2,7 @@
 
 python -m reference.demo_points RUN LEVEL [OUT.json [UPDATE,UPDATE,...]]     (environment .venv-kinetix)
 Plays the level's hand-written controller once from the normal start and keeps every state. Then a policy takes over at each of these states. Two references show
-what the starts are worth by themselves: no input at all, and the policy before training. RUN/dense/*.npz are the saved policies of `demo-starts` or any other arm.
+what the starts are worth by themselves: no input at all, and the policy before training. RUN/dense/*.npz are the saved policies of `demo-starts`, any other arm or PPO (its average action).
 """
 import json
 from pathlib import Path
@@ -20,6 +20,11 @@ from reference.stability_score import act, load
 from solutions.run import Layout, controller
 
 run, level = Path(sys.argv[1]), sys.argv[2]
+ppo = (run / "ppo.json").exists()
+if ppo:
+    from reference.ppo_score import network
+    policy, load_ppo = network(level)
+    act, load = lambda net, obs: policy(net, obs, None), lambda path, _: load_ppo(path)  # noqa: E731
 start, fixed, params = load_from_json_file(level)
 env = make_kinetix_env(ActionType.CONTINUOUS, ObservationType.SYMBOLIC_FLAT, None, params, fixed, auto_reset=False)
 key = jax.random.PRNGKey(0)
@@ -53,7 +58,7 @@ def episode(net, idle, sigma, state, k):
 
 sigma = jnp.array([0.] + [.2] * NOISY)  # .2 is the noise in training
 many = jax.jit(jax.vmap(jax.vmap(episode, (None, None, 0, None, 0)), (None, None, None, 0, None)))
-updates = [0, 60, 240, 960, 2440, 4860] if len(sys.argv) < 5 else list(map(int, sys.argv[4].split(",")))
+updates = ([0, 2, 8, 28, 76, 152] if ppo else [0, 60, 240, 960, 2440, 4860]) if len(sys.argv) < 5 else list(map(int, sys.argv[4].split(",")))
 rows = []
 print(f"{len(states)} decisions. One character per start, first to last: # goal, x hazard, . neither", flush=True)
 for name, u, idle in [("no input", 0, True), *((f"update {u}", u, False) for u in updates)]:

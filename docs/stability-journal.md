@@ -921,6 +921,37 @@ So PPO learns Car-Ramp quickly once it wins now and then. Our `demo-starts` run 
   (.995 against .99), its network and its amount of data per update. PPO does not win: the starts, or the level within this budget, are a problem for both.
 - One seed is a screen. PPO gets a hint here, so nothing in this run compares with the paper's PPO.
 
+### Result: PPO learns it from the same starts
+
+One run, seed 1, all 79M decisions in 221 s of training. Original Kinetix, average action, **normal start**:
+
+| | PPO | NablaPO (`demo-starts`) |
+|---|---|---|
+| First win | 18.4M decisions (update 140) | never in 20M |
+| Afterwards | every one of the 116 later policies wins, also 16 of 16 times with noise of .05 | - |
+| Decisions to the goal, last policy | 63 (the hand-written controller needs 73) | - |
+| Unseen starts, last policy | 143 of 256 won, 113 end in the hazard | not measured |
+
+Policies taking over from points of the controller's run (`reference/demo_points.py`, every fourth of 73 decisions, first to last):
+
+| PPO after | Wins (#), hazard (x), neither (.) |
+|---|---|
+| 1.0M decisions | `.............xxx###` |
+| 10.0M | `.............x#####` |
+| 11.5M to 15.2M | `.............######` |
+| 15.7M | `...################` |
+| 17.8M | `..#################` |
+| 18.4M | `#.#################` |
+| 19.4M | `###################` |
+
+- **The value of momentum spread backwards from the goal**, as the theory says: first the landing, then the run-up, last the backing up.
+- **So these starts are enough to learn the level, and the failure of `demo-starts` belongs to NablaPO as we run it.** One seed.
+- **It does not say which part of NablaPO.** Besides how the policy improves, PPO differs in noise (on the motor .8 when it broke through, against a fixed .2), discount (.995 against .99), network and data per update.
+- **PPO looked just as stuck at 10M decisions** and broke through between 15M and 20M. NablaPO was stopped at 20M. Its share of won training games was flat from start to end (about 17%), while PPO's rose from 6% to 14% before the jump, so there is no
+  sign that NablaPO was about to break through, but this run does not exclude it.
+- Weakness: from slightly different starts PPO falls into the gap in 113 of 256 games. It learned one jump well, not the general skill.
+- PPO got a hint, so this is not a result against the paper's PPO, which never wins this level from scratch.
+
 ## Spend ledger
 
 | Date | Item | USD |
@@ -937,7 +968,10 @@ So PPO learns Car-Ramp quickly once it wins now and then. Our `demo-starts` run 
 | 2026-12-28 | The levels where PPO does worst: seven training runs and four engines compiled | about 1.4 |
 | 2026-12-28 | Level check: searches, panel in two simulators, compilation | about 3.4 |
 | 2026-12-28 | Car-Ramp with `demo-starts`, one training run | about 0.19 |
-| | **Total since the authorization, from the metered change in the workspace** | **about 19.7 of 20** |
+| 2026-12-29 | Car-Ramp, PPO with the same starts, one training run of 6 min. Scored on CPU | about 0.13 |
+| | **Total since the authorization, from the metered change in the workspace** | **about 19.8 of 20** |
+
+From 02:29 UTC on 2026-12-29 other apps (`many-programs-*`) ran in the same workspace, so its metered total no longer measures PlayGrad alone.
 
 The owner authorized 20 USD of further Modal spend on 2026-12-28, counted from the image build row.
 Ten containers launched before the ten-minute limit was known ran up to 20 minutes. Every later one stayed under ten.

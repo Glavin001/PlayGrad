@@ -22,7 +22,11 @@ def network(scene):
     from kinetix.util.train_utils import make_env
     from kinetix.models import GeneralActorCriticRNN
     import re
-    cfg, params, static = make_config(scene, "matched")
+    from unittest.mock import patch
+
+    from scripts import kinetix_family_ppo
+    with patch.object(kinetix_family_ppo, "LEVELS", (scene,)):  # the list is for training. Any level can be scored
+        cfg, params, static = make_config(scene, "matched")
     net = make_network_from_config(make_env(cfg, static, params), params, cfg)
     hidden = GeneralActorCriticRNN.initialize_carry(1)
 
