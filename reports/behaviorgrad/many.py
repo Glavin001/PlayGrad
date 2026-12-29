@@ -74,7 +74,7 @@ def jugs(r):
         return act
     acts = [f(k) for k in size for f in (fill, empty)] + [pour(a, b) for a in size for b in size if a != b]
     goal, amount = r.choice(list(size)), r.randint(1, max(size.values()))
-    return _program({k: bg.Count(0, v, start=0) for k, v in size.items()}, acts, lambda s: getattr(s, goal) == amount)
+    return _program({k: bg.Count(0, v, start=r.choice([0, r.randint(0, v)])) for k, v in size.items()}, acts, lambda s: getattr(s, goal) == amount)
 
 
 def switches(r):

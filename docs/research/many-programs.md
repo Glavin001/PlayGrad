@@ -37,7 +37,7 @@ Every student gets 1,600 updates of 128 moments. One of the four families is lef
 
 What is allowed is part of the description, so it is not taught.
 
-**Changed before the first study run.** The first version left out only programs that are won by luck. Tuning runs then won 53 to 68% of resource programs they had never met a kind of, whatever they had been taught. A check without any learning explained it: always getting closest to the goal right away won 67% of those programs and 78% of the register programs. Such a test measures a habit. So the rule above was made stricter, for training and test programs alike, and everything was tuned again.
+**Changed before the first study run.** The first version left out only programs that are won by luck. Tuning runs then won 53 to 68% of resource programs they had never met a kind of, whatever they had been taught. A check without any learning explained it: always getting closest to the goal right away won 67% of those programs and 78% of the register programs. Such a test measures a habit. So the rule above was made stricter, for training and test programs alike, and everything was tuned again. Jugs may also start partly filled now, because only about 300 different programs exist with empty ones.
 
 ## Measures
 
