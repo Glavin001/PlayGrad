@@ -24,6 +24,7 @@ DISK_FAMILY = "playgrad_kinetix_free_disk"
 CENTERED_FAMILY = "playgrad_kinetix_centered"
 DEMO_FAMILY = "playgrad_kinetix_demo_starts"
 THRUSTER_FAMILY = "playgrad_kinetix_thruster_slope"
+SPREAD_FAMILY = "playgrad_kinetix_spread_starts"
 INITIAL_SCENES = ("s/h4_thrust_aim", "s/h2_one_wheel_car", "m/arm_left", "l/h16_thruster_goal")
 FAMILY_SCENES = ("l/h4_cartpole", "l/mjc_hopper", "l/mjc_walker", "l/mjc_half_cheetah",
                  "l/hard_cartpole_thrust", "l/hard_cartpole_wheels", "l/mjc_hopper_easy",
@@ -38,7 +39,8 @@ SCENES = INITIAL_SCENES + FAMILY_SCENES + STRUGGLE_SCENES + THRUSTER_SCENES
 
 @dataclass(frozen=True)
 class TransferConfig(BenchConfig):
-    family: str = opt(FAMILY, "Kinetix continuous controls with NablaEngine", choices=("bench", FAMILY, DISK_FAMILY, CENTERED_FAMILY, DEMO_FAMILY, THRUSTER_FAMILY))
+    family: str = opt(FAMILY, "Kinetix continuous controls with NablaEngine", choices=("bench", FAMILY, DISK_FAMILY, CENTERED_FAMILY, DEMO_FAMILY, THRUSTER_FAMILY,
+                                                                                          SPREAD_FAMILY))
 
 
 class EngineTask(BenchTask):
@@ -185,6 +187,26 @@ class ThrusterSlopeTask(EngineTask):
         return env
 
 
+class SpreadStartEnv(CanonicalEnv):
+    """At the start of training each game gets a random age, so the games do not all end together. NablaPO does this for every task.
+    It draws ages for 1,000 decisions, a Kinetix game has 256, so CanonicalEnv leaves them out and all games run in step."""
+
+    def with_age(self, state, ages):
+        limit = self.task.decisions
+        return state._replace(ts=state.ts._replace(t=(ages % limit).astype(state.ts.t.dtype)))
+
+
+class SpreadStartTask(EngineTask):
+    """EXPERIMENTAL. One change from EngineTask: the first game of each row is shorter by a random number of decisions. Every game starts
+    from the normal state. Level, physics, reward and learner are untouched, and no hint is given."""
+    name = SPREAD_FAMILY
+
+    def make_env(self, lib=None, eval_mode=False):
+        env = SpreadStartEnv(self.make_task(), self.cfg)
+        env.task.decisions = self.physics.level.params["max_timesteps"]
+        return env
+
+
 def raw_mean(mean, reference):
     """Normalizer mean for original observations: (x - reference) - mean = x - (reference + mean)."""
     return mean + reference
@@ -201,7 +223,7 @@ def resolved_transfer(task, root=ROOT, *, free_disk=False):
     if cls.name not in registry.names():
         registry.register(cls.name, cls)
     require(registry.get(cls.name) is cls, "task registration collision")
-    for experiment in (CenteredTask, DemoStartTask, ThrusterSlopeTask):
+    for experiment in (CenteredTask, DemoStartTask, ThrusterSlopeTask, SpreadStartTask):
         if experiment.name not in registry.names():
             registry.register(experiment.name, experiment)
     result = resolve(Path(root)/CONFIG, overrides(task, free_disk=free_disk))

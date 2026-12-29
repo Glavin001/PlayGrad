@@ -146,6 +146,10 @@ ARMS["uncapped"] = Arm(
 ARMS["uncapped-noise"] = Arm(
     "Does NablaPO's own recipe find a win that needs a detour by itself when it tries more?",
     patches=ARMS["fp32-targets"].patches, overrides=(*ARMS["uncapped"].overrides, "learner.window.act_noise=0.8"))
+# Compared with uncapped-noise, one change: the games start at different ages, as in NablaPO's own code (playgrad/transfer.py, SpreadStartEnv).
+ARMS["uncapped-noise-spread"] = Arm(
+    "Does the learner keep a win it finds if the games do not all run in step?",
+    patches=ARMS["fp32-targets"].patches, overrides=(*ARMS["uncapped-noise"].overrides, "task.family=playgrad_kinetix_spread_starts"))
 # Compared with uncapped, one change: the cap follows the training noise, 1 + 2 x .2, in place of 3.
 ARMS["cap-noise"] = Arm(
     "Does the recipe learn as well when its targets may exceed full power only by twice the training noise?",
