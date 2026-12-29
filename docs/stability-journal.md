@@ -1204,7 +1204,7 @@ Seed 1, 1,220 updates (5M decisions). Original Kinetix, normal start, no noise. 
 | 2026-12-29 | Swing-Up with practice starts, NablaPO at noise .8, three seeds of 5M decisions, one container of about 5 min. From the run time. Scored on CPU | about 0.09 |
 | 2026-12-29 | Swing-Up without help, NablaPO at noise .8, three seeds of 6M decisions, one container of about 5 min. From the run time. Scored on CPU | about 0.08 |
 | 2026-12-29 | Swing-Up without help, games spread over time, three seeds of 6M decisions, one container of about 4.5 min. From the run time. Scored on CPU | about 0.08 |
-| | **Total since the authorization, metered until 02:28 UTC on 2026-12-29, then by run time** | **about 22.23 of 22.35** |
+| | **Total since the authorization, metered until 02:28 UTC on 2026-12-29, then by run time** | **about 22.23 of 22.40** |
 
 From 02:29 UTC on 2026-12-29 other apps (`many-programs-*`) ran in the same workspace, so its metered total no longer measures PlayGrad alone.
 
@@ -1712,3 +1712,19 @@ Commit 5579b78. All three runs completed, 1,480 updates (6.06M decisions). Norma
 **Why seed 3 fails (CPU, newest policy, no noise).** It swings the arm back correctly, then holds the motor there for the whole game: command -3 at every decision. The winning seeds reverse to +3 around decision 30 to 40. If the reversal is forced for 20 decisions from decision 30 and control is handed back, seed 3 wins at updates 100, 600 and 1,460 (10 are enough at update 100 only). **It has learned the rest and lacks the one switch.**
 
 **Why noise does not find it.** The motor takes commands from -1 to 1. From -3, noise .8 moves the command above -1 in .6% of the decisions, and above 0 in .009%. From -1 it would be 50% and 11%. So a policy at the cap of 3 hardly explores, whatever the noise is set to. The arithmetic is certain. That it is what keeps seed 3 stuck is likely, not tested. The room above 1 is there because noisy games cannot be won at cap 1 (see the cap check), so the two needs conflict.
+
+### Protocol: four new seeds of Swing-Up without help, everything frozen. Fixed before launch. The owner raised the budget by .05 USD on 2026-12-29, at most .17 for this run
+
+**What runs.** NablaPO on `l/h15_swing_up`, normal starts, no help, arm `uncapped-noise-spread` unchanged from commit 5579b78, seeds 4, 5, 6 and 7, 1,480 updates (6.06M decisions). None of these seeds played a part in choosing the noise or the spread. The level did.
+
+**What it answers.** How often does NablaPO learn this level by itself?
+
+**Measure.** Main: a seed has learned the level if ten saved averaged policies in a row win and the last ten all win, normal start, no noise, in the training physics. Reported separately: the same in original Kinetix. Seeds 1 to 3 are not added to the count, because the settings were chosen on them.
+
+| Seeds of four that learn it in the training physics | Reading |
+|---|---|
+| 3 or 4 | NablaPO usually learns this level by itself. Next: PPO on the same physics without help for a direct comparison, and other levels |
+| 2 | It can, not reliably. Finding the reversal is the next problem |
+| 0 or 1 | The two wins of the last run were probably luck. No claim |
+
+For each seed that fails: does it find the win and forget it, or never find it? Is its motor command stuck at the cap, as with seed 3?
