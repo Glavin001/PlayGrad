@@ -78,3 +78,40 @@ Larger steps, up to always taking the best move, and two other loss functions di
 - Three students: 50 results, 50 results with their gradients, and as many results as the second gets numbers: 50 x (1 + inputs).
 - 10 runs each. Error: average distance from the right result on 4,000 new inputs, divided by the standard deviation of the results.
 - **Passed for a block if** the second student has a smaller error than the first in at least 9 of 10 runs. The third is only reported.
+
+## Main measurement
+
+### Protocol, written before the runs
+
+| Task | Kind | Finished when |
+|---|---|---|
+| `Deliver`, `Doors` | Taken from the first comparison above, same protocol | 95% of 1,000 games won, in two tests in a row |
+| `Adder` | Written addition of two-digit numbers, 1,110 possible moves | Same |
+| `JustGo` | Cart that has to back away from the door first. No stage says so | Same |
+| Recipe books | A new book every game. A fifth of all books is never used for training | 90% of 200 unseen books won within 1.2 times the fewest moves, in two tests in a row. Also reported: 200 longer books |
+| `product` | a x b | Error on 4,000 new inputs after 50, 200, 1,000 and 5,000 runs of the program |
+| `shortest` | Shortest way over 7 places and 21 roads | Same |
+
+| Student | Games | Calculations |
+|---|---|---|
+| A | PPO, reward 1 for winning, 0.97 per move | Results |
+| B | Best moves, as `bg.teach` teaches today | Results and the author's steps. `product` has none |
+| C | **Gradient, sized step** | **Results and gradient** |
+| D | Plain gradient | As many results as C gets numbers. And the same with batches that are larger by the same factor |
+
+- **Same for all:** the network of the task. For books that is the reader of [the earlier study](behaviorgrad.md), for calculations two layers of 128.
+- **Settings:** learning rates 0.001, 0.003 and 0.01, for PPO also 8, 64 and 512 games per batch, chosen on seeds 100 to 102. Calculations: for every number of runs on its own. Books: A and B keep the settings that were tuned for them in the earlier study.
+- **Results** come from seeds 10 to 19. A run ends at the latest after 1,000,000 simulated moves, 20,000 updates or 10 minutes.
+- Students are tested whenever their moves or updates have grown by 2%. Calculations get 4,000 updates.
+- **Counted:** simulated moves, including those for listing states, updates and seconds. Three runs at a time on 4 processor cores.
+
+**Predictions,** from the plan:
+
+1. C beats A in simulated moves on all five games, and needs at most half as many (median).
+2. C beats B on `Doors`. On the other four games there is no clear difference.
+3. C beats A on both calculations at equal runs of the program. Against D there is no clear difference.
+4. On `Adder` the gradient says nothing beyond the right answer for each column.
+
+**Decision:** `guide="gradient"` becomes the default for games if predictions 1 and 2 hold and C needs at most 1.5 times the updates of B on the other four. Otherwise the default stays, and the guide says when to use the gradient.
+
+**Known before the runs,** from trying out the script with seed 200: PPO won 17% of the `Adder` games after 462,227 moves with batches of 64 games, which is why 512 was added. The gradient finished `Adder` after 204,000 moves and 584 updates, `JustGo` after 99,405 and 48, books after 10,380 and 104. Best moves finished `JustGo` after 117,067 and 140, books after 8,477 and 180. The plain gradient finished `JustGo` after 18 updates.

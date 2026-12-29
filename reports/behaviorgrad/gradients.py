@@ -6,6 +6,10 @@ Run from the repository root:
     python reports/behaviorgrad/gradients.py tune OUT.jsonl World ...         # seeds 100 to 102, every setting
     python reports/behaviorgrad/gradients.py study OUT.jsonl TUNED.jsonl World ...   # seeds 10 to 19, the best setting of each student
     python reports/behaviorgrad/gradients.py table OUT.jsonl
+    python reports/behaviorgrad/gradients.py books-tune TUNED.jsonl           # recipe books: the learning rate of the two gradient students
+    python reports/behaviorgrad/gradients.py books OUT.jsonl TUNED.jsonl      # four students, seeds 10 to 19. table shows them
+    python reports/behaviorgrad/gradients.py rules OUT.jsonl                  # product and shortest: tuning, then seeds 10 to 19
+    python reports/behaviorgrad/gradients.py rules-table OUT.jsonl
     python reports/behaviorgrad/gradients.py blocks OUT.jsonl                 # test 3: does the gradient of every building block teach?
     python reports/behaviorgrad/gradients.py blocks-table OUT.jsonl
 """
@@ -18,18 +22,20 @@ import sys
 import time
 
 BUDGET = 1_000_000  # simulated moves in one run
-TESTS, ENOUGH = 1000, .95
+TESTS, ENOUGH, MINUTES = 1000, .95, 10
 STUDENTS = "PPO", "best moves", "gradient", "plain gradient"
 RATES = .001, .003, .01
-SETTINGS = {"PPO": [dict(rate=r, games=g) for r in RATES for g in (8, 64)], **{s: [dict(rate=r) for r in RATES] for s in STUDENTS[1:]}}
+SETTINGS = {"PPO": [dict(rate=r, games=g) for r in RATES for g in (8, 64, 512)], **{s: [dict(rate=r) for r in RATES] for s in STUDENTS[1:]}}
 TUNE, SEEDS = range(100, 103), range(10, 20)
 
 
 def find(name):
+    from behaviorgrad.programs.addition import Adder
     from behaviorgrad.programs.delivery import Deliver
     from behaviorgrad.programs.doors import Doors
+    from behaviorgrad.programs.run_up import JustGo
     from behaviorgrad.programs.workshop import MakeTool
-    return {p.__name__: p for p in (Deliver, Doors, MakeTool)}[name]
+    return {p.__name__: p for p in (Adder, Deliver, Doors, JustGo, MakeTool)}[name]
 
 
 def tester(program, student, options, limit):
@@ -45,13 +51,17 @@ def tester(program, student, options, limit):
 
 
 class Watch:
-    """Tests a student along the way. It is done when it wins 95% of the games in two tests in a row."""
+    """Tests a student along the way, whenever its moves or its updates have grown by 2%. It is done when it wins 95% of the games in two tests in a row."""
     def __init__(self, test, moves=BUDGET, updates=20_000):
         self.test, self.most, self.updates, self.history, self.began, self.testing = test, moves, updates, [], time.time(), 0.
-        self.done = None
+        self.done, self.last = None, (-1, -1)
 
     def __call__(self, params, cost):
-        at = time.time()
+        now = cost["moves simulated"], cost["updates"]
+        end = now[0] >= self.most or now[1] >= self.updates or time.time() - self.began > MINUTES * 60
+        if not end and all(a <= 1.02 * b for a, b in zip(now, self.last)):
+            return False
+        self.last, at = now, time.time()
         wins = self.test(params)
         self.testing += time.time() - at
         spent = dict(moves=int(cost["moves simulated"]), updates=int(cost["updates"]), seconds=round(time.time() - self.began - self.testing, 2))
@@ -59,7 +69,7 @@ class Watch:
             self.done = spent
         self.history.append((spent["moves"], wins, spent["updates"]))
         self.spent = spent
-        return self.done is not None or spent["moves"] >= self.most or spent["updates"] >= self.updates
+        return self.done is not None or end
 
 
 class Reader:
@@ -115,6 +125,72 @@ def books_pool(seed):
     from behaviorgrad.programs.recipes import Book
     t = bg.task(Book)
     return Pool(Book, lambda rng: book(t, rng, (2, 4), False), MOST)
+
+
+BOOKS = {"PPO": "win", "best moves": "all but steps"}  # the students of recipes.py, with the settings that were tuned there
+
+
+def books(who, seed, setting=None, most=BUDGET):
+    """How many simulated moves until 90% of the unseen books are won, in two tests in a row"""
+    import recipes
+    began, setting, unseen = time.time(), setting or {}, lambda x: x["unseen"]
+    if who in BOOKS:
+        def stop(history): return min((unseen(h[2]) for h in history[-2:])) >= 90 and len(history) > 1
+        r = recipes.run(BOOKS[who], seed, budget=most, every=1, stop=stop)
+        history, updates = [(m, unseen(s) / 100, s["longer"] / 100) for m, _, s in r["history"]], r["updates"]
+        setting = dict(rate=r["rate"])
+    else:
+        import behaviorgrad as bg
+        from behaviorgrad.programs.recipes import Book
+        test, history = books_test(), []
+
+        def watch(params, cost):
+            s = test(params)
+            history.append((cost["moves simulated"], s["unseen"], s["longer"]))
+            watch.updates = cost["updates"]
+            return len(history) > 1 and min(h[1] for h in history[-2:]) >= .9 or cost["updates"] >= 20_000 or time.time() - began > MINUTES * 60
+        bg.teach(Book, guide="gradient", losses=("sized" if who == "gradient" else "plain",), teacher=books_pool(seed), student=Reader(), seed=seed, budget=most, until=2., watch=watch, **setting)
+        updates = watch.updates
+    done = len(history) > 1 and min(h[1] for h in history[-2:]) >= .9
+    spent = dict(moves=int(history[-1][0]), updates=int(updates), seconds=round(time.time() - began, 1))
+    return dict(world="Recipe books", student=who, seed=seed, setting=setting, done=spent if done else None, wins=history[-1][1], longer=history[-1][2], best=max(h[1] for h in history),
+                spent=spent, history=history[::max(1, len(history) // 50)])
+
+
+# Calculations
+
+RUNS_OF = 50, 200, 1000, 5000
+SAYS = "results", "steps", "gradient", "more results", "more results, larger batches"
+
+
+def calculate(task, who, runs, rate, seeds, updates=4000):
+    """Errors on 4,000 new inputs, divided by the standard deviation of the results"""
+    from behaviorgrad.calculation import compiled, teach
+    from behaviorgrad.learn import Net
+    from behaviorgrad.programs.product import product
+    from behaviorgrad.programs.roads import PLACES, shortest
+    f = dict(product=product, shortest=shortest)[task]
+    numbers = 1 + len(compiled(f).parts)
+    began, errors = time.time(), {}
+    for seed in seeds:
+        net = Net(PLACES if who == "steps" else 1, (128, 128))
+        more = who.startswith("more")
+        s = teach(f, runs * numbers if more else runs, seed, net, {"steps": "method", "gradient": "gradient"}.get(who, "true"), rate, updates, 256 * numbers if "batches" in who else 256)
+        errors[seed] = s.error / s.spread
+    return dict(task=task, student=who, runs=runs, rate=rate, errors=errors, seconds=round((time.time() - began) / len(seeds), 1))
+
+
+def rules_table(path):
+    rows = [r for r in read(path) if "10" in r["errors"]]
+    for task in dict.fromkeys(r["task"] for r in rows):
+        print(f"\n`{task}`\n\n| Learns from | " + " | ".join(f"{n:,} runs" for n in RUNS_OF) + " |\n|---|" + "---:|" * len(RUNS_OF))
+        cells = {(r["student"], r["runs"]): r["errors"] for r in rows if r["task"] == task}
+        for who in SAYS:
+            if (who, RUNS_OF[0]) in cells:
+                print(f"| {who} | " + " | ".join(f"{statistics.mean(cells[who, n].values()):.3f}" for n in RUNS_OF if (who, n) in cells) + " |")
+        for other in SAYS:
+            if other != "gradient" and (other, RUNS_OF[0]) in cells:
+                print(f"<!-- gradient better than {other} in " + ", ".join(f"{sum(cells['gradient', n][s] < x for s, x in cells[other, n].items())} of 10 at {n}" for n in RUNS_OF if (other, n) in cells) + " -->")
 
 
 def ppo(program, seed, watch, student, options, limit, rate, games):
@@ -185,7 +261,7 @@ def run(world, who, seed, setting):
     from behaviorgrad.learn import Net
     program = find(world)
     t = bg.task(program)
-    options, limit = jnp.arange(len(t.moves)), t.limit or 100
+    options, limit = jnp.array([[float(v) for _, v in m.args] for m in t.settings()]) if t.controls else jnp.arange(len(t.moves)), t.limit or 100
     student = Net(len(options))
     watch = Watch(tester(program, student, options, limit))
     if who == "PPO":
@@ -296,7 +372,26 @@ def table(path):
 
 if __name__ == "__main__":
     how, *rest = sys.argv[1:]
-    if how == "run":
+    if how == "book":
+        print(json.dumps(books(rest[0], int(rest[1]), json.loads(rest[2]))))
+    elif how == "books-tune":
+        every(rest[0], [(s, seed, json.dumps(dict(rate=r))) for seed in TUNE for s in ("gradient", "plain gradient") for r in RATES], how="book")
+    elif how == "books":
+        best = chosen(rest[1])
+        every(rest[0], [(s, seed, json.dumps(best.get(("Recipe books", s), {}))) for seed in SEEDS for s in STUDENTS], how="book")
+    elif how == "rule":
+        task, who, runs, rate, seeds = rest
+        print(json.dumps(calculate(task, who, int(runs), float(rate), json.loads(seeds))))
+    elif how == "rules":
+        jobs = [(t, s, n) for t in ("product", "shortest") for s in SAYS for n in RUNS_OF if (t, s) != ("product", "steps")]
+        every(rest[0], [(*j, r, json.dumps(list(TUNE))) for j in jobs for r in RATES], how="rule")
+        tuned = {}
+        for r in read(rest[0]):
+            tuned.setdefault((r["task"], r["student"], r["runs"]), {})[r["rate"]] = statistics.mean(r["errors"].values())
+        every(rest[0], [(*j, min(tuned[j], key=tuned[j].get), json.dumps(list(SEEDS))) for j in jobs], how="rule")
+    elif how == "rules-table":
+        rules_table(rest[0])
+    elif how == "run":
         world, who, seed, *setting = rest
         print(json.dumps(run(world, who, int(seed), json.loads(setting[0]) if setting else SETTINGS[who][-1])))
     elif how == "tune":

@@ -107,7 +107,8 @@ def student(b, key, width=48):
     return params, jax.vmap(apply, (None, 0))
 
 
-def run(arm, seed, budget=None, rate=None, test=None):
+def run(arm, seed, budget=None, rate=None, test=None, every=200, stop=None):
+    """every: updates between two tests of a reward arm. stop(history): ends the run early"""
     import jax
     import jax.numpy as jnp
     import numpy as np
@@ -176,7 +177,7 @@ def run(arm, seed, budget=None, rate=None, test=None):
             made = np.asarray(rows["have"])[..., 1:] > 0  # written by hand: the furthest thing in stock
             return np.where(np.asarray(rows["stage"]) == b.win, 1., (made * np.arange(1, made.shape[-1] + 1)).max(-1) / np.asarray(rows["length"]) * .9)
 
-        while spent < budget:
+        while spent < budget and not (stop and stop(history)):
             starts, judge = [book(t, rng, (2, 4), False) for _ in range(games)], []
             if signals == ("derived",):
                 for s in starts:
@@ -208,7 +209,7 @@ def run(arm, seed, budget=None, rate=None, test=None):
             order = np.concatenate([draw.permutation(games * HORIZON).reshape(-1, 256) for _ in range(4)])
             params, held = update(params, held, data, order)
             updates += len(order)
-            if updates % 200 == 0:
+            if updates % every < len(order):
                 history.append((spent, played, score()))
     else:
         def loss(params, rows, steps, allowed, left):
@@ -226,7 +227,7 @@ def run(arm, seed, budget=None, rate=None, test=None):
             step, held = opt.update(grad, held)
             return optax.apply_updates(params, step), held, each
         rows, told, open_, lefts, weight = [], [], [], np.zeros(0, np.float32), np.zeros(0)
-        while spent < budget:
+        while spent < budget and not (stop and stop(history)):
             starts, sols = [], []
             while len(starts) < games:
                 s = book(t, rng, (2, 4), False)
