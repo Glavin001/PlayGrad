@@ -1201,7 +1201,8 @@ Seed 1, 1,220 updates (5M decisions). Original Kinetix, normal start, no noise. 
 | 2026-12-29 | Thruster slope, six runs of 5M decisions, and the cap on Swing-Up, one run of 20M. Three containers of 4 to 6 min. From the run time. Scored on CPU | about 0.27 |
 | 2026-12-29 | Swing-Up at cap 1.4 (three seeds) and 3 (two seeds), 6M decisions each. Two containers of about 4.5 and 4 min. From the run time. Scored on CPU | about 0.15 |
 | 2026-12-29 | Swing-Up with practice starts along the scripted win: NablaPO three seeds of 5M decisions, PPO three seeds of 79M. Four containers of about 4 min. From the run time. Scored on CPU | about 0.27 |
-| | **Total since the authorization, metered until 02:28 UTC on 2026-12-29, then by run time** | **about 22.0 of 22.25** |
+| 2026-12-29 | Swing-Up with practice starts, NablaPO at noise .8, three seeds of 5M decisions, one container of about 5 min. From the run time. Scored on CPU | about 0.09 |
+| | **Total since the authorization, metered until 02:28 UTC on 2026-12-29, then by run time** | **about 22.1 of 22.25** |
 
 From 02:29 UTC on 2026-12-29 other apps (`many-programs-*`) ran in the same workspace, so its metered total no longer measures PlayGrad alone.
 
@@ -1616,3 +1617,26 @@ The owner's reading (2026-12-29): training and playing on NablaEngine shows whet
 | Seed 3 does not learn | More noise alone is not enough at this cap. Look at its first push |
 
 If all three learn but later than at noise .2 (.4M and .9M), that is the price of the noise and is reported. The default stays .2 whatever the result.
+
+### Result: at noise .8 NablaPO learns Swing-Up on all three seeds, and the wins carry over
+
+Commit d54aa4d. All three runs completed. Practice starts for all, played from the **normal start** without noise. Decisions in millions, ten saved policies in a row win from:
+
+| | Training physics: seeds 1, 2, 3 | Last ten win | Original Kinetix: seeds 1, 2, 3 | Last ten win |
+|---|---|---|---|---|
+| NablaPO, noise .2 | .33, .90, never | 10, 10, 0 | never, .90, never | 0, 0, 0 |
+| **NablaPO, noise .8** | **.33, .33, .33** | **10, 10, 10** | **.57, .33, .33** | **10, 10, 10** |
+| PPO | 3.1*, 15.2*, 5.8* | 10, 10, 10 | 3.7, 15.7, 5.8 | 10, 10, 10 |
+
+*PPO's training physics here is the original with the position correction off, which gave the same numbers as our version for NablaPO at both noises. PPO is saved every .13M to .52M decisions, NablaPO every .08M.
+
+- **By the table fixed before launch: consistent with small noise being the cause.** 57 of 61 policies win on every seed in the training physics, 54 or 55 of 61 in the original.
+- The first push goes to the right at every save from update 20 on, on all seeds. At noise .2 all three first went left.
+- Training games won: at least 99% from .41M to the end on all seeds, in spite of the larger noise.
+- **More reserve as well.** With gravity or motor power changed by 2 or 5%, the policies win nine of nine cases at 1.4M and at the end on all seeds. At noise .2 seeds 1 and 2 fell from nine to six. This was the likely reason the wins carry over, and was not predicted in the protocol.
+
+**What it does not show.**
+- The noise was chosen after seeing seed 3 fail, on the same level and seeds. It needs new seeds or other levels before any claim.
+- Both methods had help. It is not a win on the level as Kinetix sets it, nor comparable with the paper's PPO.
+- On Car-Ramp noise .8 did not learn sooner than .2 (1.15M and .82M, one seed each), and on Hopper and Walker it is untested.
+- The default stays .2.
