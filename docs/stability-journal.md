@@ -745,7 +745,7 @@ shelf after about 140 decisions and is 4 units away at the end. NablaEngine does
 
 **Joint stops cost slightly different amounts of energy.** `l/h15_swing_up`, the same controller in both games: angles and energy agree within 0.6% over the first swing. Then the loose elbow hits
 its 45-degree stop hard, and the original loses about 0.2 more of 6.4. It then creeps over the top instead of sweeping over it, so it needs 133 decisions instead of 107. A single push followed by
-free swinging agrees within 1.6% of the energy after 145 decisions. This is a difference in contact-like events, not a wrong mass, motor or gravity.
+free swinging agrees within 1.6% of the energy after 145 decisions. This is not a wrong mass, motor or gravity. (Corrected later: the cause is Jax2D's position correction of joints, not the stop. See the last section.)
 
 **Hits on loose pillars differ.** `l/h0_angrybirds`, a ball that rolls along the floor into the left pillar, 17 speeds from .8 to 4 units/s in steps of .2: the pillar falls from 3.0 upward in the original, but from
 2.4 upward and also at 1.6 and 1.8 in PlayGrad's MuJoCo version. A sliding ball without spin: from 3.4 against from 2.0. After the hit the ball keeps less speed in PlayGrad (rolling at 2.4: .85 against 1.34).
@@ -1335,7 +1335,7 @@ Commit 6333dfd. All seven runs completed. Averaged policy, original Kinetix, nor
 | Decisions to win, original Kinetix | 161 | 234 | 195 | 204 | 228 | 253 | not won |
 
 - So this is a difference between the two physics, which training makes use of, not a policy that forgets. With the same commands both games stay within .1 for about 60 decisions and are .3 to .4 apart after 100.
-- **Not the elbow stop.** An earlier note here blamed the stop of the loose elbow. Seven other settings of the stop, from soft to stiff and heavily damped, give the same gap. The cause is open.
+- **Not the elbow stop.** An earlier note here blamed the stop of the loose elbow. Seven other settings of the stop, from soft to stiff and heavily damped, give the same gap. The cause was found later: Jax2D's position correction of joints, see the last section.
 
 **Thrusters, `m/h16_thrustcontrol_right`, 5M decisions:**
 
@@ -1496,3 +1496,36 @@ Commit f6a1f68. All six runs completed. Original Kinetix, **normal start**, no n
 Gravity 2% higher is enough to lose for both NablaPO policies at the end. So a small difference between the two physics decides. PPO's policies lose margin too, but still win in the original. PPO trains with much more noise, which may be why. Not tested.
 
 This result has outside help and does not count as solving the level as Kinetix sets it.
+
+### Result: why wins on NablaEngine are lost in the original on Swing-Up. Free CPU check, 2026-12-29
+
+**The cause is one shortcut in Jax2D.** When a joint has opened a little, Jax2D moves both bodies together without turning them (`baumgarte_coefficient_joints_p` = .7), in every solver pass. NablaEngine and MuJoCo do not. On a fast swinging arm this changes the motion.
+
+**Same commands, four runs of trained NablaPO policies.** Mean distance of the ball from the original's, in PlayGrad's MuJoCo version .13 after 80 decisions and .36 after 100. Distance from the original with 16 times finer steps:
+
+| After decisions | 20 | 40 | 60 | 80 | 100 |
+|---|---|---|---|---|---|
+| Original as it is | .016 | .051 | .066 | .170 | .465 |
+| Original, position correction off | .019 | .051 | .053 | .007 | .032 |
+| PlayGrad's version (MuJoCo) | .014 | .054 | .015 | .037 | .102 |
+| PlayGrad's version, 16 times finer steps | .006 | .012 | .014 | .009 | .026 |
+
+- With fine steps both games agree, so masses, motor, gravity and stops are the same in both. **PlayGrad's version has no error here. It is nearer to the fine-step motion than the original.**
+- More solver passes (40, 160) or full joint stiffness in the original change nothing.
+
+**All saved policies of the six runs, normal start, no noise** (`reference/joint_correction.py`). The second game is a diagnostic. It is not the original, and wins there do not count:
+
+| Run | Original: wins, last ten, ten in a row from | Correction off: wins, last ten, ten in a row from |
+|---|---|---|
+| NablaPO 1 | 13 of 61, 0, never | 57 of 61, 10, .33M |
+| NablaPO 2 | 14 of 61, 0, .90M | 52 of 61, 10, .90M |
+| NablaPO 3 | 0 of 61 | 0 of 61 |
+| PPO 1 | 125 of 163, 10, 3.7M | 145 of 163, 10, 3.1M |
+| PPO 2 | 111 of 163, 10, 15.7M | 122 of 163, 10, 15.2M |
+| PPO 3 | 140 of 163, 10, 5.8M | 140 of 163, 10, 5.8M |
+
+- **NablaPO's later losses on seeds 1 and 2 are this gap, not forgetting.** Both methods trained on the same NablaEngine and were tested in the same original, so the gap is not an unfair start for one of them. PPO's policies tolerate it, NablaPO's do not.
+- **Seed 3 is a failure of the learning itself.** No physics explains it.
+- With the gap out of the way NablaPO is earlier on two seeds of three and never wins on the third. Still no claim that it is faster.
+- **Copying the shortcut is not solved.** Moving the bodies the same way before each step of our version does not bring it nearer to the original (.37 after 100 decisions, was .36).
+- Checked on Swing-Up only. Other levels with fast jointed bodies may be affected.
