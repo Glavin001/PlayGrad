@@ -3,9 +3,9 @@ name: behaviorgrad
 on:
   push:
     branches: [main]
-    paths: [behaviorgrad/**, tests/test_bg_*, locks/behaviorgrad*, .github/workflows/behaviorgrad.yml]
+    paths: [behaviorgrad/**, tests/test_bg_*, docs/building-blocks.md, locks/behaviorgrad*, .github/workflows/behaviorgrad.yml]
   pull_request:
-    paths: [behaviorgrad/**, tests/test_bg_*, locks/behaviorgrad*, .github/workflows/behaviorgrad.yml]
+    paths: [behaviorgrad/**, tests/test_bg_*, docs/building-blocks.md, locks/behaviorgrad*, .github/workflows/behaviorgrad.yml]
   workflow_dispatch:
 concurrency:
   group: behaviorgrad-${{ github.ref }}
@@ -16,6 +16,13 @@ jobs:
   tests:
     runs-on: ubuntu-24.04
     timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        part:
+          - tests/test_bg_*.py --ignore=tests/test_bg_blocks.py
+          - tests/test_bg_blocks.py -k "not thousand"
+          - tests/test_bg_blocks.py -k thousand
     steps:
       - uses: actions/checkout@v4
         with:
@@ -28,4 +35,4 @@ jobs:
           python -m behaviorgrad report workshop
           python -m behaviorgrad show delivery
       - run: pip install -q --require-hashes -r locks/behaviorgrad-linux-x86_64.txt
-      - run: JAX_PLATFORMS=cpu PYTHONPATH=. python -m pytest -q tests/test_bg_*.py
+      - run: JAX_PLATFORMS=cpu PYTHONPATH=. python -m pytest -q ${{ matrix.part }}

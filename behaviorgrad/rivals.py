@@ -5,7 +5,7 @@ import random
 from typing import NamedTuple
 
 from .number import Num, Pick, Tape, plain
-from .program import Many
+from .program import Flag, Many
 
 CLOSE = 1e-8
 
@@ -20,8 +20,9 @@ class Trace(NamedTuple):
 
 
 class Slope(NamedTuple):
-    """How the result moves with one input. left and right differ at a kink. jump: the result itself is different just beside this point."""
-    kind: str        # smooth, kink, jump
+    """How the result moves with one input. left and right differ at a kink. jump: the result itself is different just beside this point.
+    none: a whole number or a flag runs into something it can only jump over, such as `%`. source then says where."""
+    kind: str        # smooth, kink, jump, none
     left: object
     right: object
     source: str = "exact"
@@ -62,9 +63,12 @@ def trace(f, **inputs):
 
 
 def _beside(f, inputs, along, side):
+    kind = f.kinds[along.partition("[")[0]] if along.partition("[")[0] in f.kinds else None
+    kind = kind.kind if isinstance(kind, Many) else kind
     with Tape() as tape:
+        tape.whole, tape.strict = getattr(kind, "whole", False), isinstance(kind, Flag)
         out = f(**_wrap(f, inputs, along, side))
-        return plain(out), side * out.d if isinstance(out, Num) else 0, tape.blind
+        return plain(out), side * out.d if isinstance(out, Num) else 0, tape.blind, tape.stops
 
 
 def slope(f, along, **inputs):
@@ -77,6 +81,8 @@ def slope(f, along, **inputs):
         h = 1e-4 * max(1., abs(float(inputs[along])))
         near = [float(plain(f(**inputs | {along: inputs[along] + s * h}))) for s in (-1, 1)]
         return Slope("smooth", (float(here) - near[0]) / h, (near[1] - float(here)) / h, "estimated")
+    if stops := left[3] or right[3]:
+        return Slope("none", None, None, stops[0])
     if not (_same(left[0], here) and _same(right[0], here)):
         return Slope("jump", None, None)
     return Slope("smooth" if _same(left[1], right[1]) else "kink", left[1], right[1])

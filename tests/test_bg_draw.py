@@ -84,3 +84,10 @@ def test_a_control_shows_where_looking_ahead_and_the_plain_slope_disagree(tmp_pa
         return p["values"][j * p["across"] + i]
     assert at("ahead", -.3, 0) == -1 and at("slope", -.3, 0) == 1  # back away first, says one. Forward, says the other
     assert at("ahead", -1.5, 0) == at("slope", -1.5, 0) == 1
+
+
+def test_a_whole_number_without_a_slope_is_drawn_as_points(tmp_path):
+    @bg.rule
+    def ones(a: bg.Count(0, 9), b: bg.Count(0, 9)): return (a + b) % 10
+    _, line, _ = drawn(tmp_path, ones, b=4)
+    assert [p["y"] for p in line["line"]] == [4, 5, 6, 7, 8, 9, 0, 1, 2, 3] and {p["slope"] for p in line["line"]} == {None}

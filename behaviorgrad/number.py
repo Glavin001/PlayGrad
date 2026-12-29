@@ -12,9 +12,12 @@ from fractions import Fraction
 import builtins
 import functools
 import math
+import os
+import sys
 from typing import NamedTuple
 
 TIE = 1e-9
+QUESTIONS = 512  # in one way through a program
 TAPE = ContextVar("behaviorgrad_tape", default=None)
 NEEDS = ContextVar("behaviorgrad_needs", default=None)  # a list while a bg.check runs: all its conditions are kept, met or not
 WORDS = {">=": "<", "<": ">=", "<=": ">", ">": "<=", "==": "!=", "!=": "=="}
@@ -23,6 +26,12 @@ WORDS = {">=": "<", "<": ">=", "<=": ">", ">": "<=", "==": "!=", "!=": "=="}
 def library(*values):
     """The array library of the values, or None for plain Python numbers."""
     return next((v.__array_namespace__() for v in values if hasattr(v, "__array_namespace__")), None)
+
+
+def _refused(cls):
+    for name, (sign, instead) in INSTEAD.items():
+        for one in (name, "r" + name) if name != "invert" else (name,):
+            setattr(cls, f"__{one}__", _refuse(sign, instead))
 
 
 def lift(value, tree=None):
@@ -53,6 +62,14 @@ def plain(value):
     return value
 
 
+def line():
+    """Where in the author's code this happens, for messages: "workshop.py:12"."""
+    f, here = sys._getframe(1), os.path.dirname(os.path.abspath(__file__))
+    while f and os.path.dirname(os.path.abspath(f.f_code.co_filename)) == here:
+        f = f.f_back
+    return f"{os.path.basename(f.f_code.co_filename)}:{f.f_lineno}" if f else "an unknown line"
+
+
 def _span(f, *spans):
     """Range of a result from the ranges of its parts, by trying the corners. None if unknown."""
     if any(s is None for s in spans):
@@ -71,7 +88,7 @@ def show(tree, outer=0):
     if not isinstance(tree, tuple):
         return str(tree) if not isinstance(tree, (float, Fraction)) else f"{float(tree):g}"
     op, *parts = tree
-    level = {"+": 1, "-": 1, "*": 2, "/": 2, "//": 2, "%": 2, "**": 3}.get(op)
+    level = {"+": 1, "-": 1, "*": 2, "/": 2, "//": 2, "%": 2, "**": 3}.get(op, .5 if op in WORDS else None)
     if level is None:
         return f"{op}({', '.join(map(show, parts))})"
     if len(parts) == 1:
@@ -109,6 +126,12 @@ class Num:
     def __rmod__(self, o): return _mod(o, self)
     def __divmod__(self, o): return _floor(self, o), _mod(self, o)
     def __pow__(self, o): return _pow(self, o)
+    def __and__(self, o): return _both(self, o)
+    def __rand__(self, o): return _both(o, self)
+    def __or__(self, o): return _either(self, o)
+    def __ror__(self, o): return _either(o, self)
+    def __xor__(self, o): return _odd(self, o)
+    def __rxor__(self, o): return _odd(o, self)
     def __neg__(self): return Num(-self.v, -self.d, _span(lambda a: -a, self.span), self.whole, ("-", self.tree))
     def __pos__(self): return self
     def __abs__(self): return abs_(self)
@@ -124,28 +147,52 @@ class Num:
         return bool(fact)
 
     def __index__(self):
+        """Used as a position in a list. Every value it can have becomes one way through the code, like an `if` per item."""
+        tape = TAPE.get()
+        moving = tape is not None and tape.whole and isinstance(self.v, int)
+        if not self.whole and not moving:
+            raise TypeError(f"{self.text} is not a whole number, so it cannot be a position ({line()})")
+        if isinstance(tape, Script) and not tape.luck:
+            if self.span is None or self.span[1] - self.span[0] >= tape.most:
+                raise TypeError(f"{self.text} is used as a position, but its range is not known or too wide. Declare one, for example bg.Count(0, 9) ({line()})")
+            low, high = self.span
+            while low < high:
+                middle = (low + high + 1) // 2
+                low, high = (middle, high) if self >= middle else (low, middle - 1)
+            return low
         if library(self.v) is not None:
-            raise TypeError(f"{self.text} is a batch of numbers here and cannot pick a list item. Use an `if` per item, or an action argument")
-        if not self.whole:
-            raise TypeError(f"{self.text} is not a whole number")
+            raise TypeError(f"{self.text} is a batch of numbers here. Run the program through bg.Batch")
+        if moving:
+            tape.stop(self.d, f"[{self.text}]")
         return int(self.v)
 
     def _bare(self, *_):
-        raise TypeError(f"{self.text} would lose its history here. Use bg.sin, bg.sqrt, ... in place of math, or mark the function with @bg.opaque")
+        raise TypeError(f"{self.text} would lose its history here. Use bg.sin, bg.sqrt, ... in place of math, or mark the function with @bg.opaque ({line()})")
     __float__ = __int__ = __round__ = __floor__ = __ceil__ = __trunc__ = _bare
 
 
-def _math(op):
-    """Turns a formula for (value, rate, whole) into an operation on anything number-like."""
+def _math(op, span=None):
+    """Turns a formula for (value, rate, whole) into an operation on anything number-like. span: the range of the result, if trying the corners is not enough."""
     def wrap(f):
         def run(a, b):
             if isinstance(b, (str, Pick)) or isinstance(a, (str, Pick)):
                 return NotImplemented
             a, b = lift(a), lift(b)
             v, d, whole = f(a, b)
-            return Num(v, d, _span(lambda x, y: f(Num(x), Num(y))[0], a.span, b.span), whole, (op, a.tree, b.tree))
+            known = _span(lambda x, y: f(Num(x), Num(y))[0], a.span, b.span)
+            return Num(v, d, span(a, b, known) if span and known else known, whole, (op, a.tree, b.tree))
         return run
     return wrap
+
+
+# What Python can write between numbers, but this language has no meaning for. With what to write in its place
+INSTEAD = {"lshift": ("<<", "a * 2 ** 3"), "rshift": (">>", "a // 2 ** 3"), "matmul": ("@", "sum(x * y for x, y in zip(a, b))"), "invert": ("~", "`not` for flags, or -1 - a")}
+
+
+def _refuse(sign, instead):
+    def run(self, *_):
+        raise TypeError(f"`{sign}` is not one of the building blocks. Write {instead} ({line()}). All of them: docs/building-blocks.md")
+    return run
 
 
 def _ratio(a, b):
@@ -159,21 +206,44 @@ def _add(a, b): return a.v + b.v, a.d + b.d, a.whole and b.whole
 def _sub(a, b): return a.v - b.v, a.d - b.d, a.whole and b.whole
 @_math("*")
 def _mul(a, b): return a.v * b.v, _times(a.d, b.v) + _times(b.d, a.v), a.whole and b.whole
-@_math("/")
+@_math("/", lambda a, b, known: None if b.span[0] <= 0 <= b.span[1] else known)
 def _div(a, b):
     v = _ratio(a.v, b.v)
     return v, 0 if _still(a.d) and _still(b.d) else _ratio(a.d - v * b.d, b.v), False
-@_math("//")
-def _floor(a, b):
+def _steps(a, b):
     v = a.v // b.v
     if library(v) is None and v * b.v == a.v:  # exactly on a step: the side decides
         v -= a.d * b.v - a.v * b.d < 0
-    return v, 0, a.whole and b.whole
-@_math("%")
+    return v
+
+
+def _stop(op, *parts, text=None):
+    """Whole numbers can jump over the step of this operation, so it has no slope for them."""
+    tape = TAPE.get()
+    if tape is not None and tape.whole and any(not _still(p.d) for p in parts):
+        tape.stop(1, show(text or (op, *(p.tree for p in parts))))
+
+
+def _rest(a, b, known):
+    """The range of a remainder."""
+    (low, high), (least, most) = a.span, b.span
+    if least <= 0:
+        return None
+    if least == most and low // most == high // most:
+        return known
+    return 0, builtins.min(most - (a.whole and b.whole), high) if low >= 0 else most - (a.whole and b.whole)
+
+
+@_math("//", lambda a, b, known: None if b.span[0] <= 0 <= b.span[1] else known)
+def _floor(a, b):
+    _stop("//", a, b)
+    return _steps(a, b), 0, a.whole and b.whole
+@_math("%", _rest)
 def _mod(a, b):
-    v = _floor(a, b).v
+    _stop("%", a, b)
+    v = _steps(a, b)
     return a.v - v * b.v, a.d - _times(b.d, v), a.whole and b.whole
-@_math("**")
+@_math("**", lambda a, b, known: (0, known[1]) if a.span[0] < 0 < a.span[1] and b.span[0] == b.span[1] and b.v % 2 == 0 else known)
 def _pow(a, b):
     if not _still(b.d):
         raise TypeError("only constant powers have a slope here")
@@ -230,12 +300,108 @@ class Fact:
 
     __repr__ = say
 
+    def other(self):
+        """The opposite question"""
+        return Fact(WORDS[self.op], self.n, self.d, self.whole, self.scale, (WORDS[self.op],) + self.tree[1:], self.words and f"not {self.words}")
 
-def compare(op, a, b):
+    # In Python, True is 1 and False is 0, so a comparison is also a number
+    def __add__(self, o): return _add(self, o)
+    def __radd__(self, o): return _add(o, self)
+    def __sub__(self, o): return _sub(self, o)
+    def __rsub__(self, o): return _sub(o, self)
+    def __mul__(self, o): return _mul(self, o)
+    def __rmul__(self, o): return _mul(o, self)
+    def __truediv__(self, o): return _div(self, o)
+    def __rtruediv__(self, o): return _div(o, self)
+    def __floordiv__(self, o): return _floor(self, o)
+    def __mod__(self, o): return _mod(self, o)
+    def __neg__(self): return -lift(self)
+    def __pos__(self): return lift(self)
+    def __abs__(self): return lift(self)
+    def __and__(self, o): return _both(self, o)
+    def __rand__(self, o): return _both(o, self)
+    def __or__(self, o): return _either(self, o)
+    def __ror__(self, o): return _either(o, self)
+    def __xor__(self, o): return _odd(self, o)
+    def __rxor__(self, o): return _odd(o, self)
+    def __ge__(self, o): return compare(">=", self, o)
+    def __gt__(self, o): return compare(">", self, o)
+    def __le__(self, o): return compare("<=", self, o)
+    def __lt__(self, o): return compare("<", self, o)
+    def __eq__(self, o): return compare("==", self, o)
+    def __ne__(self, o): return compare("!=", self, o)
+    def __int__(self): return int(bool(self))
+    __index__ = __int__
+    def __float__(self): return float(bool(self))
+
+
+for _kind in Num, Fact:
+    _refused(_kind)
+
+
+class Pair(Fact):
+    """Whether two comparisons have the same answer. Each keeps its own margin, so this still knows how far it is from turning over."""
+    __slots__ = "a", "b"
+
+    def __init__(self, op, a, b):
+        self.a, self.b = a, b
+        super().__init__(op, lift(a).v - lift(b).v, 0, True, 1, (op, a.tree, b.tree))
+
+    def lack(self, answer=True, scaled=True):
+        a, b = self.a, self.b
+        alike = (self.op == "==") == answer
+        ways = [_most(a.lack(x, scaled), b.lack(x == alike, scaled)) for x in (True, False)]
+        return -_most(-ways[0], -ways[1])
+
+    def say(self, answer=True): return f"({self.a.say()}) {self.op if answer else WORDS[self.op]} ({self.b.say()})"
+    __repr__ = say
+    def other(self): return Pair(WORDS[self.op], self.a, self.b)
+
+
+def _yes(x):
+    """A yes or no as a comparison, or None if x is something else."""
+    if isinstance(x, Fact):
+        return x
+    if isinstance(x, Num) and x.span and 0 <= x.span[0] and x.span[1] <= 1 and (x.whole or isinstance(x.v, int)):
+        fact = compare("!=", x, 0)
+        fact.words = x.text
+        return fact
+
+
+def _logic(name):
+    """& | ^ between yes and no. Between other numbers they work on bits, which nothing here can follow."""
+    def wrap(f):
+        def run(a, b):
+            parts = [_yes(lift(x)) if isinstance(x, (bool, int)) else _yes(x) for x in (a, b)]
+            if any(p is None for p in parts):
+                raise TypeError(f"`{name}` only works between comparisons and flags here ({line()})")
+            return f(*parts)
+        return run
+    return wrap
+
+
+@_logic("&")
+def _both(a, b): return _mul(a, b)
+@_logic("|")
+def _either(a, b): return _sub(_add(a, b), _mul(a, b))
+@_logic("^")
+def _odd(a, b): return Pair("!=", a, b)
+
+
+def compare(op, a, b, picks=None):
     if isinstance(b, (str, Pick, type(None))):
         return NotImplemented
+    if op in ("==", "!=") and (isinstance(a, Fact) or isinstance(b, Fact)):
+        if isinstance(a, bool) or isinstance(b, bool):
+            fact, answer = (b, a) if isinstance(a, bool) else (a, b)
+            return fact if answer == (op == "==") else fact.other()
+        if (one := _yes(a)) is not None and (two := _yes(b)) is not None:
+            return Pair(op, one, two)
     a, b = lift(a), lift(b)
     n = _sub(a, b)
+    tape = TAPE.get()
+    if tape is not None and tape.strict and picks is None:
+        _stop(op, n, text=(op, a.tree, b.tree))
     whole = a.whole and b.whole
     wide = 1 if whole or n.span is None else n.span[1] - n.span[0]
     return Fact(op, n.v, n.d, whole, float(wide) if 0 < wide < math.inf else 1, (op, a.tree, b.tree))
@@ -273,8 +439,15 @@ class Refused(Exception):
 
 class Tape:
     """Follows the truth and writes down what decided the result."""
+    whole = strict = False  # while a slope along a whole number is asked for. strict: a comparison ends it too, not only a remainder or a position
+
     def __init__(self, rng=None):
-        self.asked, self.steps, self.limits, self.blind, self.rng, self.weight = [], [], [], False, rng, 1
+        self.asked, self.steps, self.limits, self.blind, self.rng, self.weight, self.stops = [], [], [], False, rng, 1, []
+
+    def stop(self, d, text):
+        """The slope along a whole number ends here."""
+        if not _still(d):
+            self.stops.append(f"{text} in {line()}")
 
     def ask(self, fact):
         if library(fact.n) is not None:
@@ -299,13 +472,15 @@ class Tape:
 class Script(Tape):
     """Gives the listed answers, then yes to everything new. `luck` limits this to dice, so that comparisons keep their true answer.
     With `dice`, a function from a position to a random number, a chance becomes one more comparison."""
-    def __init__(self, answers, luck, dice):
+    def __init__(self, answers, luck, dice, most=512):
         super().__init__()
-        self.answers, self.luck, self.dice, self.known, self.thrown = list(answers), luck, dice, {}, 0
+        self.answers, self.luck, self.dice, self.known, self.thrown, self.most = list(answers), luck, dice, {}, 0, most
         self.place = 0
 
     def next(self):
         if self.place == len(self.answers):
+            if self.place >= QUESTIONS:
+                raise RuntimeError(f"{line()} is still asking after {QUESTIONS} questions. If this is a loop, give it an end that does not depend on the state, for example `while x < 9 and n < 20`")
             self.answers.append(True)
         self.place += 1
         return self.answers[self.place - 1]
@@ -341,21 +516,24 @@ class Path(NamedTuple):
 
 def every(run, luck=False, dice=None, most=512):
     """Run a function once for every combination of answers it can ask for. This is how a plain `if` becomes data."""
-    todo, paths, runs = [()], [], 0
+    todo, paths, runs, wrong = [()], [], 0, None
     while todo:
         script = todo.pop()
         runs += 1
         if runs > most:
             raise RuntimeError(f"more than {most} ways through this code. Shorten its loops, or use bg.where, bg.min and bg.max, which do not branch")
-        with Script(script, luck, dice) as tape:
+        with Script(script, luck, dice, most) as tape:
             try:
                 paths.append(Path(run(), tape.asked, tape.weight, False))
             except Refused:
                 paths.append(Path(None, tape.asked, tape.weight, True))
-            except ArithmeticError:
+            except (ArithmeticError, IndexError) as e:
                 if luck:
                     raise  # with true answers this is the author's error. Otherwise it is a way the inputs never take
+                wrong = e
         todo += [tuple(tape.answers[:i]) + (False,) for i in range(len(script), len(tape.answers))]
+    if wrong and not paths:
+        raise wrong
     return paths
 
 
@@ -421,7 +599,7 @@ def _extreme(sign, word):
                 best, name = n, k
             elif xp:
                 best = Num((xp.maximum if sign > 0 else xp.minimum)(best.v, n.v), 0, None, best.whole and n.whole)
-            elif compare(">", _mul(n, sign), _mul(best, sign)).truth:
+            elif compare(">", _mul(n, sign), _mul(best, sign), picks=True).truth:
                 best, name = n, k
         tape = TAPE.get()
         if tape is not None and not xp:
@@ -432,7 +610,7 @@ def _extreme(sign, word):
         span = None if None in ends else (both(e[0] for e in ends), both(e[1] for e in ends))
         if not any(isinstance(v, (Num, Fact)) or library(v) for v in named.values()):
             return best.v
-        return Num(best.v, best.d, span, best.whole, (word,) + tuple(n.tree for n in items.values()))
+        return Num(best.v, best.d, span, all(n.whole for n in items.values()), (word,) + tuple(n.tree for n in items.values()))
     return pick
 
 
@@ -452,11 +630,11 @@ def where(condition, yes, no):
     truth = condition.truth if isinstance(condition, Fact) else condition
     yes, no = lift(yes), lift(no)
     xp = library(truth)
+    span = yes.span and no.span and (builtins.min(yes.span[0], no.span[0]), builtins.max(yes.span[1], no.span[1]))
     if not xp:
         n = yes if truth else no
-        return Num(n.v, n.d, n.span, n.whole, ("where", condition.tree, yes.tree, no.tree)) if isinstance(condition, Fact) else n
-    span = yes.span and no.span and (builtins.min(yes.span[0], no.span[0]), builtins.max(yes.span[1], no.span[1]))
-    return Num(xp.where(truth, yes.v, no.v), 0, span, yes.whole and no.whole, ("where", condition.tree if isinstance(condition, Fact) else "?", yes.tree, no.tree))
+        return Num(n.v, n.d, span, yes.whole and no.whole, ("where", condition.tree, yes.tree, no.tree)) if isinstance(condition, Fact) else n
+    return Num(xp.where(truth, yes.v, no.v), 0, span, yes.whole and no.whole, ("where", condition.tree if isinstance(condition, Fact) else f"array{id(truth)}", yes.tree, no.tree))
 
 
 def _curve(name, slope, span=lambda f, s: _span(f, s)):

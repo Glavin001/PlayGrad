@@ -474,12 +474,13 @@ def _through_time(t, b, budget, seed, student, games, rate, until, verbose):
     @jax.jit
     def update(params, held, s, key):
         grad, _ = jax.grad(run, has_aux=True)(params, s, key, .1)
-        grad = jax.tree.map(jnp.nan_to_num, grad)
-        step, held = opt.update(grad, held)
-        return optax.apply_updates(params, step), held
+        good = functools.reduce(jnp.logical_and, (jnp.isfinite(g).all() for g in jax.tree.leaves(grad)))
+        step, new = opt.update(jax.tree.map(lambda g: jnp.where(good, g, 0), grad), held)
+        params, held = jax.tree.map(lambda a, b: jnp.where(good, a, b), (optax.apply_updates(params, step), new), (params, held))
+        return params, held, ~good  # a broken gradient teaches nothing, and it is counted
 
     check = jax.jit(lambda params, s, key: run(params, s, key, 0.)[1].mean())
-    cost, history, good = Counter({"moves simulated": 0, "updates": 0}), [], 0
+    cost, history, good = Counter({"moves simulated": 0, "updates": 0, "broken gradients": 0}), [], 0
     while True:
         key, k1 = jax.random.split(key)
         wins = float(check(params, b.pack([t.start(rng) for _ in range(games)]), k1))
@@ -491,7 +492,8 @@ def _through_time(t, b, budget, seed, student, games, rate, until, verbose):
             break
         for _ in range(10):
             key, k1 = jax.random.split(key)
-            params, held = update(params, held, b.pack([t.start(rng) if i % 2 else middle() for i in range(games)]), k1)
+            params, held, broken = update(params, held, b.pack([t.start(rng) if i % 2 else middle() for i in range(games)]), k1)
+            cost["broken gradients"] += int(broken)
             cost["moves simulated"] += games * limit
             cost["updates"] += 1
 

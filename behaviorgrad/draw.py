@@ -12,7 +12,7 @@ import random
 from typing import NamedTuple
 
 from .number import plain
-from .program import LOSE, WIN, Choice, Many, Real, task
+from .program import LOSE, WIN, Choice, Flag, Many, Real, task
 from .freedom import lines
 from .report import report
 from .rivals import slope, trace
@@ -51,13 +51,17 @@ def _rule(f, at, points=60):
         kind = f.kinds[k]
         for i in range(len(base[k])) if isinstance(kind, Many) else (None,):
             one = kind.kind if isinstance(kind, Many) else kind
-            if isinstance(one, Choice) or None in (one.low, one.high):
+            if isinstance(one, (Choice, Flag)) or None in (one.low, one.high):
                 continue
             along = k if i is None else f"{k}[{i}]"
             put = lambda x: base | {k: x if i is None else [*base[k][:i], x, *base[k][i + 1:]]}
             look = lambda x: (float(plain(f(**put(x)))), slope(f, along, **put(x)))
             places.append((along, k, i, float(one.low), float(one.high)))
-            line, breaks = _line(look, float(one.low), float(one.high), points)
+            whole = [(x, *look(x)) for x in range(one.low, one.high + 1)] if one.whole else []
+            if any(s.kind == "none" for *_, s in whole):  # a whole number that runs into `%` or a position: points, and no slope between them
+                line, breaks = [dict(x=x, y=_finite(y), slope=None) for x, y, _ in whole], []
+            else:
+                line, breaks = _line(look, float(one.low), float(one.high), points)
             here = base[k] if i is None else base[k][i]
             for p in line:
                 p["limits"] = [f"{which} by {float(lead):.3g}" for which, lead in _limits(f, put(p["x"]))]
