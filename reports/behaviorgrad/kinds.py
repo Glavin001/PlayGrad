@@ -67,7 +67,7 @@ def source(kind):
         want, exact = {k: r.randint(1, room[k]) for k in r.sample(names, r.randint(1, 2))}, r.random() < .5
         def goal(s): return sum((bg.abs(getattr(s, k) - v) if exact else bg.max(0, v - getattr(s, k))) for k, v in want.items()) <= 0
         fields = {k: bg.Count(0, room[k], start=r.choice([0, r.randint(0, room[k])])) for k in names}
-        return many._program(fields, [*acts, special], goal), [many._program(fields, acts, goal)]
+        return many._program(fields, [*acts, special], goal), [[len(acts)]]
     return make
 
 

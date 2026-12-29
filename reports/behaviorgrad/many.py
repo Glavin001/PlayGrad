@@ -111,16 +111,19 @@ def registers(r):
 
 
 def chance(pick, to, won, limit):
-    """The chance to win from the first state when every turn takes one of the picked options at random"""
+    """For many programs [program, state, option]: the chance to win from the first state when every turn takes one of the picked options at random"""
     import numpy as np
-    odds, at = pick / np.maximum(pick.sum(1, keepdims=True), 1), np.eye(len(won))[0]
-    over = won | ~pick.any(1)
-    for _ in range(int(limit)):
-        new = at * over
-        np.add.at(new, to.reshape(-1), ((at * ~over)[:, None] * odds).reshape(-1))
-        at = new
-    assert abs(at.sum() - 1) < 1e-6
-    return at[won].sum()
+    programs, states, options = pick.shape
+    odds = pick / np.maximum(pick.sum(2, keepdims=True), 1)
+    over = won | ~pick.any(2)
+    odds, line = np.where(over[..., None], 0, odds), (to + np.arange(programs)[:, None, None] * states).reshape(-1)
+    at = np.zeros((programs, states))
+    at[:, 0] = 1
+    for turn in range(int(limit.max())):
+        new = at * over + np.bincount(line, (at[..., None] * odds).reshape(-1), programs * states).reshape(programs, states)
+        at = np.where((turn < limit)[:, None], new, at)
+    assert (abs(at.sum(1) - 1) < 1e-6).all()
+    return (at * won).sum(1)
 
 
 def habits(options, open_):
@@ -128,82 +131,121 @@ def habits(options, open_):
     import numpy as np
     may = open_ & (options[..., 0] > 0)
     after = np.where(may, options[..., 2], np.inf)
-    return may, may & (after <= after.min(1, keepdims=True))
+    return may, may & (after <= after.min(-1, keepdims=True))
 
 
-def make(family, path, amount, seed, other=None, source=None, turns=False):
+def make(family, path, amount, seed, other=None, source=None, turns=False, tries=2048):
     """Programs that need at least 4 moves and are rarely won without thought, each a different one, solved and read by the language.
-    source(chance) -> (program, less): every program in less lacks a part, and has to be harder or impossible to win."""
+    source(chance) -> (program, without): without each of these moves the program has to be harder or impossible to win."""
     import numpy as np
-    import behaviorgrad as bg
-    from behaviorgrad.reading import OPTION, PAIR, QUANTITY, Reader
-    r, seen, tried, began = random.Random(f"{family} {seed}"), set(), 0, time.time()
-    out = {k: [] for k in ("quantities", "options", "pairs", "next", "after", "open", "won", "first", "far", "one", *["turns"] * turns)}
-    count = 0
-    seen |= {str(n) for n in np.load(other)["names"]} if other else set()
-    names = []
-    while len(out["first"]) < amount:
-        tried += 1
-        program, less = source(r) if source else (globals()[family](r), [])
-        try:
-            sol = bg.solve(program, most=STATES)
-        except bg.TooLarge:
-            continue
-        n, moves = len(sol.states), len(sol.task.moves)
-        if moves > OPTIONS or not 4 <= sol.far[0] < math.inf:
-            continue
-        nxt = np.array([[to[0][2] for to in line] if line else [i] * moves for i, line in enumerate(sol.next)])
-        won = np.array([s.stage == bg.WIN for s in sol.states])
-        luck = chance(np.ones_like(nxt, bool), nxt, won, 2 * sol.far[0])
-        name = str((n, sol.far[0], sorted(Counter(sol.far).items()), sorted(sol.states[0].dict().values()), round(float(luck), 9)))
-        if luck > .2 or name in seen:  # the same program under other names counts once
-            continue
-        seen.add(name)
-        if any(bg.solve(p, most=STATES).far[0] <= sol.far[0] for p in less):
-            continue
-        read = Reader(sol.task)
-        said = [read(s) for s, w in zip(sol.states, won) if not w]
-        q, o, p = np.zeros((n, FIELDS, QUANTITY)), np.zeros((n, OPTIONS, OPTION)), np.zeros((n, OPTIONS, FIELDS, PAIR))
-        f = len(sol.task.fields)
-        q[~won, :f], o[~won, :moves], p[~won, :moves, :f] = [x[0] for x in said], [x[1] for x in said], [x[2] for x in said]
-        if max(chance(pick[:, :moves], nxt, won, 2 * sol.far[0]) for pick in habits(o, np.arange(OPTIONS) < moves)) > .2:
-            continue
-        names.append(name)
-        after = np.full((n, OPTIONS), np.inf)
-        after[:, :moves] = [[sol._after(to) for to in line] if line else [0] * moves for line in sol.next]
-        to = np.tile(np.arange(n)[:, None], (1, OPTIONS))
-        to[:, :moves] = nxt
-        one = np.zeros(n)  # on the way of the one perfect game
-        i = 0
-        while not won[i]:
-            one[i], i = 1, nxt[i, int(after[i].argmin())]
-        extra = {}
-        if turns:
-            extra["turns"] = np.zeros((n, OPTIONS, FIELDS, FIELDS, 2))
-            extra["turns"][~won, :moves, :f, :f] = [read.turns(s) for s, w in zip(sol.states, won) if not w]
-        for k, v in dict(quantities=q, options=o, pairs=p, next=to + count, after=after, open=np.arange(OPTIONS) < moves, won=won, far=sol.far, one=one, **extra).items():
-            out[k].append(np.broadcast_to(v, (n, OPTIONS)) if k == "open" else v)
-        out["first"].append(count)
-        count += n
-    first = np.array(out.pop("first"))
+    from behaviorgrad import bulk
+    from behaviorgrad.reading import Reader
+    r, tried, began = random.Random(f"{family} {seed}"), 0, time.time()
+    seen, out, names, count = {str(n) for n in np.load(other)["names"]} if other else set(), {}, [], 0
+    while len(names) < amount:
+        made = [source(r) if source else (globals()[family](r), []) for _ in range(tries)]
+        tried += tries
+        rules = [bulk.Rules(p) for p, _ in made]
+        fit = [i for i, x in enumerate(rules) if len(x.moves) <= OPTIONS]
+        rules, without = [rules[i] for i in fit], [made[i][1] for i in fit]
+        s = bulk.solve(rules, STATES, wanted=lambda far, _: (far >= 4) & np.isfinite(far))
+        limit, moves = 2 * s.far[:, 0], np.array([len(x.moves) for x in s.rules])
+        open_ = np.arange(s.next.shape[2]) < moves[:, None, None]
+        luck = chance(np.broadcast_to(open_, s.next.shape), s.next, s.won, limit)
+        name = [str((int(n), int(far[0]), sorted(Counter(int(f) if f < math.inf else math.inf for f in far[:n].tolist()).items()), sorted(at[0, :len(x.names)].tolist()), round(float(l), 9)))
+                for n, far, at, x, l in zip(s.count, s.far, s.state, s.rules, luck)]
+        good = np.flatnonzero(luck <= .2)
+        needed = {i: [without[s.kept[i]][k] for k in range(len(without[s.kept[i]]))] for i in good}
+        harder = {i: True for i in good}
+        for k in range(max(map(len, needed.values()), default=0)):
+            some = [i for i in good if len(needed[i]) > k]
+            less = bulk.solve([s.rules[i] for i in some], STATES, [needed[i][k] for i in some]).without
+            for i, far in zip(some, less):
+                harder[i] &= bool(far > s.far[i, 0])
+        q, o, p = (x.astype(np.float16) for x in bulk.read(s))
+        easy = np.max([chance(pick, s.next, s.won, limit) for pick in habits(o, open_)], 0) > .2
+        for i in good:
+            if name[i] in seen or len(names) == amount:  # the same program under other names counts once
+                continue
+            seen.add(name[i])
+            if not harder[i] or easy[i]:
+                continue
+            names.append(name[i])
+            n, m, f = s.count[i], moves[i], len(s.rules[i].names)
+            won, far, nxt = s.won[i, :n], s.far[i, :n], s.next[i, :n, :m]
+            one = np.zeros(n)  # on the way of the one perfect game
+            after = np.full((n, OPTIONS), np.inf)
+            after[:, :m] = np.where(won[:, None], 0, 1 + far[nxt])
+            to = np.tile(np.arange(n)[:, None], (1, OPTIONS))
+            to[:, :m] = nxt
+            at = 0
+            while not won[at]:
+                one[at], at = 1, nxt[at, int(after[at].argmin())]
+            row = dict(quantities=_wide(q[i, :n], (FIELDS,)), options=_wide(o[i, :n], (OPTIONS,)), pairs=_wide(p[i, :n], (OPTIONS, FIELDS)), next=to + count, after=after,
+                       open=np.broadcast_to(np.arange(OPTIONS) < m, (n, OPTIONS)), won=won, far=far, one=one, first=[count])
+            if turns:
+                read, row["turns"] = Reader(s.rules[i].task), np.zeros((n, OPTIONS, FIELDS, FIELDS, 2))
+                row["turns"][~won, :m, :f, :f] = [read.turns(read.task.start(**dict(zip(s.rules[i].names, x)))) for x, w in zip(s.state[i, :n, :f].tolist(), won) if not w]
+            for k, v in row.items():
+                out.setdefault(k, []).append(v)
+            count += n
     data = {k: np.concatenate(v) for k, v in out.items()}
-    np.savez(path, first=first, names=np.array(names), **{k: v.astype(np.float16 if v.dtype.kind == "f" else v.dtype) for k, v in data.items()})
-    far = data["far"][first]
+    far = data["far"][data["first"]]
+    np.savez(path, names=np.array(names), **{k: v.astype(np.float16 if v.dtype.kind == "f" else v.dtype) for k, v in data.items()})
     print(f"{family}: {amount} programs from {tried} tries, {count} states, {statistics.median(far):.0f} moves in the middle and {max(far):.0f} at most, {time.time() - began:.0f} s", flush=True)
+
+
+def _wide(x, shape):
+    """Cut or filled up with nothing after the first axis"""
+    import numpy as np
+    out = np.zeros((len(x), *shape, x.shape[-1]), x.dtype)
+    cut = tuple(slice(min(a, b)) for a, b in zip(x.shape[1:], shape))
+    out[(slice(None), *cut)] = x[(slice(None), *cut)]
+    return out
 
 
 # The student
 
-def network(turns=False):
+def _tell():
+    """The messages between options and quantities: relu(pair + quantity + option), the first half summed for each option and the second for each quantity.
+    A GPU spends most of its time on moving numbers here. So nothing is stored for the pairs, each sum works them out again. The barriers keep the compiler from undoing that."""
+    import jax
+    import jax.numpy as jnp
+    apart = jax.lax.optimization_barrier
+
+    def total(e, q, o, both):
+        def half(side, axis):
+            e_, q_, o_ = apart((e, q, o))
+            return jnp.where(both, jnp.maximum(e_[..., side] + q_[:, None, :, side] + o_[:, :, None, side], 0), 0).sum(axis)
+        return half(slice(None, WIDTH), 2), half(slice(WIDTH, None), 1)
+    tell = jax.custom_vjp(total)
+
+    def back(kept, g):
+        def pulled():
+            (e, q, o), (to_o, to_q) = apart((kept[:3], g))
+            shape = *e.shape[:3], WIDTH
+            asked = jnp.concatenate([jnp.broadcast_to(to_o[:, :, None], shape), jnp.broadcast_to(to_q[:, None], shape)], -1)
+            return jnp.where((e + q[:, None] + o[:, :, None] > 0) & kept[3], asked, 0)
+        return pulled(), pulled().sum(1), pulled().sum(2), None
+    tell.defvjp(lambda *x: (total(*x), x), back)
+    return tell
+
+
+def network(turns=False, half=False):
     """Quantities and options tell each other about themselves, over and over with the same weights. Any number of either fits, in any order.
-    turns: it also reads how the result of an option turns with each quantity, and hears from those quantities along it."""
+    turns: it also reads how the result of an option turns with each quantity, and hears from those quantities along it.
+    half: the messages take half the room (bfloat16). What is learnt, the averages and the scores keep full precision."""
     import jax
     import jax.numpy as jnp
     from behaviorgrad.reading import OPTION, PAIR, QUANTITY
 
     def dense(key, a, c, scale=1.): return jax.random.normal(key, (a, c)) * scale / math.sqrt(a), jnp.zeros(c)
-    def put(p, x): return x @ p[0] + p[1]
-    def level(x): return (x - x.mean(-1, keepdims=True)) / jnp.sqrt(x.var(-1, keepdims=True) + 1e-5)  # also for rows that are empty
+    low, full, tell = jnp.bfloat16 if half else jnp.float32, jnp.float32, _tell()
+    def put(p, x): return x.astype(low) @ p[0].astype(low) + p[1].astype(low)
+    def last(p, x): return x @ p[0] + p[1]
+    def level(x):
+        x = x.astype(full)
+        return (x - x.mean(-1, keepdims=True)) / jnp.sqrt(x.var(-1, keepdims=True) + 1e-5)  # also for rows that are empty
 
     def init(key):
         k, w = jax.random.split(key, 10), WIDTH
@@ -215,17 +257,16 @@ def network(turns=False):
         """x: a batch of moments. Returns a score for every option, and one number for the moment"""
         there, open_ = (x["quantities"][..., -1:] != 0) | (jnp.abs(x["pairs"]).sum((1, 3))[..., None] > 0) | (x["quantities"][..., 4:5] > 0), x["open"][..., None]
         q, o, e = put(p["q"], x["quantities"]) * there, put(p["o"], x["options"]) * open_, put(p["p"], x["pairs"])
-        both = (there[:, None] & open_[:, :, None]).astype(jnp.float32)
+        both = there[:, None] & open_[:, :, None]
         if turns:  # [moment, option, quantity, other, up or down]
             own = jnp.diagonal(x["turns"], axis1=2, axis2=3).swapaxes(2, 3)
             e = e + put(p["own"], jnp.concatenate([own, x["turns"].sum(3) - own], -1))
         for _ in range(ROUNDS):
-            heard = sum(jnp.einsum("boji,biw->bojw", x["turns"][..., c], put(p[k], level(q)) * there) for c, k in enumerate(("up", "down"))) if turns else 0
-            to_o, to_q = jnp.split(jax.nn.relu(e + heard + put(p["fq"], level(q))[:, None] + put(p["fo"], level(o))[:, :, None]) * both, 2, -1)
-            to_o, to_q = to_o.sum(2), to_q.sum(1)
-            o = o + put(p["ob"], jax.nn.relu(put(p["oa"], jnp.concatenate([level(o), to_o], -1))))
-            q = q + put(p["qb"], jax.nn.relu(put(p["qa"], jnp.concatenate([level(q), to_q], -1))))
-        return jnp.where(x["open"], put(p["score"], level(o))[..., 0], -1e9), put(p["value"], (level(o) * open_).sum(1) / open_.sum(1))[..., 0]
+            heard = sum(jnp.einsum("boji,biw->bojw", x["turns"][..., c].astype(low), put(p[k], level(q)) * there) for c, k in enumerate(("up", "down"))) if turns else 0
+            to_o, to_q = tell(e + heard, put(p["fq"], level(q)), put(p["fo"], level(o)), both)
+            o = o + put(p["ob"], jax.nn.relu(put(p["oa"], jnp.concatenate([level(o).astype(low), to_o], -1))))
+            q = q + put(p["qb"], jax.nn.relu(put(p["qa"], jnp.concatenate([level(q).astype(low), to_q], -1))))
+        return jnp.where(x["open"], last(p["score"], level(o))[..., 0], -1e9), last(p["value"], (level(o) * open_).sum(1) / open_.sum(1))[..., 0]
     return init, apply
 
 

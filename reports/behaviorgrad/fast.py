@@ -19,16 +19,17 @@ def trainer(d, how, total, rate):
     import jax
     import jax.numpy as jnp
     import optax
-    init, apply = network("turns" in d)
+    init, apply = network("turns" in d, half=True)
     look, play, _, best, first = tools(apply)
     lesson = best if how == "judge" else first
     opt = optax.chain(optax.clip_by_global_norm(1.), optax.adam(optax.cosine_decay_schedule(rate, total)))
     n = len(d["won"])
     useful = ~d["won"] & jnp.isfinite(d["far"])
 
-    def draw(key, among, count, amount):
-        """Any of the marked states, all equally likely. among: how many are marked up to each state"""
-        return jnp.searchsorted(among, jax.random.randint(key, (amount,), 0, jnp.maximum(count, 1)), side="right")
+    def draw(keys, among, amount):
+        """For every key any of the marked states, all equally likely. among: how many are marked up to each state"""
+        i = jax.vmap(lambda k: jax.random.randint(k, (amount,), 0, jnp.maximum(among[-1], 1)))(keys)
+        return jnp.searchsorted(among, i.reshape(-1), side="right", method="scan_unrolled").reshape(i.shape)
 
     def round_(carry, key, firsts, count, path):
         params, held, book = carry
@@ -42,13 +43,13 @@ def trainer(d, how, total, rate):
             fresh = book = path
         among, latest = jnp.cumsum(book), jnp.cumsum(fresh)
 
-        def update(c, key):
-            k, l = jax.random.split(key)
-            half = ROWS // 2
-            i = jnp.concatenate([draw(k, latest, latest[-1], half), draw(l, among, among[-1], half)])
+        k, l = jnp.moveaxis(jax.vmap(jax.random.split)(jax.random.split(c, 40)), 1, 0)
+        rows = jnp.concatenate([draw(k, latest, ROWS // 2), draw(l, among, ROWS // 2)], 1)  # all at once: a search in every update costs more than it finds
+
+        def update(c, i):
             step, held = opt.update(jax.grad(lambda p: lesson(p, d, i).mean())(c[0]), c[1])
             return (optax.apply_updates(c[0], step), held), None
-        (params, held), _ = jax.lax.scan(update, (params, held), jax.random.split(c, 40))
+        (params, held), _ = jax.lax.scan(update, (params, held), rows)
         return (params, held, book), book.sum()
 
     def one(seed, firsts, count, path):
@@ -88,7 +89,7 @@ def teach(table, d, students, how, total, rate):
     path = paths(table, [p for _, p in students]) if how == "copy" else np.zeros((len(students), 1), bool)
     params, _ = trainer(d, how, total, rate)(jnp.array([s for s, _ in students]), jnp.asarray(firsts), jnp.array([len(p) for _, p in students]), jnp.asarray(path))
     assert all(bool(jnp.isfinite(v).all()) for v in jax.tree.leaves(params)), "a student fell apart"
-    wins = tools(network("turns" in d)[1])[2]
+    wins = tools(network("turns" in d, half=True)[1])[2]
     go = jax.jit(jax.vmap(lambda p, i: wins(p, d, i), (0, None)))
     i = table["first"]
     full = np.concatenate([i, np.repeat(i[:1], -len(i) % 256)])

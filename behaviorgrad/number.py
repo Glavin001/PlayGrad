@@ -453,7 +453,8 @@ def where(condition, yes, no):
     yes, no = lift(yes), lift(no)
     xp = library(truth)
     if not xp:
-        return yes if truth else no
+        n = yes if truth else no
+        return Num(n.v, n.d, n.span, n.whole, ("where", condition.tree, yes.tree, no.tree)) if isinstance(condition, Fact) else n
     span = yes.span and no.span and (builtins.min(yes.span[0], no.span[0]), builtins.max(yes.span[1], no.span[1]))
     return Num(xp.where(truth, yes.v, no.v), 0, span, yes.whole and no.whole, ("where", condition.tree if isinstance(condition, Fact) else "?", yes.tree, no.tree))
 

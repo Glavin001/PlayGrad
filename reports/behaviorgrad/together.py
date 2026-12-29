@@ -87,7 +87,7 @@ def mixture(pair):
             want = {k: r.randint(0, room[k]) for k in r.sample(names, 1 if last == "jugs" else r.randint(1, 2))}
             def goal(s): return sum(bg.abs(getattr(s, k) - v) for k, v in want.items()) <= 0
         fields = {k: bg.Count(0, room[k], start=r.choice([0, r.randint(0, room[k])])) for k in names} | {k: bg.Flag(start=bool(r.getrandbits(1))) for k in lamps}
-        return _program(fields, [a for _, a in acts], goal), [_program(fields, [a for k, a in acts if k != kind], goal) for kind in kinds]
+        return _program(fields, [a for _, a in acts], goal), [[i for i, (k, _) in enumerate(acts) if k == kind] for kind in kinds]
     return source
 
 
@@ -112,7 +112,7 @@ def altered(family):
             bg.need(getattr(s, a) >= 2)
             setattr(s, a, getattr(s, a) // 2)
         new = swap if family == "switches" or r.random() < .5 else halve
-        return type("Made", (base,), dict(extra=bg.action(new))), [base]
+        return type("Made", (base,), dict(extra=bg.action(new))), [[len(t.moves)]]
     return source
 
 
