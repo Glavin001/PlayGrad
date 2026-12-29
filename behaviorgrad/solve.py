@@ -9,6 +9,7 @@
 All answer `steps(state)`, `after(state, move)` (steps to win when this move comes first) and `kind`.
 With dice, steps means the number of certain steps that would be worth as much: a win counts GAMMA per step of delay. Dead ends are at infinity.
 """
+from collections import defaultdict
 import heapq
 import itertools
 import math
@@ -154,6 +155,18 @@ class Solution(Teacher):
     def table(self):
         """Steps to win after every option in every state."""
         return [[self._after(to) for to in row] for row in self.next]
+
+    def torn(self):
+        """Groups of states that look the same to the student but need different moves. Nobody can play the best move in all of them, so best moves are the wrong thing to teach."""
+        if self.task.see is None:  # the student sees everything
+            return []
+        table, alike = self.table(), defaultdict(list)
+        good = {i: {m for m, a in enumerate(row) if a <= min(row) + 1e-6} for i, (s, row) in enumerate(zip(self.states, table)) if s.stage not in (WIN, LOSE) and min(row) < math.inf}
+        for i, best in good.items():
+            if len(best) < len(table[i]):
+                s = self.states[i]
+                alike[(s.stage, *map(str, self.task.view(s)))].append(i)
+        return [group for group in alike.values() if not set.intersection(*(good[i] for i in group))]
 
 
 class Search(Teacher):

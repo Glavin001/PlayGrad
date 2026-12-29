@@ -5,6 +5,8 @@ from .freedom import accepts, either_order, follows, laws, lines, meaning, same
 from .gradient import gradient
 from .number import abs_ as abs, chance, cos, exp, log, max_ as max, min_ as min, need, opaque, sin, sqrt, step, tanh, where
 from .program import LOSE, WIN, Choice, Count, Flag, Game, Machine, Many, Move, Real, Task, Thing, action, rule, task
+from .record import INF, NoSteps
+from .record import Table as table
 from .report import report
 from .rivals import fits, question, rivals, see, settings, slope, trace
 from .signals import Reward, lessons, play, relabel, review, signals

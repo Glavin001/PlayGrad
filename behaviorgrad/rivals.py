@@ -40,8 +40,9 @@ def _wrap(f, inputs, along=None, side=0):
     for k, kind in f.kinds.items():
         if k not in inputs:
             raise TypeError(f"{f.__name__} needs {k}")
-        n = (Many(kind.kind, len(inputs[k])) if isinstance(kind, Many) else kind).wrap(inputs[k], k)  # a rule takes a row of any length
-        for name, one in ((f"{k}[{i}]", m) for i, m in enumerate(n)) if isinstance(n, list) else ((k, n),):
+        row = isinstance(kind, Many) and (kind if kind.over else Many(kind.kind, len(inputs[k])))  # a rule takes a row of any length
+        n = row.wrap(row.flat(inputs[k]), k) if row else kind.wrap(inputs[k], k)
+        for name, one in ((k + row.name(i), m) for i, m in enumerate(n)) if row else ((k, n),):
             if isinstance(one, Num) and isinstance(one.v, int) and not one.whole:
                 one.v = Fraction(one.v)
             if name == along:

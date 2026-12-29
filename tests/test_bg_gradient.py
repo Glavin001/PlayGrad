@@ -165,7 +165,7 @@ def test_what_it_cannot_do_it_says():
 # Teaching
 
 def test_the_gradient_teaches_to_look_first_and_best_moves_do_not():
-    taught, told = bg.teach(Doors, guide="gradient"), bg.teach(Doors, budget=5_000)
+    taught, told = bg.teach(Doors, guide="gradient"), bg.teach(Doors, teacher=bg.Solution(Doors), budget=5_000)
     assert taught.wins == 1 and taught.cost["moves simulated"] == 24 and taught.cost["broken gradients"] == 0
     s = bg.task(Doors).start(side=1)
     assert [str(taught.choose(s)), str(told.choose(s))] in [["look", "go(way=0)"], ["look", "go(way=1)"]]

@@ -158,7 +158,7 @@ def _pick_teacher(t, cells):
         return None  # solve what the student meets, start by start
 
 
-GUIDES = "relax", "true", "method", "gradient"
+GUIDES = "relax", "true", "method", "gradient", "steps"  # steps: only for a bg.rule
 
 
 def teach(program, budget=None, seed=0, student=None, teacher=None, ways=(), guide="relax", losses=None, games=64, updates=None, rows=256, rate=None, cells=20_000, until=1., weight=1., verbose=False, watch=None):
@@ -167,6 +167,7 @@ def teach(program, budget=None, seed=0, student=None, teacher=None, ways=(), gui
 
     guide says how much of the known method the student is held to:
         "relax"   every option is judged by the best way known so far: a solver, the author's coach, other `ways`, and the student's own. All equally good options count as right.
+                  If states that look the same to the student need different moves, no option is right in all of them. Then this is "gradient". bg.report names such states.
         "true"    only the result counts. No known way is shown, the student learns from its own wins alone.
         "method"  do as the author does: one move is right. For procedures that have to be followed.
         "gradient" learn from the gradient of the student's own win value. For programs whose states can be listed. No best move is shown,
@@ -186,11 +187,13 @@ def teach(program, budget=None, seed=0, student=None, teacher=None, ways=(), gui
     if is_rule(program):
         from .calculation import teach as calculate
         return calculate(program, budget or 1000, seed, student, guide, rate, updates, rows, weight, verbose)
+    if guide == "steps":
+        raise ValueError("guide='steps' is for a bg.rule. A game is taught move by move anyway")
     if guide == "gradient":
         if hasattr(program, "answer"):
             raise ValueError("a bg.check already teaches through its conditions. The gradient of winning is for games")
         return _by_gradient(program, teacher, budget or 1_000_000, seed, student, losses, games, updates, rate, until, cells, verbose, watch)
-    updates, rate = updates or 20, rate or 3e-3
+    asked, updates, rate = (updates, rate), updates or 20, rate or 3e-3
     if hasattr(program, "answer"):
         return _answers(program, ways, guide, budget or 1_000_000, seed, student, rows, rate, until, verbose)
     t, b = task(program), batch(program)
@@ -199,6 +202,8 @@ def teach(program, budget=None, seed=0, student=None, teacher=None, ways=(), gui
         teacher = None
     elif teacher is None:
         teacher = Coach(t, *ways) if ways or guide == "method" and t.coach else _pick_teacher(t, cells)
+        if guide == "relax" and losses is None and isinstance(teacher, Solution) and teacher.torn():  # some states look the same to the student and need different moves
+            return _by_gradient(program, teacher, budget or 1_000_000, seed, student, losses, games, *asked, until, cells, verbose, watch)
     budget = budget or (1_000_000_000 if isinstance(teacher, Tries) else 1_000_000)  # trying out needs many moves, but they are cheap
     if teacher and teacher.kind == "surrogate":
         if guide == "method":

@@ -10,16 +10,13 @@ import math
 
 from .number import NEEDS, Fact, Tape, every, nearest, plain
 from .program import LOSE, WIN, Count, task
+from .record import names
 
 QUANTITY, OPTION, PAIR = 6, 4, 5  # how many numbers are said of each
 
 
 def _names(tree, found):
-    if isinstance(tree, str):
-        found.add(tree)
-    elif isinstance(tree, tuple):
-        for part in tree[1:]:
-            _names(part, found)
+    found.update(names(tree))
     return found
 
 

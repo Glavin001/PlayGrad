@@ -168,13 +168,30 @@ RUNS_OF = 50, 200, 1000, 5000
 SAYS = "results", "steps", "gradient", "more results", "more results, larger batches"
 
 
+def _shortest():
+    """The shortest way as it was written for this study, with every step named by hand"""
+    import behaviorgrad as bg
+    from behaviorgrad.programs.roads import PLACES
+    roads = [(i, j) for i in range(PLACES) for j in range(i + 1, PLACES)]
+
+    @bg.rule
+    def shortest(slow: bg.Many(bg.Real(1, 5, "min per km"), len(roads))):
+        minutes = {road: s * (road[1] - road[0]) ** .8 for road, s in zip(roads, slow)}
+        first = [0.]
+        for j in range(1, PLACES):
+            first.append(bg.min(*(first[i] + minutes[i, j] for i in range(j))))
+            bg.step(first=first[j])
+        return first[-1]
+    return shortest
+
+
 def calculate(task, who, runs, rate, seeds, updates=4000):
     """Errors on 4,000 new inputs, divided by the standard deviation of the results"""
     from behaviorgrad.calculation import compiled, teach
     from behaviorgrad.learn import Net
     from behaviorgrad.programs.product import product
-    from behaviorgrad.programs.roads import PLACES, shortest
-    f = dict(product=product, shortest=shortest)[task]
+    from behaviorgrad.programs.roads import PLACES
+    f = dict(product=product, shortest=_shortest())[task]
     numbers = 1 + len(compiled(f).parts)
     began, errors = time.time(), {}
     for seed in seeds:

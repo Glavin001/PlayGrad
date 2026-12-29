@@ -140,17 +140,7 @@ def _countable(t, sol, out):
             bad.append(f"stage {s!r} is never reached")
 
     # What the student cannot see
-    alike = defaultdict(list)
-    for i in matter:
-        s = sol.states[i]
-        alike[(s.stage, *map(str, t.view(s)))].append(i)
-    torn = []
-    for group in alike.values():
-        common = set(range(len(t.moves)))
-        for i in group:
-            common &= {m for m, a in enumerate(table[i]) if a <= min(table[i]) + 1e-6}
-        if not common:
-            torn.append(group)
+    torn = sol.torn()
     if idle:
         out["moves that never help" + " a player who sees everything" * bool(torn)] = idle
     if torn:
@@ -214,7 +204,28 @@ def _rule(f, cases=256):
         out[f"gradient of {name}"] = ". ".join(words)
         if broken := int((~np.isfinite(s)).sum()):
             out["problems"].append(f"the gradient of {name} is broken for {broken} of {cases} inputs. bg.teach leaves them out")
+    _steps(f, out)
     return out
+
+
+def _steps(f, out):
+    """What bg.teach(f, guide="steps") would be taught from, and the lines that this student cannot learn"""
+    from .steps import Desk, NoDecision, NoSteps, steps_of
+    try:
+        s = steps_of(f)
+        straight = Desk(f).crooked()
+    except NoDecision:
+        out["steps"] = "none, the whole rule is one formula"
+        return
+    except (NoSteps, RuntimeError) as e:
+        out["problems"].append(f"it cannot be taught step by step. {e}")
+        return
+    out["steps"] = f"{len(s.steps)} with {sum(len(x.options) for x in s.steps)} options, over {len(s.ways)} ways through the code" if len(s.ways) > 1 else f"{len(s.steps)} with {sum(len(x.options) for x in s.steps)} options"
+    for line, a, b in s.torn:
+        out["problems"].append(f"{line} cannot be learned in steps: earlier `if`s decide whether it is {a} or {b}. Pick what changes with bg.min, bg.max or bg.where, or write it into a bg.table")
+    for line, share, step, option, name in straight:
+        if share > .1 and line not in {t[0] for t in s.torn}:
+            out["problems"].append(f"{line} cannot be learned in steps: which number it reads follows no straight-line formula of step and option for {share:.0%} of them, for example {name} for {step.cell.name}" + f", option {','.join(map(str, option))}" * bool(option))
 
 
 def _clash(sol, table, group):

@@ -106,9 +106,27 @@ class Choice(Kind):
 
 
 class Many(Kind):
-    """A row of n quantities: s.stock[i]."""
-    def __init__(self, kind, n, start=None):
-        self.kind, self.n, self.given = kind, n, start
+    """A row of n quantities: s.stock[i]. In a rule, over= names the place of each: bg.Many(bg.Real(1, 5), over=[(0, 1), (0, 2)]) arrives as a dict, slow[0, 1]."""
+    def __init__(self, kind, n=None, start=None, over=None):
+        self.over = None if over is None else list(over)
+        if n is None and over is None:
+            raise TypeError("bg.Many needs a number of quantities, or over= with their places")
+        self.kind, self.n, self.given = kind, len(self.over) if n is None else n, start
+    def place(self, i):
+        """The place of number i as whole numbers"""
+        place = i if self.over is None else self.over[i]
+        return place if isinstance(place, tuple) else (place,)
+    def name(self, i): return f"[{','.join(map(str, self.place(i)))}]"
+    def flat(self, values):
+        """A list of n numbers, whether the caller gave a list or a dict with places"""
+        return [values[at] for at in self.over] if self.over is not None and hasattr(values, "items") else values
+    def row(self, values):
+        """What the author's code gets"""
+        if self.over is None or hasattr(values, "items"):
+            return values
+        if len(values) != self.n:
+            raise ValueError(f"{self.n} numbers expected, one for every place, not {len(values)}")
+        return dict(zip(self.over, values))
     def first(self, rng): return [self.kind.first(rng) for _ in range(self.n)] if self.given is None else list(self.given)
     def starts(self):
         if self.given is not None:
@@ -117,7 +135,7 @@ class Many(Kind):
         return None if one is None or len(one) ** self.n > 1e6 else [list(p) for p in itertools.product(one, repeat=self.n)]
     def draw(self, rng): return [self.kind.draw(rng) for _ in range(self.n)]
     def values(self): return None
-    def wrap(self, value, name): return [self.kind.wrap(value[i], f"{name}[{i}]") for i in range(self.n)]
+    def wrap(self, value, name): return [self.kind.wrap(value[i], name + self.name(i)) for i in range(self.n)]
     def bare(self, value):
         if len(value) != self.n:
             raise ValueError(f"a row of {self.n} became a row of {len(value)}")
@@ -161,6 +179,13 @@ def rule(f):
     for k, kind in kinds.items():
         if not isinstance(kind, Kind):
             raise TypeError(f"{f.__name__}: say what {k} can be, for example {k}: bg.Real(0, 10)")
+    if any(getattr(kind, "over", None) is not None for kind in kinds.values()):
+        inner, shape = f, inspect.signature(f)
+
+        @functools.wraps(inner)
+        def f(*args, **named):
+            given = shape.bind(*args, **named).arguments
+            return inner(**{k: kinds[k].row(v) if isinstance(kinds[k], Many) else v for k, v in given.items()})
     f.kinds = kinds
     f.hidden = [k for k, p in inspect.signature(f).parameters.items() if p.kind is p.KEYWORD_ONLY]
     f.seen = [k for k in kinds if k not in f.hidden]

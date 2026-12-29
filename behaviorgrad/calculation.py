@@ -1,7 +1,9 @@
 """Calculations: the gradient of a bg.rule, and a student that learns to calculate the same.
 
     bg.gradient(trip, SA=2, SB=6, AB=1, AT=7, BT=3)      how the result changes with every input. One backward pass gives all of them
+                                                         .steps: every decision on the way, with what each option gives, what it read and its slopes
     bg.teach(trip, budget=50)                            learns from 50 runs of the program: their results and their gradients
+    bg.teach(trip, budget=50, guide="steps")             learns every step of the program and then works through them by itself. See steps.py
 
 The rule runs exactly. A whole number, a flag or a choice that runs into `//`, `%`, a comparison or a position has no derivative there:
 bg.gradient says None and names the line, and bg.teach uses only the result for this input.
@@ -21,18 +23,20 @@ from .check import spread
 from .number import TAPE, WORDS, Pick, Tape, every, lift, plain
 from .program import Choice, Many
 from .reading import _names
+from .record import NoDecision, NoSteps
 from .rivals import _wrap, trace
 
 
 def _stopped(tree, found, inside=False):
     """Every name that runs into a step of a formula: under // or %, or in the condition of a bg.where"""
-    if isinstance(tree, str):
-        if inside:
+    todo, seen = [(tree, inside)], set()
+    while todo:
+        tree, inside = todo.pop()
+        if isinstance(tree, str) and inside:
             found.add(tree)
-    elif isinstance(tree, tuple):
-        inside = inside or tree[0] in ("//", "%") or tree[0] in WORDS
-        for part in tree[1:]:
-            _stopped(part, found, inside)
+        elif isinstance(tree, tuple) and (id(tree), inside) not in seen:  # parts can be shared, so look at each only once
+            seen.add((id(tree), inside))
+            todo += [(part, inside or tree[0] in ("//", "%") or tree[0] in WORDS) for part in tree[1:]]
     return found
 
 
@@ -51,10 +55,14 @@ class Rule:
     def _numbers(self, x):
         return [Pick(jnp.int32(jax.lax.stop_gradient(v)), kind.options, n) if isinstance(kind, Choice) else kind.wrap(v, n) for v, n, (*_, kind) in zip(x, self.names, self.parts)]
 
+    def named_numbers(self, numbers):
+        """Numbers in the order of the columns, as the rule's own inputs"""
+        numbers = iter(numbers)
+        return {k: [next(numbers) for _ in range(kind.n)] if isinstance(kind, Many) else next(numbers) for k, kind in self.f.kinds.items()}
+
     def _ways(self, x):
         """Every way through the rule for one row"""
-        numbers = iter(self._numbers(x))
-        named = {k: [next(numbers) for _ in range(kind.n)] if isinstance(kind, Many) else next(numbers) for k, kind in self.f.kinds.items()}
+        named = self.named_numbers(self._numbers(x))
 
         def run():
             out = self.f(**named)
@@ -157,17 +165,32 @@ class Slopes(dict):
     """{input: derivative of the result}. A row has a list. None: there is no derivative, and `why` names the operation and its line."""
     value = None
     why = {}
+    rule = given = None
+
+    @functools.cached_property
+    def steps(self):
+        """Every decision on the way to the result, see steps.View. NoSteps if the rule has none, or one that cannot be followed."""
+        from .steps import views
+        return views(self.rule, self.given)
 
     def __repr__(self):
         def say(k, v): return f"  {k}: " + (f"none, because of {self.why[k]}" if v is None else f"{v:+.4g}")
-        lines = [say(f"{k}[{i}]", x) for k, v in self.items() if isinstance(v, list) for i, x in enumerate(v)] + [say(k, v) for k, v in self.items() if not isinstance(v, list)]
-        return "\n".join([f"result {self.value:.6g}. One more of an input changes it by"] + lines)
+        def name(k, i): return k + self.rule.kinds[k].name(i)
+        lines = [say(name(k, i), x) for k, v in self.items() if isinstance(v, list) for i, x in enumerate(v)] + [say(k, v) for k, v in self.items() if not isinstance(v, list)]
+        out = [f"result {self.value:.6g}. One more of an input changes it by"] + lines
+        try:
+            steps, most = self.steps, 12
+        except (NoSteps, RuntimeError):
+            return "\n".join(out)
+        out.append(f"{len(steps)} steps on the way. `>` marks the option that counts, brackets hold its slope for each number it read" + f". The last {most}, all are in .steps" * (len(steps) > most))
+        return "\n".join(out + [repr(v) for v in steps[-most:]])
 
 
 def slopes(f, **inputs):
     """bg.gradient for a rule."""
     if missing := [k for k in f.kinds if k not in inputs]:
         raise TypeError(f"{f.__name__} needs {', '.join(missing)}")
+    inputs = {k: f.kinds[k].flat(v) if isinstance(f.kinds[k], Many) else v for k, v in inputs.items()}
     if trace(f, **inputs).blind:
         raise TypeError(f"{f.__name__} runs opaque code, which has no backward pass. bg.slope measures it from outside")
     r = compiled(f)
@@ -178,7 +201,7 @@ def slopes(f, **inputs):
         out[k] = s if at is None else out.get(k, []) + [s]
         if not ok:
             why[name] = r.why(name, inputs)
-    out.value, out.why = value, why
+    out.value, out.why, out.rule, out.given = value, why, f, inputs
     return out
 
 
@@ -193,13 +216,14 @@ class Calculator(NamedTuple):
     cost: dict
     teacher: str
     on: object       # on(rows) -> answers, for many inputs at once
+    steps: object = None  # with guide="steps": the student and what it can do, see steps.Taught
 
     def __repr__(self):
         return f"off by {self.error:.3g} on average on new inputs (the results spread by {self.spread:.3g}), taught by {self.teacher}. Cost: " + ", ".join(f"{v:,} {k}" for k, v in self.cost.items())
 
 
 LEFT_OUT = 1.001  # above 100% the slope added up along a line is further from the real change of the result than 0 is. Results alone teach better then: docs/research/gradient.md
-HOW = dict(true="results", gradient="results and the gradient", method="results and the author's steps")
+HOW = dict(true="results", gradient="results and the gradient", method="results and the author's steps", steps="every step of the program")
 
 
 def teach(f, runs=1000, seed=0, student=None, guide="relax", rate=None, updates=None, rows=256, weight=1., verbose=False, tests=4000):
@@ -208,14 +232,21 @@ def teach(f, runs=1000, seed=0, student=None, guide="relax", rate=None, updates=
         "gradient"  loss = (student's result - result)^2 + weight * sum over inputs of (student's own gradient - gradient)^2
         "true"      only the first part
         "method"    the student also has to tell the steps that the author named with bg.step
+        "steps"     another student, which works through every decision of the program by itself. Loss and student: steps.py. A rule without decisions is taught as with "relax"
     Results are divided by their standard deviation and inputs by half their range, so weight means the same for every rule."""
     from .learn import Net
     if guide not in ("relax", *HOW):
         raise ValueError(f"for a calculation guide is one of relax, {', '.join(HOW)}")
     if f.hidden:
         raise TypeError(f"{f.__name__} has choices that a student has to work out ({', '.join(f.hidden)}). Write a rule that sets them")
+    asked = dict(updates=updates, rate=rate)
     r, draw, updates, rate = compiled(f), np.random.default_rng(seed), updates or 4000, rate or 3e-3
     r.agree(r.draw(np.random.default_rng(0), 64))
+    if guide == "steps":
+        try:
+            return _in_steps(f, r, draw, runs, seed, student, asked["updates"], asked["rate"], rows, verbose, tests)
+        except NoDecision:
+            guide, draw = "relax", np.random.default_rng(seed)
     checked = 0
     if guide == "relax":
         guide, checked = "gradient" if r.left_out <= LEFT_OUT else "true", 64 * 67
@@ -263,3 +294,13 @@ def teach(f, runs=1000, seed=0, student=None, guide="relax", rate=None, updates=
         params, held = go(params, held, updates // 10, jax.random.fold_in(jax.random.key(seed), part))
     error = float(jnp.abs(on(params, new) - true).mean())
     return Calculator(error, float(true.std()), lambda **inputs: float(on(params, r.rows([inputs]))[0]), params, history + [(updates, error)], dict(cost), HOW[guide], lambda x: on(params, x))
+
+
+def _in_steps(f, r, draw, runs, seed, student, updates, rate, rows, verbose, tests):
+    from . import steps
+    if student is not None:
+        raise ValueError("with guide='steps' the student is the one of steps.py")
+    taught = steps.teach(f, r.draw(draw, runs), seed, updates=updates, rate=rate, rows=min(rows, 64), verbose=verbose)
+    error, wide = taught.error(tests=tests, seed=seed)
+    cost = {"runs of the program": runs, "updates": taught.history[-1][0]}
+    return Calculator(error, wide, lambda **inputs: float(taught.on(r.rows([inputs]))[0]), taught.params, taught.history, cost, HOW["steps"], taught.on, taught)

@@ -62,11 +62,17 @@ def plain(value):
     return value
 
 
+def author():
+    """The frame of the author's code that is running. blocks.py holds programs too."""
+    f, here = sys._getframe(1), os.path.dirname(os.path.abspath(__file__))
+    while f and os.path.dirname(os.path.abspath(f.f_code.co_filename)) == here and os.path.basename(f.f_code.co_filename) != "blocks.py":
+        f = f.f_back
+    return f
+
+
 def line():
     """Where in the author's code this happens, for messages: "workshop.py:12"."""
-    f, here = sys._getframe(1), os.path.dirname(os.path.abspath(__file__))
-    while f and os.path.dirname(os.path.abspath(f.f_code.co_filename)) == here:
-        f = f.f_back
+    f = author()
     return f"{os.path.basename(f.f_code.co_filename)}:{f.f_lineno}" if f else "an unknown line"
 
 
@@ -171,6 +177,12 @@ class Num:
     __float__ = __int__ = __round__ = __floor__ = __ceil__ = __trunc__ = _bare
 
 
+def _record():
+    """The record that hangs on the running tape, if every decision is written down"""
+    tape = TAPE.get()
+    return tape.record if tape is not None else None
+
+
 def _math(op, span=None):
     """Turns a formula for (value, rate, whole) into an operation on anything number-like. span: the range of the result, if trying the corners is not enough."""
     def wrap(f):
@@ -178,6 +190,12 @@ def _math(op, span=None):
             if isinstance(b, (str, Pick)) or isinstance(a, (str, Pick)):
                 return NotImplemented
             a, b = lift(a), lift(b)
+            if op in ("//", "%") and (record := _record()) and not (_fixed(a) and _fixed(b)):
+                times = record.fits(a, b, _steps(a, b))
+                if op == "//":
+                    return times
+                left = a - times * b
+                return Num(left.v, 0, _rest(a, b, left.span), left.whole, left.tree)
             v, d, whole = f(a, b)
             known = _span(lambda x, y: f(Num(x), Num(y))[0], a.span, b.span)
             return Num(v, d, span(a, b, known) if span and known else known, whole, (op, a.tree, b.tree))
@@ -251,6 +269,7 @@ def _pow(a, b):
 
 
 def _still(d): return library(d) is None and d == 0
+def _fixed(n): return not isinstance(n.tree, (str, tuple))  # a number that stands in the code
 def _times(d, v): return 0 if _still(d) else d * v
 def _side(d): return (d > 0) - (d < 0)
 
@@ -439,6 +458,7 @@ class Refused(Exception):
 
 class Tape:
     """Follows the truth and writes down what decided the result."""
+    record = None  # a Record while every decision is written down
     whole = strict = False  # while a slope along a whole number is asked for. strict: a comparison ends it too, not only a remainder or a position
 
     def __init__(self, rng=None):
@@ -454,6 +474,8 @@ class Tape:
             raise TypeError(f"`{fact}` has a different answer in every row of the batch. Run the program through bg.batch")
         answer = bool(fact.truth)
         self.asked.append((fact, answer))
+        if self.record:
+            self.record.ask(fact, answer)
         return answer
 
     def chance(self, p):
@@ -492,6 +514,8 @@ class Script(Tape):
             opposite = (WORDS[fact.op],) + fact.tree[1:]
             self.known[fact.tree] = not self.known[opposite] if opposite in self.known else self.next()
             self.asked.append((fact, self.known[fact.tree]))
+            if self.record:
+                self.record.ask(fact, self.known[fact.tree])
         return self.known[fact.tree]
 
     def chance(self, p):
@@ -514,8 +538,9 @@ class Path(NamedTuple):
     refused: bool
 
 
-def every(run, luck=False, dice=None, most=512):
-    """Run a function once for every combination of answers it can ask for. This is how a plain `if` becomes data."""
+def every(run, luck=False, dice=None, most=512, record=None):
+    """Run a function once for every combination of answers it can ask for. This is how a plain `if` becomes data.
+    record: makes a new Record for every way."""
     todo, paths, runs, wrong = [()], [], 0, None
     while todo:
         script = todo.pop()
@@ -523,6 +548,7 @@ def every(run, luck=False, dice=None, most=512):
         if runs > most:
             raise RuntimeError(f"more than {most} ways through this code. Shorten its loops, or use bg.where, bg.min and bg.max, which do not branch")
         with Script(script, luck, dice, most) as tape:
+            tape.record = record and record()
             try:
                 paths.append(Path(run(), tape.asked, tape.weight, False))
             except Refused:
@@ -582,15 +608,24 @@ def step(**values):
     """Name intermediate results, so that they can be taught as steps."""
     tape = TAPE.get()
     if tape is not None:
+        for k, v in values.items() if tape.record else ():
+            if isinstance(v, Num) and isinstance(v.tree, str) and v.tree in tape.record.cells:
+                tape.record.cells[v.tree].label = k
         tape.steps += [(k, plain(v)) for k, v in values.items()]
 
 
 def _extreme(sign, word):
     def pick(*values, **named):
-        """Extreme value. Named arguments also tell which one decided, and by how much."""
-        named = {**{str(i): v for i, v in enumerate(values)}, **named}
-        if len(named) == 1 and not isinstance(*named.values(), (Num, int, float, Fraction)):
+        """Extreme value. Named arguments also tell which one decided, and by how much. So do the keys of a dict or a bg.table."""
+        places = None
+        if len(values) == 1 and not named and hasattr(values[0], "items"):
+            named = dict(values[0].items())
+            places = [k if isinstance(k, tuple) else (k,) for k in named]
+            places = places if all(isinstance(i, int) for k in places for i in k) else None
+        elif len(values) + len(named) == 1 and values and not isinstance(values[0], (Num, Fact, int, float, Fraction)):
             return pick(*values[0])
+        else:
+            named = {**{str(i): v for i, v in enumerate(values)}, **named}
         items = {k: lift(v) for k, v in named.items()}
         xp = library(*(n.v for n in items.values()))
         best = None
@@ -610,6 +645,12 @@ def _extreme(sign, word):
         span = None if None in ends else (both(e[0] for e in ends), both(e[1] for e in ends))
         if not any(isinstance(v, (Num, Fact)) or library(v) for v in named.values()):
             return best.v
+        if record := _record():
+            never = (-sign * math.inf,) * 2  # an option that can never be picked, such as a place outside of a table
+            options = [(place, n) for place, n in zip(places or [(i,) for i in range(len(items))], items.values()) if n.span != never]
+            if not options:
+                return -sign * math.inf
+            return record.step(word, options, Num(best.v, 0, span, all(n.whole for _, n in options)))
         return Num(best.v, best.d, span, all(n.whole for n in items.values()), (word,) + tuple(n.tree for n in items.values()))
     return pick
 
@@ -622,6 +663,8 @@ def abs_(x):
         return abs(x)
     up = library(x.v) is None and (x.v > 0 or x.v == 0 and x.d >= 0)
     span = x.span and (0 if x.span[0] <= 0 <= x.span[1] else builtins.min(map(abs, x.span)), builtins.max(map(abs, x.span)))
+    if record := _record():
+        return record.step("abs", [((0,), x), ((1,), -x)], Num(abs(x.v), 0, span, x.whole))
     return Num(abs(x.v), x.d if up else -x.d, span, x.whole, ("abs", x.tree))
 
 
@@ -631,6 +674,8 @@ def where(condition, yes, no):
     yes, no = lift(yes), lift(no)
     xp = library(truth)
     span = yes.span and no.span and (builtins.min(yes.span[0], no.span[0]), builtins.max(yes.span[1], no.span[1]))
+    if isinstance(condition, Fact) and (record := _record()):
+        return record.where(condition, yes, no, Num(xp.where(truth, yes.v, no.v) if xp else (yes if truth else no).v, 0, span, yes.whole and no.whole))
     if not xp:
         n = yes if truth else no
         return Num(n.v, n.d, span, yes.whole and no.whole, ("where", condition.tree, yes.tree, no.tree)) if isinstance(condition, Fact) else n
