@@ -589,6 +589,10 @@ Same definitions as the PPO comparison above. Seeds 1, 2, 3. Per run, all four g
 
 ## 2026-12-28. Is NablaPO's fixed action noise a weakness? Result: inconclusive by the rule
 
+**Corrected 2026-12-29.** The protocol limited every command to [-1, 1] before the noise. Training does not, so full commands were weakened by the noise in this test only. Cartpole repeated with the limit
+after the noise as in training, 200 attempts per policy: NablaPO 68.5 at 0.2 and 5.8 at 0.4, PPO of both simulators **100 and 100**. The PPO numbers at 0.4 below are therefore too low, and the conclusion on Cartpole
+stands and is stronger. The other three games were not repeated.
+
 Original Kinetix, percent of 1,000 attempts won, mean over the policies that win without noise. Per policy: [noise-test.json](noise-test.json).
 
 | Game | Method | Policies | 0.05 | 0.1 | **0.2** | 0.4 |
@@ -1193,7 +1197,8 @@ Seed 1, 1,220 updates (5M decisions). Original Kinetix, normal start, no noise. 
 | 2026-12-29 | Car-Ramp, NablaPO with PPO's settings, one training run of 9 min, stopped by its time limit. From the run time. Scored on CPU | about 0.17 |
 | 2026-12-29 | Car-Ramp, runs A and B, two training runs of at most 8 min. From the run time. Scored on CPU | about 0.28 |
 | 2026-12-29 | Car-Ramp, follow-ups: seeds 2 and 3 of A and B, no hint, only the cap raised (two arms), one crash. From the run time | about 0.55 |
-| | **Total since the authorization, metered until 02:28 UTC on 2026-12-29, then by run time** | **about 21.2 of 21.4** |
+| 2026-12-29 | Engine steps and slopes on eight levels, one container of 3 min, no training. From the run time | about 0.05 |
+| | **Total since the authorization, metered until 02:28 UTC on 2026-12-29, then by run time** | **about 21.25 of 21.4** |
 
 From 02:29 UTC on 2026-12-29 other apps (`many-programs-*`) ran in the same workspace, so its metered total no longer measures PlayGrad alone.
 
@@ -1208,3 +1213,38 @@ The owner asked for every difference. The earlier lists were made by hand from P
   come back. Whether this has cost a level is unknown: Thruster-Goal has a thruster too.
 - **New, does not matter here:** inputs cut at 10 standard deviations. Along Car-Ramp's winning run 0 to 2 of 679 inputs are cut.
 - **Found on the way:** the wrong PPO copy, corrected above.
+
+## 2026-12-29. Bug audit of our own code
+
+The owner asked for all remaining bugs. Read line by line: the level translation, scoring, observations, the bridge to NablaPO, the PPO bridge, starts from the controller's run, every scoring and analysis script used in this study.
+Then measured. What decides a result is about 2,500 lines of ours. It exists because Kinetix runs on its own physics, Jax2D, and NablaEngine needs MuJoCo models, so every level had to be translated.
+
+**Bugs found and fixed**
+
+| Bug | Effect |
+|---|---|
+| `stability_score.act` limited NablaPO's command to [-1, 1] before the test noise, while training and PPO's scores limit the sum. A full command could only be weakened | Noisy scores of NablaPO were too low when its commands exceed the limit. Car-Ramp's winning policies with cap 3: 22 to 28% of noisy games in place of 61 to 100% at noise .2. Results without noise are unaffected, and no conclusion here used these numbers |
+| `noise_test.py` did the same to both methods, as its protocol said | PPO's results on Cartpole at .4 were too low. The conclusion stands, corrected above |
+
+**Checked and right**
+
+- **Rules, all 74 levels, one decision at a time from the same state** (`tests/test_level_steps.py`, new, runs on every push): the policy sees the same (largest difference 3e-7), is paid the same (1e-7), and 185 of 186 decisions that end a game
+  end the same way. The other is a grazing touch in `l/grasp_easy`. Planted bugs are caught: wrong pay, reversed motors, lost gravity. The separate code for bodies that score without colliding
+  is never used: no level has such a pair.
+- **NablaEngine 1.0.5 moves like MuJoCo** (`reference/engine_probe.py`, eight levels, first check of this version): median speed difference 3e-6 on Car-Ramp, Swing-Up, Car-Swing-Around, Lorry and Thrust-Aim, except in a few decisions.
+- **Its slopes are right.** Where the motion has no jump, its own derivative agrees with differences of MuJoCo in 98 to 100% of cases after one decision, on all eight levels, and no slope was missing or not finite. After eight decisions 92 to 100% on seven levels. On Walker 8 of
+  10 and 5 of 5, too few to say. Measured against NablaEngine's own differences, after eight decisions: 92 to 100% on the five levels without a walking robot, 81 to 85% on Hopper, 82 to 83% on HalfCheetah, 56 to 60% on Walker (21 of 36).
+  There the differences themselves are rough, so this does not separate a wrong slope from a wrong difference.
+- Ten solver iterations are enough: ten and 200 give the same motion.
+
+**Found, not bugs of the translation, not changed**
+
+- **After eight decisions most cases have a jump on the walking robots.** Smooth: Swing-Up 93%, Thrust-Aim 77%, Car-Swing-Around 67%, Car-Ramp 47%, Lorry 44%, Hopper 12%, HalfCheetah 11%, Walker 4%. In the others no slope describes the change, or rounding hides it. NablaPO still learns the robots
+  fastest, so a small smooth share does not by itself stop it.
+- **Box against box differs between NablaEngine and MuJoCo** on Hopper, Walker and HalfCheetah: by more than .01 in 31, 51 and 60% of decisions with such a contact, in none without. Average difference to the original over all decisions: .56, .60 and .41 in NablaEngine, .52, .57 and .37 in MuJoCo.
+  Both are soft-contact models, and the policies win in the original. MuJoCo's older box routine (`nativeccd=disable`) may remove it. Not tried on 1.0.5.
+- **Wheels with strong motors jump between two speeds every half-step, also in the original** (8 and 26 rad/s on Cartpole). A small difference in a contact swaps the two, so wheel spin can differ by 15 rad/s and more after one decision while the car drives the same. Wheels hop more in ours: 17.6 against 10.4 units of up and down over 24
+  test drives. Other contact settings made one of the two better and the other worse.
+- **Thrusters below 0 have no slope**, as noted above. This is where our bridge meets NablaPO's recipe: the bridge declares -1 to 1 for thrusters, as Kinetix does, but only 0 to 1 acts. Untested whether it costs a level.
+
+**Not checked:** engine steps and slopes on the other 66 levels, 1.0.5 with `nativeccd=disable`, noise tests of Walker, Hopper and HalfCheetah with the corrected order, and the code of old experiments that no current result uses.

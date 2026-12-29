@@ -171,11 +171,12 @@ def compare(out, name):
         d = (v[..., 1] - v[..., 2]) / (2 * np.array(SIZES)[:, None])
         same = (z["events"][g] == z["events"][g][..., :1]).all((1, 3))
         m = (values[g][..., 1] - values[g][..., 2]) / (2 * e)
-        s, scale = z["slopes"][g], max(np.abs(m).mean(), 1e-6)
+        s, scale = z["slopes"][g], max(np.median(np.abs(m[:, used])), 1e-6)  # the average is ruled by a few huge ones
         ok = same & (events[g] == events[g][..., :1]).all(-1) & near(d[:, 0], d[:, 1], scale) & used
         both = ok & near(d[:, 1], m, scale)
         row[goal] = dict(cases=int(used.sum() * CASES), smooth=int(ok.sum()), slope_ok=int((ok & near(s, d[:, 1], scale)).sum()),
                          smooth_in_both=int(both.sum()), slope_ok_in_both=int((both & near(s, m, scale)).sum()),
+                         typical=float(np.median(np.abs(m[:, used]))), typical_slope=float(np.median(np.abs(s[:, used]))), largest_slope=float(np.abs(s).max()),
                          unused_slope=float(np.abs(s[:, ~used]).max()) if (~used).any() else 0., not_finite=int((~np.isfinite(s)).sum()),
                          correlation=float(np.corrcoef(s[both], m[both])[0, 1]) if both.sum() > 2 else None)
     return row

@@ -103,6 +103,8 @@ def probe():
     with native_ppo_bridge.flax_trace_api():
         _, pi, value = state.train_state.apply_fn(state.train_state.params, state.hstate, (ppo_matched.normalize(state.extra["rms"], obs, 1e-8)[None], state.last_done[None]))
     np.testing.assert_allclose(act(p["live"], obs), pi.mean()[0], atol=1e-5)
+    w, b = p["live"]["net"][-1]
+    np.testing.assert_allclose(act(p["live"] | dict(net=[*p["live"]["net"][:-1], (w, b + 5)]), obs), pi.mean()[0] + 5, atol=1e-5)  # the game limits a command, after any noise
     np.testing.assert_allclose(pi.stddev(), .2, rtol=1e-6)
     assert jnp.isfinite(value).all() and not np.array_equal(p["live"]["net"][0][0], p["actor"]["net"][0][0])
     print("ok")
