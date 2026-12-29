@@ -15,7 +15,7 @@ Written by chance in the language itself, as ordinary `bg.Game`s, and solved exa
 | switches | Every button flips some lamps, and may need another lamp to be on |
 | registers | A tiny calculator: add, double, subtract, up, down, until the numbers are right |
 
-Kept are programs with at most 200 states that need at least 4 moves and that random play wins in at most 20% of games within twice the fewest moves. Two programs count as the same if they have the same number of states at every distance from the win, the same starting amounts and the same chance to win by luck. No test program is among the training programs.
+Kept are programs with at most 200 states that need at least 4 moves and that two thoughtless habits win in at most 20% of games within twice the fewest moves: taking any allowed option, and taking whatever gets closest to the goal right away. Two programs count as the same if they have the same number of states at every distance from the win, the same starting amounts and the same chance to win by luck. No test program is among the training programs.
 
 ## What the student reads
 
@@ -36,6 +36,8 @@ Every student gets 1,600 updates of 128 moments. One of the four families is lef
 | 512, win | 512 | PPO, rewarded for the win. It needs no solution |
 
 What is allowed is part of the description, so it is not taught.
+
+**Changed before the first study run.** The first version left out only programs that are won by luck. Tuning runs then won 53 to 68% of resource programs they had never met a kind of, whatever they had been taught. A check without any learning explained it: always getting closest to the goal right away won 67% of those programs and 78% of the register programs. Such a test measures a habit. So the rule above was made stricter, for training and test programs alike, and everything was tuned again.
 
 ## Measures
 

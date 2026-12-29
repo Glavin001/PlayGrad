@@ -4,6 +4,7 @@
     JAX_PLATFORMS=cpu PYTHONPATH=. python reports/behaviorgrad/many.py DATA ARM SEED [RATE]
     JAX_PLATFORMS=cpu PYTHONPATH=. python reports/behaviorgrad/many.py --study DATA OUT.jsonl
     python reports/behaviorgrad/many.py --table OUT.jsonl
+    PYTHONPATH=. python reports/behaviorgrad/many.py --untaught DATA     # what simple habits win without any learning
 """
 from collections import Counter
 import json
@@ -108,8 +109,29 @@ def registers(r):
     return _program({k: bg.Count(0, 15, start=r.randint(0, 5)) for k in names}, acts, lambda s: sum(bg.abs(getattr(s, k) - v) for k, v in want.items()) <= 0)
 
 
+def chance(pick, to, won, limit):
+    """The chance to win from the first state when every turn takes one of the picked options at random"""
+    import numpy as np
+    odds, at = pick / np.maximum(pick.sum(1, keepdims=True), 1), np.eye(len(won))[0]
+    over = won | ~pick.any(1)
+    for _ in range(int(limit)):
+        new = at * over
+        np.add.at(new, to.reshape(-1), ((at * ~over)[:, None] * odds).reshape(-1))
+        at = new
+    assert abs(at.sum() - 1) < 1e-6
+    return at[won].sum()
+
+
+def habits(options, open_):
+    """Two ways to play without any thought: any allowed option, and whatever gets closest to the goal right away"""
+    import numpy as np
+    may = open_ & (options[..., 0] > 0)
+    after = np.where(may, options[..., 2], np.inf)
+    return may, may & (after <= after.min(1, keepdims=True))
+
+
 def make(family, path, amount, seed, other=None):
-    """Programs that need at least 4 moves and are rarely won by luck, each a different one, solved and read by the language."""
+    """Programs that need at least 4 moves and are rarely won without thought, each a different one, solved and read by the language."""
     import numpy as np
     import behaviorgrad as bg
     from behaviorgrad.reading import OPTION, PAIR, QUANTITY, Reader
@@ -129,22 +151,19 @@ def make(family, path, amount, seed, other=None):
             continue
         nxt = np.array([[to[0][2] for to in line] if line else [i] * moves for i, line in enumerate(sol.next)])
         won = np.array([s.stage == bg.WIN for s in sol.states])
-        luck = np.zeros(n)
-        luck[0] = 1
-        for _ in range(int(2 * sol.far[0])):
-            new = luck * won
-            np.add.at(new, nxt.reshape(-1), np.repeat(luck * ~won / moves, moves))
-            luck = new
-        name = str((n, sol.far[0], sorted(Counter(sol.far).items()), sorted(sol.states[0].dict().values()), round(float((luck * won).sum()), 9)))
-        if (luck * won).sum() > .2 or name in seen:  # the same program under other names counts once
+        luck = chance(np.ones_like(nxt, bool), nxt, won, 2 * sol.far[0])
+        name = str((n, sol.far[0], sorted(Counter(sol.far).items()), sorted(sol.states[0].dict().values()), round(float(luck), 9)))
+        if luck > .2 or name in seen:  # the same program under other names counts once
             continue
         seen.add(name)
-        names.append(name)
         read = Reader(sol.task)
         said = [read(s) for s, w in zip(sol.states, won) if not w]
         q, o, p = np.zeros((n, FIELDS, QUANTITY)), np.zeros((n, OPTIONS, OPTION)), np.zeros((n, OPTIONS, FIELDS, PAIR))
         f = len(sol.task.fields)
         q[~won, :f], o[~won, :moves], p[~won, :moves, :f] = [x[0] for x in said], [x[1] for x in said], [x[2] for x in said]
+        if max(chance(pick[:, :moves], nxt, won, 2 * sol.far[0]) for pick in habits(o, np.arange(OPTIONS) < moves)) > .2:
+            continue
+        names.append(name)
         after = np.full((n, OPTIONS), np.inf)
         after[:, :moves] = [[sol._after(to) for to in line] if line else [0] * moves for line in sol.next]
         to = np.tile(np.arange(n)[:, None], (1, OPTIONS))
@@ -371,6 +390,17 @@ def adapt(params, data, kit, programs=16, most=100, every=5):
     return out
 
 
+def untaught(folder):
+    """The chance to win within twice the fewest moves: by any allowed option, and by whatever gets closest to the goal right away"""
+    import numpy as np
+    print("| Test programs | Any allowed move | Closest to the goal at once |\n|---|---:|---:|")
+    for family in FAMILIES:
+        d, cells = load(Path(folder) / "test", family), []
+        for pick in habits(d["options"], d["open"]):
+            cells.append(f"{100 * np.mean([chance(pick[a:b], d['next'][a:b] - a, d['won'][a:b], 2 * d['far'][a]) for a, b in zip(d['first'], [*d['first'][1:], len(d['won'])])]):.0f}")
+        print(f"| {family} | " + " | ".join(cells) + " |")
+
+
 def study(folder, path, arms=(), seeds=range(8)):
     jobs, running, free = [(a, s) for s in seeds for a in arms or ARMS], [], list(range(4))  # one core for each
     with open(path, "a") as out:
@@ -420,6 +450,8 @@ if __name__ == "__main__":
         make(sys.argv[2], sys.argv[3], int(sys.argv[4]), int(sys.argv[5]), *sys.argv[6:7])
     elif sys.argv[1] == "--study":
         study(sys.argv[2], sys.argv[3], sys.argv[4:])
+    elif sys.argv[1] == "--untaught":
+        untaught(sys.argv[2])
     elif sys.argv[1] == "--table":
         table(sys.argv[2])
     else:
