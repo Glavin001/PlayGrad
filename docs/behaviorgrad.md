@@ -135,6 +135,8 @@ These choices were measured. They are why the defaults are what they are.
 - **Judge a move as if the rest is played well.** So a mistake is charged to the move that made it.
 - **Never play equally good moves off against each other.**
 - **Teach all best moves, and what is allowed. Nothing more.** On unseen recipes these two signals did as well as all four together, or better. The number of steps to win made students worse, the cost of a mistake added nothing. [The study](research/behaviorgrad.md#part-1-do-derived-signals-teach-something-general).
+- **Mix what other tasks teach apart.** Students that practised some mixtures of known moves also won more mixtures they had never seen, with the same number of programs. [The study](research/composition.md).
+- **Many programs, and time.** With 512 programs a student that judges every option keeps getting better at new programs of a known kind. One that copies solutions stops. A wholly new kind of program stays hard for both. [The study](research/many-programs.md).
 - **Comparisons remember by how much they were missed.** A hard goal such as `9 <= x <= 11` has slope 0 everywhere outside it, but it still knows that 4 is 5 short.
 - **Stages matter when nothing can look ahead.** A cart has to back away from a door before it can break through. Through time, it learnt this from two stages 12 times out of 12. From the distance to the goal alone, at most 1 run in 12 learnt it and kept it, under any scoring rule tried.
 - **Through time, average over the whole run and stop gradients at a change of stage.** This was the only one of six scoring rules that solved the task and kept it solved in 12 of 12 runs under all 8 variations of scaling, combination and starting states.

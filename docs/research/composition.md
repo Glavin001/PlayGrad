@@ -39,3 +39,38 @@ All with paired 95% intervals over the 8 seeds that exclude zero.
 - **Combining can be learnt in general** if "some mixed" beats "apart" on pairs it never saw.
 
 One limit is known beforehand. The student reads what each option would do right now, also for a new move. What it has to foresee is what the option will do later.
+
+## Results
+
+32 runs, 8 per arm, on a GPU with [the trainer that teaches all students at once](../../reports/behaviorgrad/fast.py). It reproduced the first study before.
+
+| Trained on | Its own programs | Known families | Known moves, new mixture | New move |
+|---|---:|---:|---:|---:|
+| apart | 56.2 | 41.6 | 30.7 | 19.4 |
+| some mixed | 66.9 | 41.1 | **39.2** | 18.8 |
+| all mixed | 66.3 | 40.1 | 45.8 | 19.1 |
+| new move | 51.0 | 40.9 | 28.8 | 32.0 |
+
+| Question | Points (paired 95% interval) |
+|---|---|
+| Missing on new mixtures: all mixed against apart | +15.1 (+11.3 to +18.9) |
+| Missing on new moves: new move against apart | +12.6 (+9.1 to +16.1) |
+| Which costs more, in % of the reachable score | +4.6 (-13.5 to +22.6) |
+| Mixing other pairs helps: some mixed against apart | **+8.4** (+5.0 to +11.9) |
+
+- **Combining is an obstacle, and so is a new move.** Which one is bigger is not decided.
+- **Combining can be learnt in general.** Students that practised three pairs do better on the three pairs they never saw. That is a bit more than half of what practising those very pairs brings, with the same number of programs.
+- **It is no help with a new move:** 18.8 against 19.4. And practising one sort of new move is no help with mixtures.
+
+By pair, counting only the four seeds that never trained on it, so this only shows where to look:
+
+| Pair | apart | some mixed (others) | all mixed |
+|---|---:|---:|---:|
+| resources+jugs | 44 | 51 | 58 |
+| resources+switches | 60 | 66 | 71 |
+| resources+registers | 27 | 36 | 36 |
+| jugs+switches | 12 | 18 | 34 |
+| jugs+registers | 26 | 26 | 28 |
+| switches+registers | 16 | 39 | 49 |
+
+For authors this means: do not only write many tasks, write tasks that mix what other tasks teach apart.

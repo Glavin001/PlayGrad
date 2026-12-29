@@ -100,3 +100,24 @@ Written after 27 of the 40 runs above, before any run of this round. The student
 - **Runs:** the same seeds 0 to 7, so every long run is compared with its own short one.
 - **Too little training was the limit** if the longer runs win more new programs of known families, with a paired 95% interval above zero.
 - **Judging every option pays off with time** if the long judged student beats the long copying one in the same way. The main measure, new programs of a new family, is reported next to it.
+
+## Results, second round
+
+8 runs per arm, on a GPU with [a trainer that teaches all students at once](../../reports/behaviorgrad/fast.py). It was checked first: the four arms of the first round that it covers came out within 1.2 points of the recorded means, and 12 runs of this round that had finished on the CPU within 1.3 points. The other four CPU runs were stopped.
+
+| Taught with | Updates | Programs it trained on | New programs, known families | New programs, new family |
+|---|---:|---:|---:|---:|
+| 512 programs, all best moves | 1,600 | 56.7 | 44.4 | 13.4 |
+| 512 programs, all best moves | 6,400 | 83.7 | **52.3** | 8.9 |
+| 512 programs, copy | 1,600 | 70.1 | 42.2 | 12.2 |
+| 512 programs, copy | 6,400 | 97.6 | 41.3 | 10.4 |
+
+| Paired comparison (95% interval) | New programs, known families | New programs, new family |
+|---|---|---|
+| All best moves, 6,400 against 1,600 updates | **+7.9** (+4.7 to +11.1) | -4.5 (-9.9 to +0.9) |
+| Copy, 6,400 against 1,600 updates | -0.9 (-3.8 to +2.1) | -1.9 (-6.7 to +2.9) |
+| All best moves against copying, 6,400 updates | **+11.0** (+5.9 to +16.1) | -1.5 (-4.1 to +1.1) |
+
+- **Too little training was the limit** for the student that judges every option. Not for the one that copies: it learns its own programs almost by heart and wins no more new ones.
+- **Judging every option pays off with time** on new programs of known families.
+- **On a new family neither more training nor better signals help.** That is the open problem.
