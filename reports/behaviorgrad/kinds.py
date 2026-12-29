@@ -172,6 +172,22 @@ def table(path):
         print(f"| {k} | " + " | ".join(f"{statistics.mean(r['each'][k] for s, r in by[reads, lots].items() if k in sorts(s)[0]):.0f}" for reads in ("now", "turns")) + " |")
 
 
+def amounts(path):
+    """The table of the second round"""
+    by = {(r["arm"], r["seed"]): r for r in map(json.loads, open(path))}
+    print("| Programs | Its own programs | New programs, base moves | A new sort of move |\n|---:|---:|---:|---:|")
+    for arm in AMOUNTS:
+        print(f"| {int(arm):,} | " + " | ".join(f"{statistics.mean(by[arm, s][k] for s in SEEDS):.1f}" for k in ("trained", "base", "new")) + " |")
+    print("\n| More programs | New programs, base moves | A new sort of move |\n|---|---|---|")
+    for few, lots in (("512", "2048"), ("2048", "8192"), ("512", "8192")):
+        cells = []
+        for k in ("base", "new"):
+            d = [by[lots, s][k] - by[few, s][k] for s in SEEDS]
+            half = 2.262 * statistics.stdev(d) / math.sqrt(len(d))
+            cells.append(f"{statistics.mean(d):+.1f} ({statistics.mean(d) - half:+.1f} to {statistics.mean(d) + half:+.1f})")
+        print(f"| {int(lots):,} against {int(few):,} | " + " | ".join(cells) + " |")
+
+
 if __name__ == "__main__":
     if sys.argv[1] == "--make":
         make(sys.argv[2], sys.argv[3])
@@ -182,6 +198,6 @@ if __name__ == "__main__":
     elif sys.argv[1] == "--amounts":
         study(*sys.argv[2:5], arms=AMOUNTS, updates=4 * UPDATES)
     elif sys.argv[1] == "--table":
-        table(sys.argv[2])
+        (amounts if json.loads(open(sys.argv[2]).readline())["arm"] in AMOUNTS else table)(sys.argv[2])
     else:
         study(sys.argv[1], sys.argv[2], sys.argv[3])

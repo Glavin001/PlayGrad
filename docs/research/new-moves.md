@@ -87,3 +87,24 @@ Programs cost next to nothing, they are written by chance and solved in a fracti
 **Changed before any run of this round:** the students that read turns are dropped, and the last rule with them. Turns are a measurement around a point, not the meaning of a move, so they are not worth more computing. A study in which students read the rules themselves takes their place and gets its own protocol.
 
 **Also before any run:** training is faster now, with half precision inside. The first round, done again, gave [the same results](speed.md). All arms of this round use it, so they are compared with each other and not with the first round.
+
+### Results of the second round
+
+30 students, 10 per arm, 25,600 updates each, in 148 seconds on one GPU.
+
+| Programs | Its own programs | New programs, base moves | A new sort of move |
+|---:|---:|---:|---:|
+| 512 | 100.0 | 67.0 | 44.3 |
+| 2,048 | 94.9 | 73.2 | 50.3 |
+| 8,192 | 74.8 | **82.0** | **56.0** |
+
+| More programs | New programs, base moves | A new sort of move |
+|---|---|---|
+| 2,048 against 512 | +6.2 (+2.2 to +10.2) | +6.0 (+2.5 to +9.6) |
+| 8,192 against 2,048 | +8.8 (+6.5 to +11.1) | +5.6 (+2.6 to +8.6) |
+| 8,192 against 512 | +15.0 (+11.6 to +18.4) | **+11.6** (+8.1 to +15.2) |
+
+- **More programs help with a new sort of move:** yes, by the rule above. Both steps help, and the second one as much as the first.
+- **Learning by heart was in the way.** With 512 programs a student wins all of its own and 67% of new ones. With 8,192 it no longer knows its own by heart, and is better at everything new.
+- **It is not at its end.** With 8,192 programs the students win only 75% of what they train on. More training or a larger network may help. That was not tested.
+- **Not shown:** whether new sorts of moves catch up with practised ones. The gap to familiar moves is still 26 points, though the two groups of test programs are not equally hard.

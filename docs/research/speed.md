@@ -18,13 +18,13 @@ Measured on one A100 with 40 GB, 40 students at once, the programs of the [new m
 
 **What limits it is moving numbers, not computing.** The network is small: 48 numbers per quantity and option. So the card reads and writes far more than it multiplies. A profile showed 45% of the time on one large array, the messages between every option and every quantity, which was written and read back in each of six rounds. It is no longer stored. Every sum works it out again, which is cheaper than fetching it.
 
-**A whole study** of 40 students with 6,400 updates went from 72 to 66 seconds the first time, and to **27 seconds** when it was compiled before. Compiling takes about 40 seconds, longer than the training. `JAX_COMPILATION_CACHE_DIR` keeps the result.
+**A whole study** of 40 students with 6,400 updates went from 72 to 67 seconds the first time, and to **27 seconds** when it was compiled before. Compiling takes about 40 seconds, longer than the training. `JAX_COMPILATION_CACHE_DIR` keeps the result.
 
 **Do the students still learn the same?** The 40 students of the recorded study again, same seeds:
 
 | Programs won | Before | Now | Difference (paired 95% interval) |
 |---|---:|---:|---:|
-| its own | 99.1 | 99.2 | +0.0 (-0.2 to +0.2) |
+| its own | 99.1 | 99.1 | +0.0 (-0.2 to +0.2) |
 | new, base moves | 65.3 | 64.3 | -1.0 (-2.6 to +0.6) |
 | new sort of move | 42.4 | 42.1 | -0.3 (-1.8 to +1.2) |
 
