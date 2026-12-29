@@ -66,3 +66,92 @@ Close, but not the same, so they take part: `dag_shortest_paths` (our `shortest`
 | `naive_string_matcher`, `kmp_matcher` | position of the first match, or the length of the text if there is none (as the original) | 8 letters, word of 2 | 12, word of 3 |
 
 **Trainings.** 10 for each program, with seeds 700 to 709.
+
+## The 20 drawn
+
+The part above was committed and pushed as `b567b78`, before the draw. This is what `python reports/behaviorgrad/outside_draw.py` gives. The programs are in [`reports/behaviorgrad/outside.py`](../../reports/behaviorgrad/outside.py), and which number counts is in the table above.
+
+| | Program | Original in `clrs/_src/algorithms/` | Inputs | Practised size | Larger |
+|---:|---|---|---|---:|---:|
+| 1 | `activity_selector` | `greedy.py` | two ends for each activity, 0 to 1. The smaller one is the start | 8 | 12 |
+| 2 | `bfs` | `graphs.py` | a start, a yes/no for each pair of places | 5 | 8 |
+| 3 | `binary_search` | `searching.py` | the number to find, and the row, 0 to 1. The program sorts the row first | 8 | 12 |
+| 4 | `bipartite_matching` | `graphs.py` | a yes/no for each left and right pair | 4 and 4 | 6 and 6 |
+| 5 | `dag_shortest_paths` | `graphs.py` | a start, a height for each place (0 to 1), a yes/no and a length (0 to 1) for each pair. Roads lead downhill | 5 | 8 |
+| 6 | `dfs` | `graphs.py` | a yes/no for each ordered pair of places | 5 | 8 |
+| 7 | `dijkstra` | `graphs.py` | a start, a yes/no and a length (0 to 1) for each pair | 5 | 8 |
+| 8 | `floyd_warshall` | `graphs.py` | a yes/no and a length (0 to 1) for each pair | 5 | 8 |
+| 9 | `graham_scan` | `geometry.py` | x and y of each point, -2 to 2 | 6 | 9 |
+| 10 | `jarvis_march` | `geometry.py` | x and y of each point, -2 to 2 | 6 | 9 |
+| 11 | `lcs_length` | `dynamic_programming.py` | two rows of letters A, C, G, T | 6 and 6 | 9 and 9 |
+| 12 | `mst_kruskal` | `graphs.py` | a yes/no and a length (0 to 1) for each pair | 5 | 8 |
+| 13 | `mst_prim` | `graphs.py` | a start, a yes/no and a length (0 to 1) for each pair | 5 | 8 |
+| 14 | `naive_string_matcher` | `strings.py` | text and word, letters A, C, G, T | 8 and 2 | 12 and 3 |
+| 15 | `optimal_bst` | `dynamic_programming.py` | how often each key and each gap is searched, 0 to 1. The program divides by the total | 5 | 8 |
+| 16 | `quickselect` | `searching.py` | a row, 0 to 1 | 8 | 12 |
+| 17 | `quicksort` | `sorting.py` | a row, 0 to 1 | 8 | 12 |
+| 18 | `segments_intersect` | `geometry.py` | x and y of four ends, 0 to 1 | fixed | none |
+| 19 | `task_scheduling` | `greedy.py` | a deadline from 1 to the number of tasks, and a value from 0 to 1, for each task | 8 | 12 |
+| 20 | `topological_sort` | `graphs.py` | a height for each place (0 to 1), a yes/no for each pair. Roads lead downhill | 5 | 8 |
+
+Nine of the 29 weren't drawn: `articulation_points`, `bellman_ford`, `bridges`, `bubble_sort`, `heapsort`, `insertion_sort`, `kmp_matcher`, `minimum` and `strongly_connected_components`.
+
+**No program has been run through the framework**, not even to see whether it works: no training, no report, no gradient, no recording. Which ones it can learn is unknown.
+
+**From here on no program is exchanged or changed.** If one has a mistake, it is corrected and listed under "Corrections".
+
+**Where the text of a program differs from the original.** The method is the same, and so are the results. Depth-first searches call themselves instead of keeping a list by hand, `graham_scan` and `naive_string_matcher` use Python's lists and `all`, and `quickselect` loops instead of calling itself. `math.atan2` stays in `graham_scan`, as in the original, although our language has no counterpart to it.
+
+**`task_scheduling` isn't the method of the textbook.** The benchmark only compares a task's deadline with the number of tasks chosen so far. So its total isn't always the best possible one. We follow the benchmark.
+
+## Are the programs right?
+
+[`outside_check.py`](../../reports/behaviorgrad/outside_check.py) runs each program as plain Python and compares it with the original algorithm from the package, on 2,000 random inputs per size. Where the original returns a list or a graph, the script calculates the number that counts from it. **No result differs** by more than 0.000000001.
+
+The last three columns describe the correct results. They matter for reading the test later: in some programs the same result comes up often.
+
+| Program | Size | Different from the original | Mean result | Standard deviation | Most common result |
+|---|---|---:|---:|---:|---:|
+| `activity_selector` | 8 | 0 of 2000 | 2.886 | 0.827 | 46% |
+| `activity_selector` | 12 | 0 of 2000 | 3.592 | 0.931 | 37% |
+| `bfs` | 5 | 0 of 2000 | 5.154 | 2.229 | 24% |
+| `bfs` | 8 | 0 of 2000 | 10.763 | 2.394 | 23% |
+| `binary_search` | 8 | 0 of 2000 | 3.814 | 2.383 | 21% |
+| `binary_search` | 12 | 0 of 2000 | 5.891 | 3.639 | 15% |
+| `bipartite_matching` | 4 and 4 | 0 of 2000 | 3.534 | 0.590 | 58% |
+| `bipartite_matching` | 6 and 6 | 0 of 2000 | 5.782 | 0.442 | 79% |
+| `dag_shortest_paths` | 5 | 0 of 2000 | 0.755 | 0.948 | 38% |
+| `dag_shortest_paths` | 8 | 0 of 2000 | 1.533 | 1.611 | 25% |
+| `dfs` | 5 | 0 of 2000 | 7.399 | 2.439 | 30% |
+| `dfs` | 8 | 0 of 2000 | 24.768 | 3.328 | 29% |
+| `dijkstra` | 5 | 0 of 2000 | 2.374 | 1.392 | 6% |
+| `dijkstra` | 8 | 0 of 2000 | 4.296 | 1.886 | 1% |
+| `floyd_warshall` | 5 | 0 of 2000 | 12.003 | 6.037 | 0% |
+| `floyd_warshall` | 8 | 0 of 2000 | 34.393 | 11.507 | 0% |
+| `graham_scan` | 6 | 0 of 2000 | 4.666 | 0.726 | 48% |
+| `graham_scan` | 9 | 0 of 2000 | 5.709 | 0.956 | 39% |
+| `jarvis_march` | 6 | 0 of 2000 | 4.689 | 0.719 | 49% |
+| `jarvis_march` | 9 | 0 of 2000 | 5.673 | 0.936 | 38% |
+| `lcs_length` | 6 and 6 | 0 of 2000 | 2.914 | 0.821 | 48% |
+| `lcs_length` | 9 and 9 | 0 of 2000 | 4.659 | 0.928 | 41% |
+| `mst_kruskal` | 5 | 0 of 2000 | 1.470 | 0.584 | 0% |
+| `mst_kruskal` | 8 | 0 of 2000 | 2.066 | 0.700 | 0% |
+| `mst_prim` | 5 | 0 of 2000 | 1.387 | 0.699 | 6% |
+| `mst_prim` | 8 | 0 of 2000 | 2.085 | 0.731 | 1% |
+| `naive_string_matcher` | 8 and 2 | 0 of 2000 | 6.003 | 2.816 | 62% |
+| `naive_string_matcher` | 12 and 3 | 0 of 2000 | 10.848 | 2.945 | 85% |
+| `optimal_bst` | 5 | 0 of 2000 | 2.849 | 0.154 | 0% |
+| `optimal_bst` | 8 | 0 of 2000 | 3.326 | 0.136 | 0% |
+| `quickselect` | 8 | 0 of 2000 | 0.552 | 0.158 | 0% |
+| `quickselect` | 12 | 0 of 2000 | 0.538 | 0.135 | 0% |
+| `quicksort` | 8 | 0 of 2000 | 18.660 | 3.007 | 0% |
+| `quicksort` | 12 | 0 of 2000 | 43.871 | 5.734 | 0% |
+| `segments_intersect` | fixed | 0 of 2000 | 0.230 | 0.421 | 77% |
+| `task_scheduling` | 8 | 0 of 2000 | 3.019 | 0.713 | 0% |
+| `task_scheduling` | 12 | 0 of 2000 | 4.476 | 0.847 | 0% |
+| `topological_sort` | 5 | 0 of 2000 | 16.982 | 4.985 | 12% |
+| `topological_sort` | 8 | 0 of 2000 | 88.510 | 16.043 | 4% |
+
+## Corrections
+
+None so far.
