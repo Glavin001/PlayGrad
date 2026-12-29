@@ -12,12 +12,15 @@ import behaviorgrad as bg
 from behaviorgrad.batch import Batch, Differs
 from behaviorgrad.blocks import BLOCKS
 from behaviorgrad.calculation import Rule
-from behaviorgrad.gradient import World, sized, world
+from behaviorgrad.gradient import Pool, World, sized, world
+from behaviorgrad.grid import GridWorld
 from behaviorgrad.number import plain
 from behaviorgrad.programs.delivery import Deliver
 from behaviorgrad.programs.doors import Doors
 from behaviorgrad.programs.product import product
+from behaviorgrad.programs.recipes import Book
 from behaviorgrad.programs.roads import trip
+from behaviorgrad.programs.run_up import JustGo
 from behaviorgrad.programs.scheduling import batch_time
 from behaviorgrad.programs.workshop import MakeTool
 
@@ -192,6 +195,84 @@ def test_rules_that_compile_to_something_else_are_never_taught():
         def goal(s): return s.n == 3
     with pytest.raises(Differs, match="Odd, go in play.*plain Python gives"):
         bg.teach(Odd, guide="gradient")
+
+
+# Worlds that cannot be listed as a whole
+
+@pytest.fixture(scope="module")
+def cart(): return GridWorld(JustGo)
+
+
+def test_a_move_on_the_grid_leads_somewhere_with_the_whole_weight(cart):
+    paid = np.asarray(cart.to.sum(1)).reshape(-1, len(cart.moves))[~cart.over]
+    assert np.allclose(paid, .97) and cart.begin.sum() == pytest.approx(1) and cart.kind == "estimated"
+    for i in (0, 77, 5000, len(cart.over) - 1, len(cart.over) - 2):
+        assert cart.index(cart.some([i])[0]) == i
+
+
+def test_the_gradient_on_a_grid_teaches_to_back_away_first(cart):
+    """No stage says so, and an untrained student almost never wins. What counts are real games, not the grid."""
+    g = bg.gradient(cart)
+    assert 1e-6 < g.win_value < 1e-3 and "estimated" in repr(g) and "e-05" in repr(g)
+    taught = bg.teach(JustGo, guide="gradient", teacher=cart)
+    assert taught.wins == 1 and taught.teacher == "the gradient (estimated)" and taught.cost["updates"] <= 200
+    state, path = bg.task(JustGo).start(), []
+    while state.stage == "charge" and len(path) < 40:
+        state = bg.task(JustGo).step(state, taught.choose(state))
+        path.append(state.x)
+    assert state.stage == bg.WIN and min(path) < -.8
+    # How good is the estimate? The same student in 4,000 real games, with chance only in its own moves
+    b, sets = bg.Batch(JustGo), jnp.array([[float(v) for _, v in m.args] for m in cart.moves])
+    odds = lambda s: jnp.log(jnp.asarray(near.odds, jnp.float32))[jnp.ravel_multi_index(nearest(s), cart.solution.worth.shape, mode="clip")]
+    near = bg.gradient(cart, taught)
+
+    def nearest(s):
+        _, low, part = cart.solution._nodes(s)
+        return (jnp.zeros_like(low[0]), *(i + (p >= .5) for i, p in zip(low, part)))
+
+    def move(s, key): new = b.step(s, sets[jax.random.categorical(key, odds(s))], None); return new, new["stage"] == b.win
+    won = np.asarray(jax.lax.scan(move, b.pack([bg.task(JustGo).start()] * 4000), jax.random.split(jax.random.key(0), 300))[1])
+    real = np.where(won.any(0), .97 ** (won.argmax(0) + 1), 0).mean()
+    assert abs(real - near.win_value) < .1 * real
+
+
+def test_a_new_world_every_game_is_listed_from_its_own_start():
+    import random
+    rng, t = random.Random(0), bg.task(Book)
+    pool = Pool(Book)
+    pool.more(rng, 3)
+    both = World.join(pool.worlds)
+    values = [bg.gradient(w).win_value for w in pool.worlds]
+    joined = bg.gradient(both)
+    assert joined.win_value == pytest.approx(sum(values) / 3) and len(both.states) == sum(len(w.states) for w in pool.worlds)
+    alone, n = bg.gradient(pool.worlds[0]), len(pool.worlds[0].states)
+    assert np.allclose(joined.gradient[:n], alone.gradient) and np.allclose(joined.visits[:n], alone.visits / 3)
+    start = t.start(rng, length=2)
+    assert bg.gradient(Book, starts=[start]).at(start).state == start
+    small = Pool(Book, most=20)
+    small.more(rng, 10)
+    assert small.skipped and small.skipped + len(small.worlds) == 10
+    with pytest.raises(bg.TooLarge, match="more than 3 states, even from one start"):
+        Pool(Book, most=3).more(rng, 2)
+
+
+def test_teaching_with_a_new_world_every_game():
+    rounds = []
+    taught = bg.teach(Book, guide="gradient", budget=12_000, watch=lambda params, cost: rounds.append(cost["moves simulated"]) or cost["rounds"] >= 20)
+    assert taught.cost["games listed"] >= 32 and taught.cost["rounds"] == 20 and rounds[0] < rounds[-1] == taught.cost["moves simulated"]
+    assert max(w for _, w in taught.history) > taught.history[0][1]
+
+
+def test_what_cannot_be_listed_says_why():
+    class Wide(bg.Game):
+        x = bg.Real(start=0.)
+
+        @bg.action
+        def push(s, force: bg.Real(-1, 1)): s.x += force
+        def goal(s): return s.x > 5
+    for ask in (bg.gradient, lambda p: bg.teach(p, guide="gradient")):
+        with pytest.raises(bg.TooLarge, match="no gradient.*continuous controls.*x has no range"):
+            ask(Wide)
 
 
 # Calculations

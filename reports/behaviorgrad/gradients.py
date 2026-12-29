@@ -62,6 +62,61 @@ class Watch:
         return self.done is not None or spent["moves"] >= self.most or spent["updates"] >= self.updates
 
 
+class Reader:
+    """The student of recipes.py, which reads a book of any length, as a student for bg.teach. It gets the numbers of batch.see and turns them back into the book."""
+    def __init__(self):
+        import jax
+        from recipes import student
+        from behaviorgrad.batch import batch
+        from behaviorgrad.programs.recipes import Book
+        self.b = batch(Book)
+        self.new = lambda key: student(self.b, key)[0]
+        self.read = student(self.b, jax.random.key(0))[1]
+
+    def rows(self, seen):
+        import jax.numpy as jnp
+        out, at = {}, 0
+        for k, kind in self.b.task.fields.items():
+            n, one = getattr(kind, "n", 1), getattr(kind, "kind", kind)
+            x, at = seen[..., at:at + n], at + n
+            x = jnp.sign(x) * jnp.expm1(jnp.abs(x)) if one.high is None else one.low + (x + 1) * (one.high - one.low) / 2
+            out[k] = jnp.round(x).astype(jnp.int32) if hasattr(kind, "n") else jnp.round(x[..., 0]).astype(jnp.int32)
+        return out
+
+    def init(self, key, seen): return self.new(key)
+    def apply(self, params, seen): return self.read(params, self.rows(seen))["scores"]
+
+
+def books_test():
+    """Share of 200 unseen and 200 longer books won within 1.2 times the fewest moves, as in recipes.py"""
+    import jax
+    import jax.numpy as jnp
+    import behaviorgrad as bg
+    from recipes import panels
+    from behaviorgrad.programs.recipes import Book
+    student, b = Reader(), bg.Batch(Book)
+    sets = {n: (b.pack([s for s, _ in p]), jnp.array([math.ceil(1.2 * f) for _, f in p])) for n, p in panels(bg.task(Book)).items()}
+
+    @jax.jit
+    def wins(params, s, limit):
+        def go(s, _):
+            s = b.step(s, student.read(params, s)["scores"].argmax(1), None)
+            return s, s["stage"] == b.win
+        won = jax.lax.scan(go, s, None, 120)[1]
+        return (won & (jnp.arange(1, 121)[:, None] <= limit)).any(0).mean()
+    return lambda params: {n: float(wins(params, *v)) for n, v in sets.items()}
+
+
+def books_pool(seed):
+    """Books of 2 to 4 things for training, without the fifth of all books that is kept for the test"""
+    import behaviorgrad as bg
+    from recipes import MOST, book
+    from behaviorgrad.gradient import Pool
+    from behaviorgrad.programs.recipes import Book
+    t = bg.task(Book)
+    return Pool(Book, lambda rng: book(t, rng, (2, 4), False), MOST)
+
+
 def ppo(program, seed, watch, student, options, limit, rate, games):
     """Learns from the games it plays and a reward of 1 for winning. PPO as it is commonly set: 4 passes over every batch, clip 0.2, lambda 0.95, entropy 0.01."""
     import jax

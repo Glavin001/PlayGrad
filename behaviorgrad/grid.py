@@ -5,12 +5,14 @@ The number of cells grows with every quantity, so this ends at three of them, or
 """
 import functools
 import itertools
+import random
 
 import jax
 import jax.numpy as jnp
 import numpy as np
 
 from .batch import batch
+from .gradient import World
 from .program import Real
 from .solve import GAMMA, Teacher, TooLarge, _steps
 
@@ -38,8 +40,9 @@ class Grid(Teacher):
         self.free, self.shape = free, tuple(len(a) for a in self.axes.values())
         mesh = np.meshgrid(np.arange(len(t.stages)), *self.axes.values(), indexing="ij")
         rows = {k: jnp.asarray(m.ravel(), jnp.float32 if k in free else jnp.int32) for k, m in zip(("stage", *self.axes), mesh)}
+        self.rows = rows
         try:
-            ways = [(self._nodes(r), GAMMA ** cost) for r, cost in self._ahead_of(rows)]
+            self.ways = ways = [(self._nodes(r), GAMMA ** cost) for r, cost in self._ahead_of(rows)]
         except RuntimeError as e:
             raise TooLarge(f"a grid does not average over dice ({e})") from None
         self.cost = mesh[0].size * len(self.moves)
@@ -93,3 +96,70 @@ class Grid(Teacher):
     def steps(self, state):
         return _steps(float(self._read(self.worth, self._nodes(self.batch.pack([state])))[0]))
 
+
+
+class GridWorld(World):
+    """A program with a few continuous quantities as numbers. Its states are the points of a grid, and a move leads to the points around the place where it really ends, with weights.
+    An estimate: whether a student wins has to be checked in real games, and bg.teach does that after every round."""
+    kind = "estimated"
+
+    def __init__(self, program, cells=20_000, settings=5, starts=1000):
+        from scipy.sparse import csr_matrix
+        g = self.solution = Grid(program, cells, settings)
+        b = g.batch
+        self.task, self.moves, self.cost = g.task, g.moves, g.cost
+        n, m = len(g.rows["stage"]), len(g.moves)
+        self.packed = {k: np.concatenate([np.asarray(v), np.asarray(v)[:2]]) for k, v in g.rows.items()}
+        self.packed["stage"][n:] = b.win, b.lose  # two more states: won and lost
+        self._states = None
+
+        def matrix(nodes, weight=1.):
+            """Rows: the given states. Columns: the grid points around them, then won and lost"""
+            stage, low, part = jax.tree.map(np.asarray, nodes, is_leaf=lambda x: x is None)
+            part = [None if p.dtype == object else p for p in part]
+            weight, inside, out = np.broadcast_to(np.asarray(weight, np.float64), len(stage)), stage < b.win, []
+            for corner in itertools.product(*((0,) if p is None else (0, 1) for p in part)):
+                w = weight.copy()
+                for c, p in zip(corner, part):
+                    w *= 1 if p is None else p if c else 1 - p
+                at = np.ravel_multi_index((np.minimum(stage, b.win - 1), *(i + c for i, c in zip(low, corner))), g.worth.shape)
+                out.append((w[inside], np.flatnonzero(inside), at[inside]))
+            out.append((weight[~inside], np.flatnonzero(~inside), n + stage[~inside] - b.win))
+            w, i, j = map(np.concatenate, zip(*out))
+            return csr_matrix((w, (i, j)), (len(stage), n + 2))
+        each = [matrix(nodes, delay) for nodes, delay in g.ways]
+        rows, columns, values = [], [], []
+        for a, x in enumerate(each):
+            x = x.tocoo()
+            rows.append(x.row * m + a)
+            columns.append(x.col)
+            values.append(x.data)
+        self.to = csr_matrix((np.concatenate(values), (np.concatenate(rows), np.concatenate(columns))), ((n + 2) * m, n + 2))
+        self.back = self.to.T.tocsr()
+        rng = random.Random(0)
+        self.begin = np.asarray(matrix(g._nodes(b.pack([self.task.start(rng) for _ in range(starts)]))).mean(0)).ravel()
+        self.over = self.packed["stage"] >= b.win
+        self.won = self.packed["stage"] == b.win
+        self.can = np.append(np.asarray(g.worth).ravel() > 1e-6, [False, False])
+        seen = np.concatenate([np.asarray(b.see(g.rows)), self.packed["stage"][:n, None]], 1)
+        _, first, view = np.unique(seen, axis=0, return_index=True, return_inverse=True)
+        self.first, self.view = np.append(first, [n, n + 1]), np.append(view.ravel(), [len(first), len(first) + 1])
+
+    @property
+    def states(self):
+        if self._states is None:
+            self._states = self.solution.batch.unpack(self.packed)
+        return self._states
+
+    def rows(self, ids): return {k: v[ids] for k, v in self.packed.items()}
+
+    def some(self, ids): return self.solution.batch.unpack(self.rows(ids))
+
+    def index(self, state):
+        """The grid point next to this state"""
+        b = self.solution.batch
+        row = b.pack([state])
+        if (stage := int(row["stage"][0])) >= b.win:
+            return len(self.packed["stage"]) - 2 + stage - b.win
+        _, low, part = self.solution._nodes(row)
+        return int(np.ravel_multi_index((stage, *(int(i[0]) + (p is not None and float(p[0]) >= .5) for i, p in zip(low, part))), self.solution.worth.shape))

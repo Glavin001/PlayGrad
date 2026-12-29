@@ -24,7 +24,7 @@ import optax
 
 from .batch import _choose, _feature, batch
 from .check import distance, flat, named, spread
-from .gradient import sized, world
+from .gradient import Pool, sized, world
 from .grid import Grid
 from .tries import Tries, _dice
 from .number import every
@@ -189,7 +189,7 @@ def teach(program, budget=None, seed=0, student=None, teacher=None, ways=(), gui
     if guide == "gradient":
         if hasattr(program, "answer"):
             raise ValueError("a bg.check already teaches through its conditions. The gradient of winning is for games")
-        return _by_gradient(program, teacher, budget or 1_000_000, seed, student, losses, games, updates, rate, until, verbose, watch)
+        return _by_gradient(program, teacher, budget or 1_000_000, seed, student, losses, games, updates, rate, until, cells, verbose, watch)
     updates, rate = updates or 20, rate or 3e-3
     if hasattr(program, "answer"):
         return _answers(program, ways, guide, budget or 1_000_000, seed, student, rows, rate, until, verbose)
@@ -335,74 +335,104 @@ def _odds(b, student, params):
 
 
 ROUND, STUCK = 8, 100  # updates for each gradient, and rounds without a better win value before the training ends
+NEW, MIXED, REST = 16, 32, 7  # with a new world every game: games listed at a time, games in one round, and rounds before new games are listed
 
 
-def _by_gradient(program, teacher, budget, seed, student, losses, games, updates, rate, until, verbose, watch):
+def _by_gradient(program, teacher, budget, seed, student, losses, games, updates, rate, until, cells, verbose, watch):
     """One round: the exact gradient for the student as it is now, then a few updates towards the odds it asks for."""
     step, = losses or ("sized",)
     if step not in ("sized", "plain"):
         raise ValueError("with the gradient, losses is ('sized',) or ('plain',)")
+    rng, pool, w = random.Random(seed), teacher if isinstance(teacher, Pool) else None, None
     try:
-        w = world(teacher or program)
+        if pool is None:
+            try:
+                w = world(teacher or program, cells=cells)
+            except TooLarge as e:
+                if task(program).controls:
+                    raise
+                pool = Pool(program)
+                whole = e
+        if pool is not None:
+            pool.more(rng, NEW)
     except TooLarge as e:
-        raise TooLarge(f"no gradient: {e}. It needs a list of all states. Another guide still works") from None
-    t, b = w.task, batch(w.task)
+        raise TooLarge(f"no gradient: {e if pool is None or isinstance(teacher, Pool) else f'{whole}, and {e}'}. It needs a list of all states. Another guide still works") from None
+    known = pool or w
+    t, b, moves = known.task, batch(known.task), known.moves
     updates, rate = updates or (ROUND if step == "sized" else 1), rate or (1e-2 if step == "sized" else 3e-3)
-    rng, key, cost = random.Random(seed), jax.random.key(seed), Counter({"moves simulated": w.cost, "rounds": 0, "updates": 0, "broken gradients": 0})
-    playing = [i for i, o in enumerate(w.over) if not o]
-    b.agree([w.states[i] for i in random.Random(0).sample(playing, min(64, len(playing)))], w.moves)
-    # States that look the same are one row. Their weights are added up
-    seen = jnp.asarray(_whole(b.see, {k: np.asarray(v) for k, v in b.pack([w.states[i] for i in w.first]).items()}))
-    student = student or Net(len(w.moves))
-    params = student.init(key, seen)
+    key, cost = jax.random.key(seed), Counter({"moves simulated": known.cost, "rounds": 0, "updates": 0, "broken gradients": 0})
+    some = w or pool.draw(rng, MIXED)
+    playing = np.flatnonzero(~np.asarray(some.over)).tolist()
+    b.agree(some.some(random.Random(0).sample(playing, min(64, len(playing)))), moves)
+    student = student or Net(len(moves))
+    params = student.init(key, jnp.asarray(b.see(b.pack([t.start(random.Random(0))]))))
     opt = optax.chain(optax.clip_by_global_norm(1.), optax.adam(rate))
-    held, limit = opt.init(params), t.limit or max(100, _limit(t, w.solution))  # a student that sees less may need more moves than the best player
-    run = _player(b, student, jnp.arange(len(w.moves)), limit)
-    look = jax.jit(lambda params: jax.nn.log_softmax(student.apply(params, seen)))
+    held, limit = opt.init(params), t.limit or max(100, _limit(t, some.solution))  # a student that sees less may need more moves than the best player
+    run = _player(b, student, jnp.array([[float(v) for _, v in m.args] for m in moves]) if t.controls else jnp.arange(len(moves)), limit)
+    look = jax.jit(lambda params, seen: jax.nn.log_softmax(student.apply(params, seen)))
 
-    def loss(params, aim, weight):
+    def loss(params, seen, aim, weight):
         scores = student.apply(params, seen)
         if step == "plain":
             return -(aim * jax.nn.softmax(scores)).sum()
         return -(weight[:, None] * aim * jax.nn.log_softmax(scores)).sum()
 
     @jax.jit
-    def update(params, held, aim, weight):
+    def update(params, held, seen, aim, weight):
         def go(c, _):
-            grad = jax.grad(loss)(c[0], aim, weight)
+            grad = jax.grad(loss)(c[0], seen, aim, weight)
             good = functools.reduce(jnp.logical_and, (jnp.isfinite(g).all() for g in jax.tree.leaves(grad)))
             step_, new = opt.update(jax.tree.map(lambda g: jnp.where(good, g, 0), grad), c[1])
             return jax.tree.map(lambda x, y: jnp.where(good, x, y), (optax.apply_updates(c[0], step_), new), c), ~good
         return jax.lax.scan(go, (params, held), None, updates)
 
-    def by_view(x): return np.bincount(w.view, x, len(w.first))
-    history, good, best, since, near = [], 0, 0., 0, None
+    def seen_by(w):
+        """What the student sees: one row for each view. Rows without weight fill it up, so that there are few different sizes to compile"""
+        rows, n = w.rows(w.first), len(w.first)
+        full = n if pool is None else 1 << (n - 1).bit_length()
+        return jnp.asarray(b.see({k: jnp.asarray(np.concatenate([v, np.repeat(v[:1], full - n, 0)])) for k, v in rows.items()}))
+
+    history, good, best, since, near, seen = [], 0, 0., 0, None, None
     while True:
         if watch and watch(params, cost):
             break
-        odds = np.exp(np.asarray(look(params), np.float64))
+        key, k1 = jax.random.split(key)
+        end, _ = run(params, b.pack([(pool or t).start(rng) for _ in range(games)]), k1, True)  # real games, for a grid too
+        wins = float((np.asarray(end["stage"]) == b.win).mean())
+        history.append((cost["moves simulated"], wins))
+        good, since = good + 1 if wins >= until else 0, since + 1
+        if pool is not None:
+            if wins > best:
+                best, since = wins, 0
+            if cost["rounds"] and cost["rounds"] % REST == 0 and pool.cost < budget:
+                pool.more(rng, NEW)
+                cost["moves simulated"] = pool.cost
+            w, near, seen = pool.draw(rng, MIXED), None, None
+        seen = seen_by(w) if seen is None else seen
+        odds = np.exp(np.asarray(look(params, seen), np.float64))[:len(w.first)]
         odds = (odds / odds.sum(1, keepdims=True))[w.view]
         near, after, visits = w.solve(odds, near)
         value = float(w.begin @ near)
-        key, k1 = jax.random.split(key)
-        end, _ = run(params, b.pack([t.start(rng) for _ in range(games)]), k1, True)
-        wins = float((np.asarray(end["stage"]) == b.win).mean())
-        history.append((cost["moves simulated"], wins))
+        if pool is None and value > 1.001 * best:
+            best, since = value, 0
         if verbose:
-            print(f"round {cost['rounds']:>4}  win value {value:.4g}  {wins:.0%} won", flush=True)
-        good = good + 1 if wins >= until else 0
-        best, since = (value, 0) if value > 1.001 * best else (best, since + 1)
-        if good == 2 or since >= STUCK or cost["moves simulated"] >= budget:
+            print(f"round {cost['rounds']:>4}  {cost['moves simulated']:>9,} moves  win value {value:.4g}  {wins:.0%} won", flush=True)
+        if good == 2 or since > STUCK or w is not None and pool is None and cost["moves simulated"] >= budget:
             break
         g = w.common(near, after, visits)
+
+        def by_view(x): return np.bincount(w.view, x, len(seen))
         if step == "plain":
-            aim, weight = np.stack([by_view(visits * g[:, a]) for a in range(g.shape[1])], 1), np.zeros(len(w.first))
+            aim, weight = np.stack([by_view(visits * g[:, a]) for a in range(g.shape[1])], 1), np.zeros(len(seen))
         else:
-            aim, reached = sized(odds, g, near)[w.first], visits * w.can
-            weight = by_view(.5 * reached / max(reached.sum(), 1e-300) + .5 * w.can / w.can.sum())
-        (params, held), broken = update(params, held, jnp.asarray(aim, jnp.float32), jnp.asarray(weight, jnp.float32))
+            aim, reached = np.zeros((len(seen), len(moves))), visits * w.can
+            aim[:len(w.first)] = sized(odds[w.first], g[w.first], near[w.first])
+            weight = by_view(.5 * reached / max(reached.sum(), 1e-300) + .5 * w.can / max(1, w.can.sum()))
+        (params, held), broken = update(params, held, seen, jnp.asarray(aim, jnp.float32), jnp.asarray(weight, jnp.float32))
         cost.update({"rounds": 1, "updates": updates, "broken gradients": int(np.asarray(broken).sum())})
-    return Taught(history[-1][1] if history else 0., *_ready(b, student, w.moves, params), history, dict(cost), f"the gradient ({w.kind})", _odds(b, student, params))
+    if pool is not None:
+        cost.update({"games listed": len(pool.worlds), "games too large to list": pool.skipped})
+    return Taught(history[-1][1] if history else 0., *_ready(b, student, moves, params), history, dict(cost), f"the gradient ({known.kind})", _odds(b, student, params))
 
 
 def _answers(f, ways, guide, budget, seed, student, rows, rate, until, verbose):

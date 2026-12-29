@@ -21,6 +21,9 @@ SETTLED = 1e-11  # the balance is found when no win value changes by more than t
 SWEEPS = 20_000
 
 
+def _short(x, sign=""): return f"{x:{sign}.4f}" if abs(x) >= .001 or not x else f"{x:{sign}.1e}"
+
+
 class Here(NamedTuple):
     """One state."""
     state: object
@@ -34,9 +37,9 @@ class Here(NamedTuple):
         moves = sorted(self.gradient, key=lambda m: -self.gradient[m])
         some, rest = (moves, []) if len(moves) <= 8 else (moves[:5], moves[5:])
         wide = max(len(str(m)) for m in some)
-        lines = [f"  {str(m):{wide}}  gradient {self.gradient[m]:+.4f}  win value after it {self.after[m]:.4f}  odds {self.odds[m]:.1%}" for m in some]
+        lines = [f"  {str(m):{wide}}  gradient {_short(self.gradient[m], '+')}  win value after it {_short(self.after[m])}  odds {self.odds[m]:.1%}" for m in some]
         if rest:
-            lines.append(f"  {len(rest)} other moves: gradient {self.gradient[rest[0]]:+.4f} to {self.gradient[rest[-1]]:+.4f}")
+            lines.append(f"  {len(rest)} other moves: gradient {_short(self.gradient[rest[0]], '+')} to {_short(self.gradient[rest[-1]], '+')}")
         return "\n".join([f"{self.state}", f"  win value {self.win_value:.4g}, visits {self.visits:.3g}", *lines])
 
 
@@ -54,17 +57,20 @@ class World:
         for s in sol.begin:
             self.begin[sol.index[s.key()]] += 1 / len(sol.begin)
         self.can = [d < math.inf and not o for d, o in zip(sol.far, self.over)]  # a win is possible
-        seen, self.view = {}, []
-        for s in sol.states:
-            self.view.append(seen.setdefault((s.stage, *map(str, self.task.view(s))), len(seen)))
-        self.first = [None] * len(seen)  # one state for each view
-        for i, v in enumerate(self.view):
-            if self.first[v] is None:
-                self.first[v] = i
+        self.looks = [(s.stage, *map(str, self.task.view(s))) for s in sol.states]
+        self._views()
         try:
             self._matrix()
         except ImportError:
             self.to = None
+
+    def _views(self):
+        """view: a number for each state, the same for states that look the same to the student. first: one state for each view."""
+        seen, self.first = {}, []
+        self.view = [seen.setdefault(x, len(seen)) for x in self.looks]
+        for i, v in enumerate(self.view):
+            if v == len(self.first):
+                self.first.append(i)
 
     def _matrix(self):
         import numpy as np
@@ -81,7 +87,33 @@ class World:
         self.back = self.to.T.tocsr()
         self.won, self.over, self.can, self.begin, self.view, self.first = map(np.asarray, (self.won, self.over, self.can, self.begin, self.view, self.first))
 
+    @staticmethod
+    def join(worlds):
+        """Several worlds side by side as one. A start is in each of them with equal chance."""
+        import numpy as np
+        from scipy.sparse import block_diag
+        new = object.__new__(World)
+        one = worlds[0]
+        new.solution, new.task, new.moves, new.cost = None, one.task, one.moves, sum(w.cost for w in worlds)
+        new.states = [s for w in worlds for s in w.states]
+        new.won, new.over, new.can = (np.concatenate([getattr(w, k) for w in worlds]) for k in ("won", "over", "can"))
+        new.begin = np.concatenate([w.begin for w in worlds]) / len(worlds)
+        new.looks = [x for w in worlds for x in w.looks]
+        new._views()
+        new.view, new.first = np.asarray(new.view), np.asarray(new.first)
+        new.to = block_diag([w.to for w in worlds], format="csr")
+        new.back = new.to.T.tocsr()
+        return new
+
     def index(self, state): return self.solution.index[state.key()]
+
+    def some(self, ids): return [self.states[i] for i in ids]
+
+    def rows(self, ids):
+        """These states as arrays"""
+        from .batch import batch
+        import numpy as np
+        return {k: np.asarray(v) for k, v in batch(self.task).pack(self.some(ids)).items()}
 
     def solve(self, odds, near=None):
         """(win value of every state, win value after every move, visits) for a student with these odds. near: a win value to start from."""
@@ -162,10 +194,13 @@ class World:
 class Gradient:
     """What bg.gradient returns for a game. states, odds, win_values, visits and gradient have one entry per state."""
     def __init__(self, world, odds):
-        self.world, self.task, self.states, self.moves, self.kind = world, world.task, world.states, world.moves, world.kind
+        self.world, self.task, self.moves, self.kind = world, world.task, world.moves, world.kind
         self.odds = odds
         self.win_values, self.after, self.visits = world.solve(odds)
         self.gradient = world.common(self.win_values, self.after, self.visits)
+
+    @property
+    def states(self): return self.world.states
 
     @property
     def win_value(self): return float(sum(b * v for b, v in zip(self.world.begin, self.win_values)))
@@ -173,21 +208,55 @@ class Gradient:
     def at(self, state):
         i = self.world.index(state)
         by = lambda row: {m: float(x) for m, x in zip(self.moves, row)}
-        return Here(state, float(self.win_values[i]), float(self.visits[i]), by(self.after[i]), by(self.gradient[i]), by(self.odds[i]))
+        return Here(self.world.some([i])[0], float(self.win_values[i]), float(self.visits[i]), by(self.after[i]), by(self.gradient[i]), by(self.odds[i]))
 
     def __repr__(self):
         starts = [i for i, b in enumerate(self.world.begin) if b]
-        return f"{self.task.name}: {len(self.states)} states, win value {self.win_value:.4g} ({self.kind}). In {'the first state' if len(starts) == 1 else 'one of the first states'}:\n{self.at(self.states[starts[0]])}"
+        most = max(starts, key=lambda i: self.world.begin[i])
+        where = "the first state" if len(starts) == 1 else "one of the first states" if self.kind == "exact" else "the grid point next to the start"
+        return f"{self.task.name}: {len(self.odds)} states, win value {self.win_value:.4g} ({self.kind}). In {where}:\n{self.at(self.world.some([most])[0])}"
 
 
-def world(program, starts=None, most=200_000):
+class Pool:
+    """A program with a new world every game, such as a new recipe book. Every game is listed from its own start and kept, so it can teach many times."""
+    kind = "exact"
+
+    def __init__(self, program, start=None, most=50_000):
+        """start(rng): the first state of a new game, if it is not task(program).start"""
+        self.task, self.worlds, self.cost, self.skipped, self.most = task(program), [], 0, 0, most
+        self.start, self.moves = start or self.task.start, self.task.moves
+
+    def more(self, rng, n):
+        """Lists n new games. One with more than `most` states is counted and left out."""
+        for _ in range(n):
+            try:
+                self.worlds.append(World(Solution(self.task, [self.start(rng)], self.most)))
+                self.cost += self.worlds[-1].cost
+            except TooLarge as e:
+                self.skipped, self.cost, why = self.skipped + 1, self.cost + getattr(e, "cost", 0), e
+        if not self.worlds:
+            raise TooLarge(f"{why}, even from one start")
+
+    def draw(self, rng, n): return World.join(rng.sample(self.worlds, min(n, len(self.worlds))))
+
+
+def world(program, starts=None, most=200_000, cells=20_000):
     """The program as numbers, or TooLarge with the reason."""
     if isinstance(program, World):
         return program
     if isinstance(program, Solution):
         return World(program)
     t = task(program)
-    return World(Solution(t, starts, most))
+    try:
+        return World(Solution(t, starts, most))
+    except TooLarge as e:
+        if starts is not None or not (t.controls or any(k.values() is None for k in t.fields.values())):
+            raise
+        from .grid import GridWorld  # this one needs JAX
+        try:
+            return GridWorld(t, cells)
+        except TooLarge as other:
+            raise TooLarge(f"{e}, and {other}") from None
 
 
 def gradient(program, *args, **named):

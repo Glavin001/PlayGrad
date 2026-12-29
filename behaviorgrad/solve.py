@@ -89,7 +89,9 @@ class Solution(Teacher):
                     row.append(tuple((p, cost, self._add(n)) for p, cost, n in ways))
                     allowed.append(ok)
                 if len(self.states) > most:
-                    raise TooLarge(f"{t.name} has more than {most} states")
+                    error = TooLarge(f"{t.name} has more than {most} states")
+                    error.cost = self.cost
+                    raise error
             self.next.append(row)
             self.open.append(allowed)
             i += 1
