@@ -40,3 +40,26 @@ This is the test for items 1 and 2 of the [roadmap](../roadmap.md). The same cal
 ```bash
 python reports/behaviorgrad/natural.py run natural.jsonl && python reports/behaviorgrad/natural.py show natural.jsonl
 ```
+
+## How ordinary Python is followed
+
+The shortest way with `if`:
+
+```python
+first = [0] + [99] * (n - 1)
+for j in range(1, n):
+    for i in range(j):
+        way = first[i] + slow[i, j] * (j - i) ** .8
+        if way < first[j]:
+            first[j] = way
+return first[n - 1]
+```
+
+1. **Places.** Every name, list element and dict entry that ever holds something calculated from the inputs gets one place in memory. Here these are `way` and `first[0]` to `first[5]`. A new number overwrites the old one, as in Python.
+2. **`if` becomes a step.** Both sides run, one after the other from the same start. Every place that then differs becomes one step with two options: `first[j]` is either `way` or stays as it is. The numbers in memory decide which option counts.
+3. **Where a step is.** Each step knows the whole numbers its line works with, here `j` and `i`. From them the student learns which places it has to read.
+4. **What does not fit is left alone.** If one side ends the loop, or makes a list longer than the other side does, the `if` stays two ways through the code.
+
+This happens on a copy of the author's code. The author's own function stays the truth: both are compared on random inputs, and any difference is an error. The code is in [`names.py`](../../behaviorgrad/names.py). [`test_bg_natural.py`](../../tests/test_bg_natural.py) compares 50 small programs with plain Python.
+
+**An error found after the first commit of this code.** Random programs showed it: if one side of an `if` replaced a list (`row = new`) and the other side changed the old one (`row[2] = b`), the steps used the old list without the change. It is fixed and has a test. None of the measured programs does this.

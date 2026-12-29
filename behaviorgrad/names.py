@@ -438,12 +438,23 @@ class Split:
             for row, k, old in reversed(changed):
                 row.raw(k, old)
 
+    def _left(self, row, side):
+        """A list as this side left it. After the side ran, everything it changed was undone."""
+        if not isinstance(row, Row):
+            return row
+        out = list(list.__iter__(row))
+        for (i, k), (_, _, v) in self.places[side].items():
+            if i == id(row):
+                out[k:k + 1] = [v]
+        return out
+
     def _pick(self, yes, no, text):
         """The value after the `if`"""
         if yes is no or no is UNSET:
             return yes
         if yes is UNSET:
             return no
+        yes, no = self._left(yes, True), self._left(no, False)
         if type(yes) in ROWS and type(no) in ROWS or type(yes) is type(no) is tuple:
             if isinstance(yes, dict) or isinstance(no, dict) or len(yes) != len(no):
                 raise CannotMerge(self.number, f"{text} is one list on one side and another on the other side")

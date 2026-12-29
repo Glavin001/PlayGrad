@@ -329,6 +329,29 @@ def taken_over(xs: six):
 
 
 @easy
+def one_side_has_a_new_list(xs: six):
+    """The other side changes the old one"""
+    row = [0, xs[1], 2]
+    for x in xs[2:]:
+        if x > 2:
+            row = [x, 1, row[0]]
+        elif x > 0:
+            row[2] = row[1] - x
+            row[0] += 1
+    return row[0] + 2 * row[1] - row[2]
+
+
+@ways
+def one_side_has_a_longer_new_list(xs: six):
+    row = [xs[0]]
+    if xs[1] > 0:
+        row = [1, xs[2]]
+    else:
+        row.append(xs[3])
+    return row[0] - row[1] * len(row)
+
+
+@easy
 def counted(xs: six):
     n = collections.defaultdict(int)
     for i, x in enumerate(xs):

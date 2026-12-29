@@ -60,8 +60,6 @@ class Steps:
         self._trace = True
         jax.eval_shape(lambda x: self._run(x, None), jnp.zeros(len(r.names)))
         self._trace = False
-        if not any(s.kind != "formula" for s in self.steps):
-            raise NoDecision(f"{f.__name__} has no decision, so it is one formula")
         hands = max(len(reads) for s in self.steps for *_, reads in s.options)
         if hands > HANDS:
             s = next(s for s in self.steps for *_, reads in s.options if len(reads) == hands)
@@ -95,6 +93,8 @@ class Steps:
         paths = w.settled(lambda: every(run, record=record))
         if self._trace:
             self._merge([p.result for p in paths])
+            if not any(s.kind != "formula" for s in self.steps):
+                raise NoDecision(f"{r.f.__name__} has no decision, so it is one formula")
         cells, options, taken, results = [None] * len(self.cells), [None] * len(self.steps), [None] * len(self.steps), []
         for p in paths:
             book, yes = p.result, [jnp.bool_(True)]
