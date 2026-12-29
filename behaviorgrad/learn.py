@@ -32,21 +32,24 @@ DEAD = 20.  # a move that loses the game counts as a mistake of this many steps
 
 
 class Net:
-    """A small network from what a student sees to one number per option. Any object with init(key, seen) and apply(params, seen) will do."""
+    """A small network from what a student sees to one number per option. Any object with init(key, seen) and apply(params, seen) will do.
+    With a second output, both(params, seen) -> (scores, allowed), a student is also taught which options are allowed."""
     def __init__(self, outputs, hidden=(64, 64)):
         self.outputs, self.hidden = outputs, hidden
 
     def init(self, key, seen):
-        sizes = [seen.shape[-1], *self.hidden, self.outputs]
+        sizes = [seen.shape[-1], *self.hidden, 2 * self.outputs]
         keys = jax.random.split(key, len(sizes))
         scale = [1.] * len(self.hidden) + [.01]  # no opinion at the start
         return [(jax.random.normal(k, (a, b)) * c / math.sqrt(a), jnp.zeros(b)) for k, a, b, c in zip(keys, sizes, sizes[1:], scale)]
 
-    def apply(self, params, seen):
+    def both(self, params, seen):
         for w, b in params[:-1]:
             seen = jnp.tanh(seen @ w + b)
         w, b = params[-1]
-        return seen @ w + b
+        return jnp.split(seen @ w + b, 2, -1)
+
+    def apply(self, params, seen): return self.both(params, seen)[0]
 
 
 # Losses. Rows are states, columns are options. steps: to win after each option, inf if the game is lost.
@@ -154,7 +157,7 @@ def _pick_teacher(t, cells):
 GUIDES = "relax", "true", "method"
 
 
-def teach(program, budget=None, seed=0, student=None, teacher=None, ways=(), guide="relax", losses=("best", "regret"), games=64, updates=20, rows=256, rate=3e-3, cells=20_000, until=1., verbose=False):
+def teach(program, budget=None, seed=0, student=None, teacher=None, ways=(), guide="relax", losses=None, games=64, updates=20, rows=256, rate=3e-3, cells=20_000, until=1., verbose=False):
     """Teach until the student wins `until` of its games twice in a row, or until `budget` moves have been simulated. Solving counts too.
     Where nobody knows the best way, go on while its wins still get shorter. Returns the best student that was seen on the way.
 
@@ -163,6 +166,7 @@ def teach(program, budget=None, seed=0, student=None, teacher=None, ways=(), gui
         "true"    only the result counts. No known way is shown, the student learns from its own wins alone.
         "method"  do as the author does: one move is right. For procedures that have to be followed.
     ways: more known ways to win, as functions from a state to a move.
+    losses: "best" and "allowed" for moves, "best" and "regret" for continuous controls. On unseen recipes the first pair taught as well as everything together, or better.
 
     A bg.check is taught too. Its ways are functions from the question to an answer. A right answer is left alone, whoever found it.
     A wrong one is pushed towards meeting the conditions, and with "relax" also towards the nearest known answer that is right."""
@@ -183,6 +187,8 @@ def teach(program, budget=None, seed=0, student=None, teacher=None, ways=(), gui
     moves = getattr(teacher, "moves", None) or t.settings()
     options = jnp.array([[float(v) for _, v in m.args] for m in moves]) if t.controls else jnp.arange(len(moves))
     student = student or Net(len(moves))
+    losses = losses or (("best", "regret") if t.controls else ("best", "allowed"))
+    told = "allowed" in losses and hasattr(student, "both") and not t.controls
     limit = t.limit or _limit(t, teacher)
     rng, key, cost = random.Random(seed), jax.random.key(seed), Counter({"moves simulated": teacher.cost if teacher else 0, "states judged": 0, "updates": 0})
     first = b.pack([t.start(rng)])
@@ -210,14 +216,16 @@ def teach(program, budget=None, seed=0, student=None, teacher=None, ways=(), gui
     finish = jax.jit(lambda params, s: onwards(lambda s: options[student.apply(params, b.see(s)).argmax(1)], s, key))
     known = _in_batches(teacher, b, options, limit, first) if isinstance(teacher, Coach) and not dice else None
 
-    def loss(params, seen, steps):
-        scores = student.apply(params, seen)
-        each = sum(LOSSES[k](scores, steps) for k in losses)
+    def loss(params, seen, steps, may):
+        scores, open_ = student.both(params, seen) if told else (student.apply(params, seen), None)
+        each = sum(LOSSES[k](scores, steps) for k in losses if k in LOSSES)
+        if told:
+            each += optax.sigmoid_binary_cross_entropy(open_, may).mean(1)
         return each.mean(), each
 
     @jax.jit
-    def update(params, held, seen, steps):
-        grad, each = jax.grad(loss, has_aux=True)(params, seen, steps)
+    def update(params, held, *lessons):
+        grad, each = jax.grad(loss, has_aux=True)(params, *lessons)
         step, held = opt.update(grad, held)
         return optax.apply_updates(params, step), held, each
 
@@ -264,7 +272,7 @@ def teach(program, budget=None, seed=0, student=None, teacher=None, ways=(), gui
                 if guide == "method":
                     steps = _only(judge, b, some, moves, steps)
             cost["states judged"] += len(new)
-            book.add(some, _whole(b.see, some), steps)
+            book.add(some, _whole(b.see, some), steps, _whole(b.allowed, some).astype(np.float32) if told else np.zeros((len(new), 0), np.float32))
         if own:
             better = book.lower(book.find(flat), pick, needed)
         if own and np.isfinite(needed).any():  # its own way counts once it wins
@@ -280,7 +288,7 @@ def teach(program, budget=None, seed=0, student=None, teacher=None, ways=(), gui
         for _ in range(updates):  # practise what is still wrong more often
             p = book.worth[useful] + .1 * book.worth[useful].mean() + 1e-6
             i = useful[draw.choice(len(p), rows, p=p / p.sum())]
-            params, held, each = update(params, held, book.seen[i], book.steps[i])
+            params, held, each = update(params, held, book.seen[i], book.steps[i], book.may[i])
             book.worth[i] = np.asarray(each)
             cost["updates"] += 1
 
@@ -364,7 +372,7 @@ OWN, PATIENCE = 64, 20  # states judged by the student's own way in each round, 
 class _Book:
     """Everything that was judged so far, each state once."""
     def __init__(self):
-        self.at, self.rows, self.seen, self.steps, self.worth = {}, None, None, None, None
+        self.at, self.rows, self.seen, self.steps, self.may, self.worth = {}, None, None, None, None, None
 
     def __len__(self): return len(self.at)
 
@@ -380,15 +388,15 @@ class _Book:
 
     def find(self, flat): return np.array([self.at.get(k, -1) for k in self._keys(flat)])
 
-    def add(self, rows, seen, steps):
+    def add(self, rows, seen, steps, may):
         n = len(self.at)
         self.at.update((k, n + i) for i, k in enumerate(self._keys(rows)))
         worth, steps = np.full(len(steps), 10.), np.array(steps, np.float32)
         if self.rows is None:
-            self.rows, self.seen, self.steps, self.worth = rows, seen, steps, worth
+            self.rows, self.seen, self.steps, self.may, self.worth = rows, seen, steps, may, worth
         else:
             self.rows = {k: np.concatenate([v, rows[k]]) for k, v in self.rows.items()}
-            self.seen, self.steps, self.worth = (np.concatenate(v) for v in ((self.seen, seen), (self.steps, steps), (self.worth, worth)))
+            self.seen, self.steps, self.may, self.worth = (np.concatenate(v) for v in ((self.seen, seen), (self.steps, steps), (self.may, may), (self.worth, worth)))
 
     def lower(self, at, option, steps):
         """Where the student won faster than any known way, its game is the new standard."""

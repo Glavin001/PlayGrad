@@ -1,0 +1,57 @@
+# Does a student that learns many programs understand a new one?
+
+So far every student learnt one task, or one family of tasks. That can show better training, not a general model. Here one student learns hundreds of different programs and then meets programs it has never seen, some of a kind it has never seen.
+
+The question, arms and rules were written and committed before the runs. Results follow at the end.
+
+## Programs
+
+Written by chance in the language itself, as ordinary `bg.Game`s, and solved exactly.
+
+| Family | Kind of rules |
+|---|---|
+| resources | Turn some things into others. Room is limited, what is used up is gone |
+| jugs | Fill, empty and pour until one jug holds exactly so much |
+| switches | Every button flips some lamps, and may need another lamp to be on |
+| registers | A tiny calculator: add, double, subtract, up, down, until the numbers are right |
+
+Kept are programs with at most 200 states that need at least 4 moves and that random play wins in at most 20% of games within twice the fewest moves. Two programs count as the same if they have the same number of states at every distance from the win, the same starting amounts and the same chance to win by luck. No test program is among the training programs.
+
+## What the student reads
+
+[The same description for every program](../../behaviorgrad/reading.py), derived by the language: how much there is of each quantity and how the goal comes closer if it grows or shrinks. Whether each option is allowed, how many needs are unmet, how far the goal is after it. What each option does to each quantity, and what it still needs of it. No names, no family, no hint which option is good.
+
+The student is a small network in which quantities and options tell each other about themselves, six rounds with the same weights. It takes any number of either, in any order.
+
+## Arms
+
+Every student gets 1,600 updates of 128 moments. One of the four families is left out completely, in turn over the seeds.
+
+| Arm | Programs it trains on | Learns from |
+|---|---:|---|
+| 8 programs | 8 | Its own games, all best moves |
+| 64 programs | 64 | The same |
+| 512 programs | 512 | The same |
+| 512, copy | 512 | One perfect game per program |
+| 512, win | 512 | PPO, rewarded for the win. It needs no solution |
+
+What is allowed is part of the description, so it is not taught.
+
+## Measures
+
+Share of programs won with the student's favourite moves, within twice the fewest.
+
+1. **New programs, known families.** 300 programs, 100 of each family it trained on.
+2. **New programs, new family.** 100 programs of the family that was left out. This is the main measure.
+3. **Learning one new program.** The student from the 512 arm is taught single programs of the new family, 16 of them, 32 moments per update, looked at every 5 updates and for at most 100. Counted are the updates until it wins, 105 if it does not. The same for a student that starts from nothing.
+
+**Tuning.** Rates .001 and .003 on seeds 100 and 101, which leave out resources and jugs. Every arm uses its own best rate by the mean of measures 1 and 2.
+
+**Runs.** Seeds 0 to 7, so every family is left out twice.
+
+## What would count
+
+- "More programs make a more general student" only if 512 beats 8 programs on the main measure with a paired 95% interval above zero.
+- "Judging every option generalises better" than copying, or than rewarding the win, only if the 512 arm beats it on the main measure in the same way.
+- "It learns a new program faster" only if the updates from many programs are fewer than from nothing, over the 8 runs, with a paired 95% interval that excludes zero.
+- The four families are also shown one by one, because a mean can hide a family where nothing carries over.

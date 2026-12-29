@@ -61,6 +61,21 @@ Share of games won. Copying and judging: 48 runs each. PPO: 5 runs each.
 - **The most open signal taught least.** "Any win in time" rejects no solution that passes the test, and reaches 46. Accepting every best move, and not only one demonstration, is the better balance here.
 - **By the rule,** `best` and `allowed` stay so far, `regret` and `steps` fail. `steps` costs least to leave out, so it is removed and the other three are tested again.
 
+### Results, second round
+
+Without `steps`, 48 runs each, every arm again tuned on seeds 100 to 103.
+
+| Learns from | Unseen books | Longer books | Mean | Against all but steps (paired 95% interval) |
+|---|---:|---:|---:|---|
+| best, allowed | 97.0 | 89.9 | **93.5** | +0.9 (-0.5 to +2.3) |
+| best, allowed, regret | 96.5 | 88.6 | 92.6 | |
+| best, regret | 86.9 | 65.5 | 76.2 | -16.4 (-19.2 to -13.6) |
+| allowed, regret | 14.7 | 11.8 | 13.3 | -79.3 (-89.0 to -69.6) |
+
+`regret` fails again and is removed. Of the two that are left, `best` without `allowed` is the arm "best only" of the first round: 14.9 points lower (11.8 to 18.1). `allowed` alone was not run, because it says nothing about which move is good.
+
+**What stays: all best moves, and which moves are allowed.** `bg.teach` now teaches these two by default. Continuous controls keep `best` and `regret`, which this study did not test.
+
 ## Part 2. Does an open signal teach a better method than the author's steps?
 
 **Task.** [How much stock is needed at the start](../../behaviorgrad/programs/planning.py) so that a row of changes from -5 to 5 never runs out. The author wrote a loop from left to right. The problem can also be solved in parallel, because stretches can be joined in any grouping. The language finds this out itself: `bg.meaning` says that `stock` and `low` are facts about a stretch and that they are enough.
