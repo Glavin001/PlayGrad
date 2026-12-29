@@ -1086,7 +1086,7 @@ Games with the training noise of .8, from decisions 28 to 52. The physics limits
 
 - NablaPO caps its targets at 1 (`learner.targets.action_bound`). A policy at 1 plays full drive only half of the time with this noise. PPO has no cap, so it can drown out its noise. **I raised the noise and left the cap, so runs 1 and 2 were not a fair test.** The cap was not in
   the list of differences.
-- It does not explain the failure at noise .2, where full drive on the ramp wins 100% from decisions 48 and 52.
+- ~~It does not explain the failure at noise .2~~ **Wrong, see the last result of this chapter.** I concluded this because full drive on the ramp wins 100% there from decisions 48 and 52.
 
 ### Slopes against trial and error, for the same state, critic and noise
 
@@ -1152,6 +1152,20 @@ Commit 4794c78. Original Kinetix, normal start, no noise. First win of a saved p
 - **No hint (`normal-starts-ppo-uncapped`, seed 1, 20M decisions): 0 of 41 scored policies win**, and no training game was won. As expected. So the level as Kinetix sets it is **not solved** by NablaPO. The winning runs all had the hint in training.
 - One launch of `demo-starts-uncapped` crashed on the GPU at its start (`CUDA_ERROR_ILLEGAL_ADDRESS`), cause unknown. The retry found the old folder and stopped. Launched again from this commit.
 
+### Result: raising the cap alone is enough, with NablaPO's own recipe
+
+Seed 1, 1,220 updates (5M decisions). Original Kinetix, normal start, no noise. The only change from the arm that never won is `learner.targets.action_bound`, 3 in place of 1:
+
+| Arm | Cap 1, 20M decisions | Cap 3, 5M decisions | First win, averaged policy |
+|---|---|---|---|
+| NablaPO's recipe, noise .2 | 0 of 244 | **51 of 61, every one from the first win on** | update 200, .82M |
+| The same with noise .8 | 0 of 244 | 47 of 61, every one from the first win on | update 280, 1.15M |
+
+- **None of PPO's settings are needed.** One number in NablaPO's recipe stopped it. One seed each, so noise .2 against .8 cannot be ranked.
+- The newest (not averaged) policy at noise .8 ends in the hazard in its last four saves, as A's seed 2 did. At noise .2 this did not happen.
+- **What it does not show:** a win without the hint, a win on another level, or that 3 is a good value elsewhere. PPO with NablaPO's settings has no cap and still failed, so that failure has another cause.
+- **The default is unchanged (1).** All earlier NablaPO results, also those on the levels it lost, were made with the cap at 1.
+
 ## Spend ledger
 
 | Date | Item | USD |
@@ -1173,8 +1187,8 @@ Commit 4794c78. Original Kinetix, normal start, no noise. First win of a saved p
 | 2026-12-29 | Car-Ramp, NablaPO with noise .8, one training run and its scoring, 9 min. From the run time | about 0.16 |
 | 2026-12-29 | Car-Ramp, NablaPO with PPO's settings, one training run of 9 min, stopped by its time limit. From the run time. Scored on CPU | about 0.17 |
 | 2026-12-29 | Car-Ramp, runs A and B, two training runs of at most 8 min. From the run time. Scored on CPU | about 0.28 |
-| 2026-12-29 | Car-Ramp, follow-ups: seeds 2 and 3 of A and B, no hint, only the cap raised, one crash. From the run time | about 0.45 |
-| | **Total since the authorization, metered until 02:28 UTC on 2026-12-29, then by run time** | **about 21.1 of 21.4** |
+| 2026-12-29 | Car-Ramp, follow-ups: seeds 2 and 3 of A and B, no hint, only the cap raised (two arms), one crash. From the run time | about 0.55 |
+| | **Total since the authorization, metered until 02:28 UTC on 2026-12-29, then by run time** | **about 21.2 of 21.4** |
 
 From 02:29 UTC on 2026-12-29 other apps (`many-programs-*`) ran in the same workspace, so its metered total no longer measures PlayGrad alone.
 
