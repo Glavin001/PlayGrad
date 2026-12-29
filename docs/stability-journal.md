@@ -1204,7 +1204,8 @@ Seed 1, 1,220 updates (5M decisions). Original Kinetix, normal start, no noise. 
 | 2026-12-29 | Swing-Up with practice starts, NablaPO at noise .8, three seeds of 5M decisions, one container of about 5 min. From the run time. Scored on CPU | about 0.09 |
 | 2026-12-29 | Swing-Up without help, NablaPO at noise .8, three seeds of 6M decisions, one container of about 5 min. From the run time. Scored on CPU | about 0.08 |
 | 2026-12-29 | Swing-Up without help, games spread over time, three seeds of 6M decisions, one container of about 4.5 min. From the run time. Scored on CPU | about 0.08 |
-| | **Total since the authorization, metered until 02:28 UTC on 2026-12-29, then by run time** | **about 22.23 of 22.40** |
+| 2026-12-29 | Swing-Up without help, frozen settings, seeds 4 to 7, 6M decisions each, one container of about 5.5 min. From the run time. Scored on CPU | about 0.10 |
+| | **Total since the authorization, metered until 02:28 UTC on 2026-12-29, then by run time** | **about 22.33 of 22.40** |
 
 From 02:29 UTC on 2026-12-29 other apps (`many-programs-*`) ran in the same workspace, so its metered total no longer measures PlayGrad alone.
 
@@ -1728,3 +1729,29 @@ Commit 5579b78. All three runs completed, 1,480 updates (6.06M decisions). Norma
 | 0 or 1 | The two wins of the last run were probably luck. No claim |
 
 For each seed that fails: does it find the win and forget it, or never find it? Is its motor command stuck at the cap, as with seed 3?
+
+### Result: two of four new seeds learn Swing-Up without help
+
+Commit c9f7574, training code identical to 5579b78. All four runs completed, 1,480 updates (6.06M decisions). Normal starts only. Averaged policy, no noise.
+
+| Seed | Training games won / not won | Training physics: ten in a row from, wins of 74, last ten | Original Kinetix: the same | Gravity and power cases at the end |
+|---|---|---|---|---|
+| 4 | 48,411 / 2,201 | .41M, 69, 10 | .57M, 67, 10 | 9 of 9 |
+| 5 | 37,734 / 6,260 | 1.72M, 53, 10 | 2.79M, 45, 10 | 9 of 9 |
+| 6 | 0 / 23,681 | never, 0, 0 | never, 0, 0 | |
+| 7 | 0 / 23,670 | never, 0, 0 | never, 0, 0 | |
+
+- **By the table fixed before launch: NablaPO can learn this level by itself, not reliably. Finding the reversal is the next problem.** Four seeds are few: two of four fits a true rate anywhere from about 7% to 93% (95% interval).
+- **Every seed that finds the win keeps it, now four of four with spread-out games, in the original too.** The failing seeds never win a single training game. (Seeds 1 to 3 are part of this count, the settings were chosen on them.)
+- Both failures end like seed 3: swing back, then the motor held one way at the cap for the whole game. Seed 7 wins when the reversal is forced for 20 decisions, as seed 3 did. **Seed 6 does not, even with 40,** so it lacks more than the one switch.
+
+**Can random trying free a stuck policy? (CPU, seeds 3, 6 and 7 at update 600, 24 games each.)**
+
+| Trying | Decisions in which the motor turns round | Games won, seeds 3, 6, 7 |
+|---|---|---|
+| As trained: command near 3, new noise at each decision | 0.0% | 0, 0, 0 |
+| Command held to the motor's range first | about 10% | 0, 0, 0 |
+| Same, each random draw kept for 20 decisions (diagnostic, not part of NablaPO) | 8 to 12% | 1, 0, 0 |
+
+- As trained the noise does nothing for these policies. Making it act does not produce wins at a rate that 24 games can see. **So the cap alone is not the explanation:** seeds 1, 2, 4 and 5 also have about 95% of their commands beyond the motor's range and found the win.
+- NablaPO's own option for more varied starts, `replay_starts`, starts windows from earlier states of a noisy policy (its noise is .1). Untested here. It cannot supply a win no game has reached.
