@@ -13,6 +13,14 @@ from scripts.official_nabla import CONFIG, ROOT
 SCENE = "m/h16_thrustcontrol_right"
 
 
+def test_the_cap_follows_the_noise():
+    base = resolved_transfer("l/h15_swing_up")[0]
+    result = resolve(ROOT / CONFIG, [*overrides("l/h15_swing_up"), *ARMS["cap-noise"].overrides])
+    assert {k for k in base.values if base.values[k] != result.values[k]} == {"learner.targets.action_bound"}
+    assert result.values["learner.targets.action_bound"] == 1 + 2 * result.values["learner.window.act_noise"]
+    assert ARMS["cap-noise"].patches == ARMS["uncapped"].patches
+
+
 def test_only_the_slope_of_an_off_thruster_differs():
     base = resolved_transfer(SCENE)[0]
     result = resolve(ROOT / CONFIG, [*overrides(SCENE), *ARMS["thruster-slope"].overrides])

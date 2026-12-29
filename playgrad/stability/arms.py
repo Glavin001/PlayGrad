@@ -142,6 +142,10 @@ ARMS["normal-starts-ppo-uncapped"] = Arm(
 ARMS["uncapped"] = Arm(
     "Does NablaPO's own recipe win a level that needs full power once its targets may reach 3?",
     patches=ARMS["fp32-targets"].patches, overrides=("learner.targets.action_bound=3.0",))
+# Compared with uncapped, one change: the cap follows the training noise, 1 + 2 x .2, in place of 3.
+ARMS["cap-noise"] = Arm(
+    "Does the recipe learn as well when its targets may exceed full power only by twice the training noise?",
+    patches=ARMS["fp32-targets"].patches, overrides=("learner.targets.action_bound=1.4",))
 ARMS["thruster-slope"] = Arm(
     "Does it cost a level that a thruster has no slope while it is off?",
     patches=ARMS["fp32-targets"].patches, overrides=("task.family=playgrad_kinetix_thruster_slope",))

@@ -1395,3 +1395,21 @@ The owner's question: NablaPO's targets stop at 1 and training adds noise of .2,
 - **At the noise in use, k = 2 (cap 1.4) is the smallest k tested that matches cap 3 on both levels.** k = 1 is not enough.
 - The needed cap grows with the noise: 1.4 is enough at .2 and not at .4. At .4 k = 2 is close to cap 3 but a little below, so it is the least that will do, without a margin.
 - **This shows only that the levels can be won at these caps.** Whether NablaPO learns as well at 1.4 as at 3 is untested. The default cap stays 1.
+
+### Protocol: training on Swing-Up at cap 1.4 against 3. Fixed before launch. The owner approved up to .25 USD for it on 2026-12-29
+
+**What runs.** `l/h15_swing_up`, normal starts, from scratch, 1,480 updates (6.06M decisions). Arm `cap-noise` (cap 1 + 2 x noise = 1.4), seeds 1, 2 and 3. Arm `uncapped` (cap 3), seeds 2 and 3. Seed 1 of `uncapped` is the run of commit 6333dfd, counted up to update 1,480. Only the cap differs.
+
+**What it answers.** Is the Swing-Up win more than one lucky seed? Does NablaPO learn as well at 1.4 as at 3?
+
+**Measure.** A seed is solved if ten saved averaged policies in a row (one every 20 updates) win in original Kinetix, normal start, no noise. Second number: decisions until the first of these ten. Wins in training on NablaEngine are reported next to it, because this level is known to be won there and lost in the original: a seed that wins in training only is a failure to carry over, not a failure to learn.
+
+| Result | Reading |
+|---|---|
+| Both caps solve all three seeds | The rule works here and the win is solid. Next: a level that is already solved, before 1 + 2 x noise is proposed as default |
+| Cap 3 solves all three, 1.4 none or one | Learning needs more room than winning. Drop k = 2 |
+| 1.4 solves all three, cap 3 none or one | The rule is better than the arbitrary number |
+| Anything between | No claim about which cap is better. Three seeds are few |
+| Fewer than two seeds solved in each arm | The first win was partly luck. No claim for Swing-Up |
+
+**Cost.** Two containers, one after the other. The second starts only with what is left of the .25 after the first. Expected .17 in all. Scored on CPU.

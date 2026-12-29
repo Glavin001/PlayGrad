@@ -74,12 +74,12 @@ def test_arm_changes_only_its_variable(arm, tmp_path):
     assert stale == (arm == "sync-ema")
     assert (rows[-1]["regression_gap"] == 0) == (arm in ("fp32-targets", "full-precision", "rounded-policy", "demo-starts", "demo-starts-noise", "demo-starts-ppo-settings",
                                                          "demo-starts-ppo-uncapped", "demo-starts-ppo-trial",
-                                                         "demo-starts-uncapped", "demo-starts-noise-uncapped", "normal-starts-ppo-uncapped", "uncapped", "thruster-slope"))
+                                                         "demo-starts-uncapped", "demo-starts-noise-uncapped", "normal-starts-ppo-uncapped", "uncapped", "cap-noise", "thruster-slope"))
     if arm == "demo-starts-noise":
         assert report["config_changes"]["learner.window.act_noise"] == [.2, .8]
         assert {k for k in report["config_changes"] if k.startswith("learner")} <= {"learner.window.act_noise", "learner.window.horizon", "learner.num_envs", "learner.targets.batch"}
     raised = arm.endswith("uncapped") or arm == "demo-starts-ppo-trial"
-    assert report["config_changes"].get("learner.targets.action_bound") == ([1., 3.] if raised else None)
+    assert report["config_changes"].get("learner.targets.action_bound") == ([1., 3.] if raised else [1., 1.4] if arm == "cap-noise" else None)
     assert ("task.family" in report["config_changes"]) == (arm.startswith("demo-starts") or arm in ("centered-inputs", "thruster-slope"))
     if "-ppo-" in arm:
         learner = {k: v[1] for k, v in report["config_changes"].items() if k.startswith("learner")}
