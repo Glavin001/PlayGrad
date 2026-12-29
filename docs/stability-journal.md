@@ -892,6 +892,23 @@ reward plus the critic's value afterwards. Last saved policy and critic of each 
 - **Limits:** one seed, one level, a few states of one run, policy and critic trained in NablaEngine and judged in original Kinetix. The critic matches the logged value at the start (.057 against .058).
   A first version of this check used the wrong activation and epsilon and gave impossible values. It was discarded.
 
+### The paper's PPO on the levels whose route leads away from the goal, with and without pretraining. 2026-12-29
+
+Read from the vector plots of arXiv 2410.23208v2 (Figures 16 to 18 and `car_ramp.pdf`), means of five seeds. "Fine-tuned": first 5B decisions on random M levels, then 100M on the level itself.
+
+| Level | From scratch, best / end | Fine-tuned, best / end |
+|---|---|---|
+| Car-Ramp | 0 / 0 | 0 / 0 |
+| Lever-Puzzle | 0 / 0 | 0 / 0 |
+| Rail | 0 / 0 | 0 / 0 |
+| Thruster-Wait (`s/h9_explode_then_thrust_over`) | 0 / 0 | 0 / 0 |
+| Car-Swing-Around | .02 / 0 | .02 / 0 |
+| Swing-Up | .18 / 0 | .60 / .60 |
+| Pinball (the ball falls away by itself) | .99 / .98 | 1.0 / .86 |
+
+Car-Ramp has a second result: an agent pretrained for 5B decisions on random **L** levels (one pretraining seed) wins about 5% at once, .76 after 1M more decisions on the level and .93 after 5M. From scratch, 1B decisions give 0.
+So PPO learns Car-Ramp quickly once it wins now and then. Our `demo-starts` run reached the goal in 17% of its training games and did not. The two differ in the network they start from, so this is a hint and not a comparison.
+
 ## Spend ledger
 
 | Date | Item | USD |
