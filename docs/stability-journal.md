@@ -1911,3 +1911,20 @@ Commit b2ddb19. All nine runs completed, 1,480 updates (6.06M decisions). Noise 
 | Three or more levels learned by at least two seeds | The recipe is useful beyond walkers. PPO on the same physics follows on those levels only |
 | One or two | Useful on some. Same follow-up |
 | None | Its wins are limited to walkers, Hopper and part of Swing-Up. Finding the win comes first |
+
+### Does it matter how the learner tries? CPU only, no training. `reference/random_tries.py`
+
+Random commands in place of the learner's, normal start, PlayGrad's MuJoCo version. NablaPO draws new noise at every decision (1/30 s). Here each random command is held for a number of decisions.
+
+| Each random command held for | Car-Ramp, random commands only | Swing-Up, random commands only | Car-Ramp, stuck policy (seed 1) with random stretches | Swing-Up, stuck policy (seed 3) with random stretches |
+|---|---|---|---|---|
+| 1 decision, as in NablaPO | 0 of 200 | 0 of 200 | 0 of 60 | 0 of 60 |
+| 10 | 0 of 200 | 0 of 200 | | |
+| 20 | 2 of 200 | 0 of 200 | 0 of 60 | 2 of 60 |
+| 40 | 5 of 200 | 0 of 200 | 0 of 60 | 5 of 60 |
+
+- **Nudges that change at every decision cancel out and never won. Pushes that last about a second win now and then on both levels,** on Car-Ramp without any policy, on Swing-Up on top of the stuck one. In training 1 of about 71,000 Car-Ramp games was won.
+- The random commands here use the full range of the motor and replace the policy's. This is not NablaPO's noise with a longer hold, but an upper hint of what longer pushes can do. The lengths were chosen by hand, and few games were won.
+- On Car-Ramp the long pushes also end in the hazard in more than half of the games.
+- It fits what is known: with practice starts, which hand out wins, NablaPO learns both levels. The paper's PPO with a pretrained network wins Car-Ramp at once in 5% of games and is at .76 after 1M decisions, from scratch 1B decisions give 0.
+- Untested: whether NablaPO learns from such rare wins.
