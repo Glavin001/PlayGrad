@@ -74,6 +74,51 @@ python reports/behaviorgrad/longer.py run out.jsonl
 python reports/behaviorgrad/longer.py show out.jsonl
 ```
 
+## Results
+
+**Both pass marks are met.** 310 trainings at commit 8bf0ed9, none left out, asked once.
+
+**Addition, practised on 5 digits.** Share of new problems with every digit right, average of ten trainings, lowest and highest in brackets:
+
+| Digits | `bg.teach` | Without the gradient | Networks only | Digit by digit, 50 runs | Digit by digit, 5,000 runs |
+|---:|---:|---:|---:|---:|---:|
+| 5 | 100% | 100% | 100% | 4% (1 to 11) | 99.9% (99.5 to 100) |
+| 10 | **100%** | 100% | 100% | 0% | 99.6% (99 to 100) |
+| 20 | **100%** | 100% | 100% | 0% | 97% (93 to 99) |
+| 30 | **100%** | 100% | 100% | 0% | 96% (90 to 99.5) |
+| 40 | **100%** | 100% | 6% (0 to 11) | 0% | 93% (82 to 98) |
+| 50 | **100%** | 100% | 0.5% (0 to 1.5) | 0% | 92% (83 to 97) |
+| 100 | **100%** | 100% | 0% | 0% | 83% (58 to 96) |
+
+All 14,000 answers of `bg.teach` are right in every digit. Mark 1 is met in 10 of 10 trainings.
+
+**Calculations.** Error, average of ten trainings, lowest and highest in brackets:
+
+| | Size taught | 5 times | 10 times |
+|---|---:|---:|---:|
+| 12 versions without matrices, with and without the gradient | below 0.00001 | below 0.00001 | below 0.00001 |
+| Matrices, with the gradient | 0.0013 (0.0008 to 0.0018) | **0.0039** (0.0019 to 0.0056) | **0.0065** (0.0028 to 0.0126) |
+| Matrices, without the gradient | 0.0080 (0.0063 to 0.0103) | 0.30 (0.21 to 0.43) | 1.33 (0.67 to 2.09) |
+
+Mark 2 is met by 13 of 13 versions, each in 10 of 10 trainings.
+
+**What does the gradient do for longer inputs?**
+
+- **In 1 of 13 versions it decides.** On the matrices the error at 10 times the size is 0.0065 with the gradient and 1.33 without. 1.33 is worse than always giving the same answer. At the size taught both pass, so a test there would not have shown it.
+- **In the other 12 and in addition it makes no difference with 50 runs.** Their lines are straight as a whole. Then the numbers alone are enough to find the line.
+- **The rule for when it matters:** a line that adds something straight to something that is not, such as `cost + cost + size * size * size`. The gradient takes them apart. We have one such version among the 13.
+- **With very few runs it matters too.** After a single addition of 3-digit numbers, `bg.teach` is right on all 20-digit problems tested, and without the gradient a part is left to a network. This is one test in [the test suite](../../tests/test_bg_simple.py), not a study with ten trainings.
+
+**Predictions:** 1, 2 and 3 were right. 4 was right except that networks only still get 0.5% at 50 digits, not 0%. 5 was right.
+
+**Networks only did better than in the trial.** There they got 4% to 16% at 30 digits, here 100%. The trial used another version of the addition program and other lessons, so the two cannot be compared directly.
+
+**What this does not show**
+
+- **It is mostly not a network that generalizes.** In 12 of 13 versions and in addition the student is a set of rules found in the lessons. Straight lines and whole-number formulas for places are kinds of rules that we chose to look for. They fit these programs well.
+- **The student is told the list of steps,** also for the longer input: how often the loop runs and how many options each step has. The network that reads digit by digit is not told this. It is only given the digits from the last to the first, which suits addition.
+- **The programs were known** while this was built. Programs that nobody here wrote are item 7.
+
 ## Limits known before the runs
 
 - **One size can be misleading.** If a program reads `x[n - 1 - i]` and is practised with n = 5 only, then "4 - i" gets every lesson right too. The student stops with a message if this leads to a place that is not there. It cannot notice a place that is there but wrong.

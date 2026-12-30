@@ -109,7 +109,15 @@ The shortest way with `min` and the one with a function have the same numbers, b
 
 **Measured again.** After these runs the framework learned to follow functions beside the rule, see the next section. This changed what the student gets for one of the 25 programs, `income_tax`, because it has several `return`s. Its ten trainings were repeated at commit 811133e: 0.0007, at most 0.0010, 10 of 10. The table has the first measurement, with the same average.
 
-**What got worse**
+**Measured again with simple rules, commit 8bf0ed9.** Since [item 2b](longer-inputs.md) `bg.teach` looks for simple rules before it trains networks. All 25 programs, same seeds, 10 trainings each: all of them meet both marks in 10 of 10, and none got worse. In 22 programs nothing is left for a network, and all errors are below 0.000001. The other three, mean and largest:
+
+| | Error on new inputs, at most 0.02 | Larger inputs, at most 0.05 |
+|---|---|---|
+| matrices | 0.0013 (0.0016) | 0.0015 (0.0019) |
+| matrix_chain | 0.0013 (0.0016) | 0.0020 (0.0030) |
+| product, as before with results and gradient | 0.0020 (0.0028) | no size |
+
+**What got worse** (at the first measurement)
 
 - `route`: from 0.0000 to 0.0041, at most 0.0083. Fixed numbers in its list now have a place in memory, so the student has more steps to learn than before.
 - `tax`: from 0.0018 to 0.0039, at most 0.0074.

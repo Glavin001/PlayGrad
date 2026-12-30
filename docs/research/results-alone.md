@@ -82,6 +82,8 @@ Every cell has the average and, in brackets, the lowest and highest of the ten t
 - **Matrices** meets the second mark with 9 of 10. In training 103 ours had 0.0083 and results alone 0.0081.
 - **The tax** is learned better from results alone when there are 5,000 runs: 0.0003 against 0.0039. It has only two inputs and is made of a few straight lines. It also needed the exception in the first mark: in every training ours was better, by 1.7 to 9.3 times, but never ten times.
 
+**With the student since item 2b.** `bg.teach` now looks for [simple rules](longer-inputs.md) first. The table above is from before. With the new student (commit 8bf0ed9, same seeds and runs) the tax has an error below 0.000001 and matrices at most 0.0016, both below the best training of results alone with 5,000 runs (0.0002 and 0.0067). So all 14 versions meet the second mark now, each in 10 of 10 trainings. Results alone were not trained again.
+
 **Computing time**
 
 | Seconds for one training | Ours | Results alone, 50 runs | 5,000 runs, short | 5,000 runs, long |
