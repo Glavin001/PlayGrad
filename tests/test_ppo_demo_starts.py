@@ -16,6 +16,13 @@ def test_starts_and_two_updates(scene):
     assert r.returncode == 0, r.stdout[-3000:] + r.stderr[-5000:]
 
 
+def test_plain_ppo_through_the_study_script():
+    """The path of a GPU job `ppo-nabla`: no practice starts, two updates."""
+    env = {**os.environ, "JAX_PLATFORMS": "cpu", "PYTHONPATH": str(ROOT)}
+    r = subprocess.run([sys.executable, __file__, "l/h15_swing_up", "plain"], cwd=ROOT, env=env, capture_output=True, text=True, timeout=600)
+    assert r.returncode == 0, r.stdout[-3000:] + r.stderr[-5000:]
+
+
 def fixture():
     import jax
     import numpy as np
@@ -100,5 +107,39 @@ def probe():
     print("ok")
 
 
+def plain_probe():
+    from unittest.mock import patch
+
+    from reference import ppo_study
+    ppo_study.native_paths()
+    import jax
+    import numpy as np
+
+    from playgrad import native_ppo_bridge, transfer
+    from scripts import kinetix_family_ppo
+
+    allowed, real = kinetix_family_ppo.LEVELS, native_ppo_bridge.native_ppo
+
+    def small(level):  # 64 games, MuJoCo in place of the CUDA engine
+        t = real(level)
+        assert type(t.gym._env) is native_ppo_bridge.NativeGym  # normal starts
+        t.config.update(num_train_envs=64)
+        return t
+    with patch.object(transfer, "Engine", return_value=fixture()(transfer.EngineTask.level(SCENE))), patch.object(native_ppo_bridge, "native_ppo", small):
+        update, state, cfg, scope = ppo_study.trainer("nabla", SCENE, 3)
+    assert kinetix_family_ppo.LEVELS == native_ppo_bridge.LEVELS == allowed and cfg["seed"] == 3
+    s = state.env_state.env_state
+    assert not np.asarray(s.ep).any() and (np.asarray(s.scene.q) == np.asarray(s.scene.q)[0]).all()  # every game at the normal start
+    before = state.train_state.params
+    with scope():
+        go = update.lower(state, None).compile()
+    for _ in range(2):
+        state, metrics = go(state, None)
+        print({k: float(v) for k, v in metrics.items() if np.size(v) == 1})
+    after = state.train_state.params
+    assert all(np.isfinite(x).all() for x in jax.tree.leaves(after)) and not all(map(np.array_equal, jax.tree.leaves(before), jax.tree.leaves(after)))
+    print("ok")
+
+
 if __name__ == "__main__":
-    probe()
+    plain_probe() if sys.argv[2:] else probe()

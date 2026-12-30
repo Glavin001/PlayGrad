@@ -1771,3 +1771,5 @@ NablaPO without help, for comparison: two of four on the new seeds 4 to 7. Seeds
 | 0 | NablaPO finds in 6M decisions a win PPO does not find in 39M. With three seeds against four this is a strong hint, not proof |
 | 1 or 2 | No claim about which finds it more often. Compare the decisions needed |
 | 3 | PPO is more dependable here. NablaPO is at most faster when it works |
+
+**First launch, commit b6ba9a2: no training.** All three runs stopped at once, because the plain PPO path accepts nine old levels and Swing-Up was not one of them. The practice-start variant adds its level, the plain one did not, and I had not tried it on the CPU first. About 15 s of GPU time, under .01 USD. Fixed in `reference/ppo_study.py` the same way, with a test of the exact path a GPU job takes. PPO's settings are unchanged. The second launch has a limit of 420 s, so that both stay within .17.

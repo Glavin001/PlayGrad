@@ -45,7 +45,13 @@ def trainer(simulator, scene, seed):
             update, state, cfg = k.initialize(scene, "matched")
         assert "nablaengine" not in sys.modules
         return update, state, cfg, nullcontext
-    from playgrad.native_ppo_bridge import flax_trace_api, native_ppo
+    from playgrad import native_ppo_bridge
+    from playgrad.native_ppo_bridge import flax_trace_api
+    from scripts import kinetix_family_ppo
+
+    def native_ppo(scene):  # the bridge accepts nine levels. This one is added for this call only, as in playgrad/ppo_demo_starts.py
+        with patch.object(kinetix_family_ppo, "LEVELS", (scene,)), patch.object(native_ppo_bridge, "LEVELS", (scene,)):
+            return native_ppo_bridge.native_ppo(scene)
     if simulator == "nabla-demo":
         from playgrad.ppo_demo_starts import native_ppo
     if simulator == "nabla-demo-matched":
