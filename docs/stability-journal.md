@@ -1209,7 +1209,8 @@ Seed 1, 1,220 updates (5M decisions). Original Kinetix, normal start, no noise. 
 | 2026-12-30 | Swing-Up without help, cap 2, seven seeds of 6M decisions, two containers of about 5.5 and 4 min. From the run time. Scored on CPU | about 0.17 |
 | 2026-12-30 | The Swing-Up recipe on Hopper, Walker and Car-Ramp, three seeds of 6M decisions each, three containers of about 6.5 min. From the run time. Scored on CPU | about 0.34 |
 | 2026-12-30 | The Swing-Up recipe on six more levels, three seeds of 6M decisions each, six containers of 5 to 8 min. From the run time. Scored on CPU | about 0.66 |
-| | **Total since the authorization, metered until 02:28 UTC on 2026-12-29, then by run time** | **about 23.61 of 27.80** |
+| 2026-12-30 | Random pushes that last, three levels, three seeds each. Six containers of 2.5 to 5.5 min, three of them stopped early by a bug of ours. From the run time. Scored on CPU | about 0.38 |
+| | **Total since the authorization, metered until 02:28 UTC on 2026-12-29, then by run time** | **about 23.99 of 27.80** |
 
 From 02:29 UTC on 2026-12-29 other apps (`many-programs-*`) ran in the same workspace, so its metered total no longer measures PlayGrad alone.
 
@@ -1966,3 +1967,28 @@ Without the pushes, seeds 1 to 3: Car-Ramp 0, 0, 1 training wins, none learned. 
 | Many more training wins, nothing learned on the two car levels | Finding is not enough. Next: practise from states already reached (`replay_starts`) |
 | Training wins as rare as before | Random pushes do not help once a policy is in charge |
 | Swing-Up: fewer than two seeds learn it | The pushes do harm there |
+
+### Result: with random pushes that last, NablaPO learns Car-Ramp on one seed of three and Swing-Up on three of three
+
+Averaged policy, no pushes, no noise. "Training physics" is PlayGrad's MuJoCo version, every eighth save (sixth for seed 1).
+
+| Level | Seed | Training games won, before | Now | Training physics | Original Kinetix |
+|---|---|---|---|---|---|
+| Car-Ramp | 1 (5.0M) | 0 | 301 | never | 0 of 61 saves |
+| | 2 | 0 | 491 | never | 0 of 74 |
+| | 3 | 1 | 34,649 | wins, kept | **62 of 74, first at .98M, every later save wins** |
+| Swing-Up | 1 (5.0M) | 43,602 | 18,674 | wins, kept | 57 of 61, first at .33M, kept |
+| | 2 | 51,096 | 20,436 | not scored | 65 of 74, first at .74M, kept |
+| | 3 | 0 | 8,472 | not scored | **22 of 74, first at 4.26M, kept.** Never learned before |
+| Car-Swing-Around | 1 (5.0M), 2, 3 | 8, 0, 0 | 9,421, 7,135, 9,372 | all three win, from about 2.5M, 4.7M and 3.4M | **0 of 61, 0 of 74, 0 of 74** |
+
+Fewer training wins on Swing-Up are expected: random pushes spoil part of the games.
+
+- **By the table fixed before launch: the first win on Car-Ramp without any help.** Next are more seeds, and the same pushes for PPO.
+- **Three seeds are few.** Car-Ramp 0 of 3 to 1 of 3 and Swing-Up 2 of 3 to 3 of 3 could each be luck. That training finds wins far more often is clear on all three levels.
+- **Finding wins is needed but not always enough.** Car-Ramp seeds 1 and 2 saw 301 and 491 wins, spread over the whole run, and did not learn from them.
+- **Car-Swing-Around does not count as a win in Kinetix, and was a mistake to choose.** Its goal ball rolls away by itself in our version and drops to where the car can reach it. In the original it lies still. This journal already said so and said not to train on it
+  (2026-12-29, "Before the thruster test"). It was overlooked here and in the six-level run. It only shows that the learner can master the level as NablaEngine plays it, which it could not without the pushes.
+
+**Deviation from the protocol.** Commit 4a8b990 stopped at update 1,220 on all three levels: NablaPO's own scoring during training did not accept the extra trial number in the game state. Training was unaffected. Seed 1 therefore has 5.0M decisions and not 6.06M.
+Seeds 2 and 3 ran in full at 1327e29 with the fix. The CPU training tests had that scoring switched off. One test now keeps it on.

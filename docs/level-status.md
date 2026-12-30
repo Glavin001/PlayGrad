@@ -51,7 +51,7 @@ Made by `scripts/level_status.py`.
 | `m/h8_weird_vehicle` | M-Contraption-Move | 100%, 5M | yes | yes | not run | not run |
 | `m/h9_spin_the_right_way` | M-Flinger | 100%, 5M | yes | yes | not run | not run |
 | `l/car_launch` | L-Car-Launch | 40% | yes | yes | not run | with the Swing-Up recipe none of three in 6M |
-| `l/car_swing_around` | L-Car-Swing-Around | 2% | yes | yes | not run | never won in 20M (one seed). With the Swing-Up recipe none of three in 6M |
+| `l/car_swing_around` | L-Car-Swing-Around | 2% | yes | yes | not run | not a fair test: its goal ball rolls away in our physics and not in the original. Never won in the original. In our physics, random pushes that last win it on three of three |
 | `l/chain_lander` | L-Chain-Lander | 74% | yes | yes | not run | not run |
 | `l/chain_thrust` | L-Chain-Thrust | 90% | yes | yes | not run | not run |
 | `l/gears` | L-Gears | 78% | yes | yes | not run | not run |
@@ -63,11 +63,11 @@ Made by `scripts/level_status.py`.
 | `l/h12_platformer_1` (g) | L-Platformer-1 | 80% | yes | yes | not run | not run |
 | `l/h13_platformer_2` (g) | L-Platformer-2 | 100%, 5M | yes | yes | not run | not run |
 | `l/h14_simple_thruster` (g) | L-Thruster-Simple | 100%, 5M | yes | yes | not run | not run |
-| `l/h15_swing_up` | L-Swing-Up | 18% | yes | yes | not run | one of three seeds with the cap at 3 (won from 3.1M to 5.4M), none of three at 1.4, none of one at 1. With practice starts along the scripted win: one of three, later lost. At noise .8 three of three, kept, as PPO with the same starts. Without help at noise .8: one of three, lost in the original at the end. With the games spread over time as well: two of three without help, kept in the original. On four new seeds two of four, kept in the original. Cap 2 does not help (three of seven, against four of seven at 3). PPO without help on our physics: two of three in 39M decisions, from 11M and 14M |
+| `l/h15_swing_up` | L-Swing-Up | 18% | yes | yes | not run | one of three seeds with the cap at 3 (won from 3.1M to 5.4M), none of three at 1.4, none of one at 1. With practice starts along the scripted win: one of three, later lost. At noise .8 three of three, kept, as PPO with the same starts. Without help at noise .8: one of three, lost in the original at the end. With the games spread over time as well: two of three without help, kept in the original. On four new seeds two of four, kept in the original. Cap 2 does not help (three of seven, against four of seven at 3). PPO without help on our physics: two of three in 39M decisions, from 11M and 14M. With random pushes that last three of three, kept |
 | `l/h16_thruster_goal` (g) | L-Thruster-Goal | 100%, 5M | yes | yes | not run | not run |
 | `l/h17_unicycle` (g) | L-Unicycle-Goal | 100%, 10M | yes | yes | not run | not run |
 | `l/h1_car_left` | L-Car-Left-Easy | 100%, 5M | yes | yes | not run | not run |
-| `l/h2_car_ramp` | L-Car-Ramp | 0% | yes | yes | not run | never won in 20M (one seed). With the Swing-Up recipe none of three in 6M. Won with practice starts |
+| `l/h2_car_ramp` | L-Car-Ramp | 0% | yes | yes | not run | never won in 20M (one seed). With the Swing-Up recipe none of three in 6M. With random pushes that last one of three, from 1.0M, kept. Won with practice starts |
 | `l/h3_car_right` | L-Car-Right-Easy | 100%, 5M | yes | yes | not run | not run |
 | `l/h4_cartpole` (g) | L-Cartpole-Target | 99%, 10M | yes | yes | won, 6.3M, at gravity 9.81 | won, 2.6M, at gravity 9.81 |
 | `l/h5_flappy_bird` (g) | L-Simple-Path | 0% | yes | yes | not run | not run |
