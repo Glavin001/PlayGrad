@@ -1206,7 +1206,8 @@ Seed 1, 1,220 updates (5M decisions). Original Kinetix, normal start, no noise. 
 | 2026-12-29 | Swing-Up without help, games spread over time, three seeds of 6M decisions, one container of about 4.5 min. From the run time. Scored on CPU | about 0.08 |
 | 2026-12-29 | Swing-Up without help, frozen settings, seeds 4 to 7, 6M decisions each, one container of about 5.5 min. From the run time. Scored on CPU | about 0.10 |
 | 2026-12-30 | Swing-Up without help, PPO on NablaEngine, three seeds of 39M decisions, one container of about 6 min, and a first launch that stopped at once. From the run time. Scored on CPU | about 0.11 |
-| | **Total since the authorization, metered until 02:28 UTC on 2026-12-29, then by run time** | **about 22.44 of 27.80** |
+| 2026-12-30 | Swing-Up without help, cap 2, seven seeds of 6M decisions, two containers of about 5.5 and 4 min. From the run time. Scored on CPU | about 0.17 |
+| | **Total since the authorization, metered until 02:28 UTC on 2026-12-29, then by run time** | **about 22.61 of 27.80** |
 
 From 02:29 UTC on 2026-12-29 other apps (`many-programs-*`) ran in the same workspace, so its metered total no longer measures PlayGrad alone.
 
@@ -1842,3 +1843,23 @@ At cap 3: four of seven learned it (seeds 1, 2, 4, 5), three parked for good (3,
 | 3 to 5 | No clear effect on learning. The map says whether parking changed |
 | 0 to 2 | Cap 2 is worse. Drop it |
 | Runs still park at 2 for good | Single random turns are too short to help |
+
+### Result: cap 2 does not help on Swing-Up, and policies that park at 2 stay parked
+
+Commit 8d043ed. All seven runs completed, 1,480 updates (6.06M decisions). Only the cap differs from the runs at 3. Averaged policy, no noise, ten saved policies in a row win from:
+
+| Seed | Cap 3: training physics, original | Cap 2: training physics, original | What the newest policy does at cap 2 |
+|---|---|---|---|
+| 1 | .98M, 1.06M | .82M, 1.06M | jiggles, swings, wins |
+| 2 | .33M, .33M | .49M, .49M | wins early |
+| 3 | never | never | parks from the first save to the last |
+| 4 | .41M, .57M | never | parks from the first save to the last |
+| 5 | 1.72M, 2.79M | 1.23M, 1.23M | jiggles, swings, wins |
+| 6 | never | never | jiggles and swings a little, never wins, never parks |
+| 7 | never | never | parks from the second save on |
+
+- **By the table fixed before launch: 3 of 7 against 4 of 7, no clear effect on learning. And runs still park at 2 for good, so single random turns are too short to help.** My explanation, that noise which can turn the motor round would free them, is not supported. Cap 2 is dropped.
+- What stands: parking is a dead end in all of these runs, and a seed that finds the win keeps it (the last ten saves win in both games for all seven such runs at caps 2 and 3).
+- No more settings are tried on this level for now. Seven of fourteen runs in all learned it.
+
+**Reading of the numbers so far, no new run.** Every NablaPO seed that learned Swing-Up at cap 3 had done so by 1.8M decisions in the training physics. Whether a run has won a training game is seen without the original game. If a run that has not won by 2M is stopped and started with a new seed, four tries cost at most 8M decisions, less than PPO's 11M and 14M here. At the observed 4 of 7 about 97% of such sets of four would succeed, at a true rate of 25% about 68%. This is arithmetic on seven runs, not a result, and PPO could be restarted too.
