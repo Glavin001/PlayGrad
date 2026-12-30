@@ -111,11 +111,11 @@ class Cell:
 class Step:
     """One decision. options: [(index, value, cells read)]. at: (the whole numbers that its line works with, how often this line ran since the last number was written, how many steps came before since then).
     If the names of the rule cannot be followed, the first of these is the place in a table that the step leads to. kind: min, max, fits (the smallest size counts), where, if or formula.
-    by: for bg.where, the cell with left - right, the comparison, and whether it is between whole numbers. record, time: whose step it is, and which one there."""
-    __slots__ = "line", "text", "kind", "options", "cell", "guard", "at", "by", "record", "time", "said", "nth"
+    by: for bg.where, the cell with left - right, the comparison, and whether it is between whole numbers. record, time: whose step it is, and which one there. outside: it is a block that cannot be looked into, see outside.py"""
+    __slots__ = "line", "text", "kind", "options", "cell", "guard", "at", "by", "record", "time", "said", "nth", "outside"
 
     def __init__(self, line, text, kind, options, cell, guard, by, record):
-        self.line, self.text, self.kind, self.options, self.cell, self.guard, self.by, self.record, self.time, self.at, self.said, self.nth = line, text, kind, options, cell, guard, by, record, len(record.steps), (), None, None
+        self.line, self.text, self.kind, self.options, self.cell, self.guard, self.by, self.record, self.time, self.at, self.said, self.nth, self.outside = line, text, kind, options, cell, guard, by, record, len(record.steps), (), None, None, False
 
 
 class Record:

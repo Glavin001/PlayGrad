@@ -233,6 +233,7 @@ A plain `goal(s)` in the game is enough when there are no stages. `lost(s)`, `se
 | `bg.table(outside=bg.INF)` | A dict that also says what is read outside of it: `best[i, j] = …`. Otherwise an ordinary list or dict does the same |
 | `bg.min({i: … for i in …})` | The smallest of many, with a name for each option. Without names `min(…)` does the same. `bg.max` too |
 | `bg.opaque` | Wraps code that cannot be looked into. Only what-ifs work through it |
+| `bg.outside(f)` | One step of a rule that comes from outside, such as a simulator. The student gets its result and its gradient, and learns it with a network. A JAX function needs nothing more. For any other: `bg.outside(f, gradient=slopes, gives=4)` |
 
 `if`, `and`, `or`, `min`, `max`, `abs`, loops, lists, dicts and functions are ordinary Python. In place of `math.sin` write `bg.sin`.
 

@@ -41,14 +41,14 @@ def test_the_gradient_takes_a_sum_apart_that_is_not_straight_as_a_whole():
     rng = np.random.default_rng(0)
     read, told, where = rng.uniform(1, 5, (200, 4)), rng.integers(1, 6, (200, 1)).astype(float), np.zeros((200, 2))
     a, b, c, d = read.T
-    gives, there = 2 * a + b * c + d * told[:, 0] + 3, np.ones((200, 4), bool)
-    slopes = np.stack([np.full(200, 2.), c, b, told[:, 0]], 1)
+    gives, there = 2 * a + b / c + d * told[:, 0] + 3, np.ones((200, 4), bool)
+    slopes = np.stack([np.full(200, 2.), 1 / c, -b / c ** 2, told[:, 0]], 1)
     found = simple.straight(read, there, gives, told, where, slopes, there)
     assert found.slopes[1] is found.slopes[2] is found.rest is None and not found.done
     slope, _, network, asked = found.lines(told, where)
     assert np.allclose(slope[:, [0, 3]], slopes[:, [0, 3]]) and network[0].tolist() == [False, True, True, False] and asked.all()
     assert simple.straight(read, there, gives, told, where).slopes == [None] * 4  # without the gradient all of it is left to the network
-    whole = simple.straight(read, there, gives - b * c, told, where)
+    whole = simple.straight(read, there, gives - b / c, told, where)
     assert whole.done and np.allclose(whole.lines(told, where)[0], slopes * [1, 0, 0, 1], atol=1e-6)
 
 

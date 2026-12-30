@@ -40,8 +40,8 @@ def one(name, who, runs, seed):
     show, sign = SHOWN[who]
     f, start, values = make(small), time.time(), steps.Steps.values
 
-    def turned(self, x, at_once=256):
-        gives, slopes, *rest = values(self, x, at_once)
+    def turned(self, x, *more, **named):
+        gives, slopes, *rest = values(self, x, *more, **named)
         return gives, sign * slopes, *rest
     steps.Steps.values = turned
     try:
