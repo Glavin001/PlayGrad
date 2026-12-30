@@ -119,6 +119,7 @@ The shortest way with `min` and the one with a function have the same numbers, b
 
 - The student was told the fixed numbers on the shortest way, see "Added before the runs". Without them, larger inputs were not reliably below 0.05 in the trial.
 - "Larger" is 1.5 times the size taught, not more.
+- Programs that keep several ways can get slow. For a random program with 27 ways and 1,491 steps, the steps and their slopes were not compiled after 80 seconds, so their results are unchecked. `bg.report` does not warn about this yet.
 - These 14 versions were known while the following of names was built. Whether it works for programs that nobody here wrote is item 7 of the roadmap.
 - How much better this is than learning from results alone is item 6. It was not measured here.
 
