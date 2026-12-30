@@ -1949,3 +1949,20 @@ Commit 034a870. All 18 runs completed, 1,480 updates (6.06M decisions). Averaged
 - Random commands over all eight levels tried so far: 0 of 1,000 games won with a new command at each decision, 12 of 1,000 with commands held for 40 decisions. On Lever-Puzzle, Grasp-Hard and Swing-Up long pushes alone did not win either.
 
 **Working explanation.** The slope tells the learner how to improve the movement it is making. It does not say that a quite different movement wins. The learner looks 8 decisions ahead, the critic stands for the rest, and a critic that has seen no win rates the spot nearest to the goal best. On Walker and Hopper every step nearer is also a step towards the win. Supported by: practice starts, which hand out wins, make both methods learn Car-Ramp and Swing-Up. Forcing the one missing move makes two of three stuck Swing-Up policies win. Not shown: that trying differently in training is enough.
+
+### Protocol: random pushes that last, in training. Fixed before launch. EXPERIMENTAL. Approved by the owner on 2026-12-30, at most .58 USD
+
+**What runs.** NablaPO, new arm `uncapped-noise-spread-tries`, normal starts, no help, seeds 1, 2 and 3, 1,480 updates (6.06M decisions), on `l/h2_car_ramp`, `l/car_swing_around` and `l/h15_swing_up`. One change from `uncapped-noise-spread`: in half of the training games, half of the stretches of 40 decisions replace the learner's command by one random command. No slope comes from a replaced command. The learner, its settings, the level, reward and starts are unchanged. The length of 40 was the best of four tried in `reference/random_tries.py` on two of these levels.
+
+**What it answers.** Two things apart: does training find more wins, and does the learner learn from them?
+
+**Measure.** Found: training games won, among them those won by the policy later in the run. Learned: averaged policy without random pushes and without noise, ten saves in a row win and the last ten all win, in original Kinetix. If a level is won in training and not in the original, the training physics are scored too.
+
+Without the pushes, seeds 1 to 3: Car-Ramp 0, 0, 1 training wins, none learned. Car-Swing-Around 8, 0, 0, none learned. Swing-Up 43,602, 51,096, 0, two learned.
+
+| Result | Reading |
+|---|---|
+| Any seed learns Car-Ramp or Car-Swing-Around | First win there without help. Then more seeds, the other levels, and the same pushes for PPO |
+| Many more training wins, nothing learned on the two car levels | Finding is not enough. Next: practise from states already reached (`replay_starts`) |
+| Training wins as rare as before | Random pushes do not help once a policy is in charge |
+| Swing-Up: fewer than two seeds learn it | The pushes do harm there |
