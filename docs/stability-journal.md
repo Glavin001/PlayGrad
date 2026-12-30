@@ -1791,3 +1791,36 @@ Commit 641855b. All three runs completed, 300 updates (39.3M decisions). Normal 
 - **The paper's 18% must not be used as PPO's result on our physics.** That is another game and another measure. I expected PPO to mostly fail here. It did not.
 - In the original at the end: NablaPO's two learned seeds both win, PPO's one of two. Seed 3 wins the last ten with the original's joint position correction switched off, so its loss is the known physics gap. Too few to compare.
 - **PPO's failed seed never finds the win either, in 39M decisions.** Finding it is hard for both.
+
+### Why some seeds never find the Swing-Up win: they park at the cap. CPU only, no new training
+
+Newest policy, no noise, every save up to update 800 of the runs without help at noise .8. **j** jiggles: the motor turns round about every 7 decisions and the arm goes nowhere. **P** parks: the motor pushes one way for the whole game, as near as it gets without swinging (1.72 from the goal, 2.27 at the start). **s** in between. **W** wins. One letter is 20 updates (.08M decisions).
+
+| Run, cap 3 | Saves 20 to 800 |
+|---|---|
+| spread 1 | `jjjjjjjssssWWWWWWWWWWWWWWWWWWWWWWWWWWWWW` |
+| spread 2 | `PPsWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWW` |
+| spread 4 | `jjjssWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWW` |
+| spread 5 | `jjjjjjjjjjjjjjssssWWWWWWWWWWWWWWWWWWWWWW` |
+| spread 3 | `jjPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPP` |
+| spread 6 | `jjjjjjjjjjssPPPPPPPPPPPPPPPPPPPPPPPPPPPP` |
+| spread 7 | `jPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPP` |
+| in step 1 | `jjjjjjjjjjjjjjjjjjjjjssssssssWWWWWWWWWWW` |
+| in step 2 | `PPPPsPPPsssPPPPPssssssssPPPPPPPPPPPPPPPP` |
+| in step 3 | `jjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjj` |
+
+- **All three failed seeds with spread-out games parked and stayed parked.** Their weakest command after decision 20 is 2.4 to 3.0, so at the cap. Of the runs that parked with weaker commands (0 to 2.3), spread 2 left and won, in step 2 left and came back.
+- This refines the earlier note that the cap is not the explanation because winning seeds are out of range too. They are out of range in both directions, turning round. The failed ones are pinned on one side.
+- **Hypothesis, not tested in training:** parking is a dead end that looks good, being nearer to the goal than hanging. At a cap of 3 noise .8 turns the motor round in .009% of the decisions, so the learner sees nothing else.
+
+**Is there room for a lower cap?** The four winning policies, commands held to a cap, noise .8, 16 games each:
+
+| Cap | Games won of 64 | Noise turns a pinned motor round |
+|---|---|---|
+| 1 | 0 | 10.6% of decisions |
+| 1.5 | 0 | 3.0% |
+| 2 | 60 | .62% |
+| 2.5 | 64 | .089% |
+| 3 (now) | 64 | .009% |
+
+**Of these caps, 2 is the lowest at which the noisy games can still be won**, and there the noise acts about 70 times as often. Single turns of one decision may still be too short to help: at update 600, commands held to 1 gave no win in 72 noisy games. No default is changed.
