@@ -29,7 +29,7 @@ The owner asked: if we switch the gradients off and leave everything else as it 
 
 **When we say that a signal helps:** without it, the error is higher in at least 9 of the 10 trainings with the same seed. How much it helps is the average error without it, divided by the average error with everything. There is no pass mark. This is to understand, not to pass.
 
-**What is known already.** [An earlier study](steps.md#results) switched signals off for eight programs written with `bg.table`. Without the gradient the error was about twice as high, for example 0.010 instead of 0.005 on the shortest way with 50 runs. Without seeing which numbers were read it was 0.03 to 0.64. It had no wrong gradient, and it never switched off the options or the reads alone. While writing this script, one training each with seed 20 was seen:
+**What is known already.** [An earlier study](steps.md#results) switched signals off for eight programs written with `bg.table`. With 50 runs and without the gradient the error was up to about twice as high, for example 0.010 instead of 0.005 on the shortest way. Without the gradient and without seeing which numbers were read it was 0.03 to 0.86. It had no wrong gradient, and it never switched off the options or the reads alone. While writing this script, one training each with seed 20 was seen:
 
 | Program | Everything | No gradient | Wrong gradient | No options | No reads | Only the result |
 |---|---|---|---|---|---|---|
