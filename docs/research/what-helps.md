@@ -44,6 +44,21 @@ The owner asked: if we switch the gradients off and leave everything else as it 
 4. **No reads** raises the error more than no gradient on all 7.
 5. With 10 runs the gradient lowers the error by a larger factor than with 50, on at least 5 of 7.
 
+**Changed after the start: much longer inputs.** The owner asked for inputs far beyond what was practised, because a student can solve the practised size with a shortcut. The runs were stopped after about 35 of 560 trainings and started again from the beginning, with the same seeds. New is only that every student is also asked at 3, 5 and 10 times the size, 200 inputs each, without more training. The shortest way, matching and matrices leave out the largest sizes, because the program takes too long to compile there. What was seen before this change: the first trainings with seed 100, and one training each with seed 20 of the student that is shown everything:
+
+| Program | Size taught | 1.5 times | 2 times | 3 times | 5 times | 10 times |
+|---|---|---|---|---|---|---|
+| Stock | 0.0003 | 0.0006 | 0.0007 | 0.0020 | 0.012 | 0.095 |
+| Best stretch | 0.0005 | 0.0020 | 0.0067 | 0.024 | 0.099 | 0.37 |
+| No neighbours | 0.0020 | 0.0056 | 0.015 | 0.16 | 3.5 | 10.4 |
+| Shortest way | 0.0006 | 0.0022 | 0.0099 | 0.16 | 37 | |
+| Matching | 0.0090 | 0.0072 | 0.015 | 0.11 | 9.9 | |
+| Matrices | 0.0023 | 0.0057 | 0.013 | 0.48 | | |
+
+So the student passes at 1.5 times the size, which is all that item 2 asks for, and fails far beyond it.
+
+6. **Prediction for the longer inputs:** without the gradient the error at 3 times the size is higher than with everything, on at least 5 of 6 programs.
+
 **Command:**
 
 ```bash
