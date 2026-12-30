@@ -1211,7 +1211,8 @@ Seed 1, 1,220 updates (5M decisions). Original Kinetix, normal start, no noise. 
 | 2026-12-30 | The Swing-Up recipe on six more levels, three seeds of 6M decisions each, six containers of 5 to 8 min. From the run time. Scored on CPU | about 0.66 |
 | 2026-12-30 | Random pushes that last, three levels, three seeds each. Six containers of 2.5 to 5.5 min, three of them stopped early by a bug of ours. From the run time. Scored on CPU | about 0.38 |
 | 2026-12-30 | Sweep, experiment 1: five arms on Car-Ramp, four seeds of 6M decisions each. Ten containers of 5.5 to 6.5 min. From the run time. Scored on CPU | about 0.99 |
-| | **Total since the authorization, metered until 02:28 UTC on 2026-12-29, then by run time** | **about 24.98 of 27.80** |
+| 2026-12-30 | Sweep, the one fix: four Car-Ramp runs of 16M decisions. Four containers of under 6 min. From the run time. Scored on CPU | about 0.41 |
+| | **Total since the authorization, metered until 02:28 UTC on 2026-12-29, then by run time** | **about 25.39 of 27.80** |
 
 From 02:29 UTC on 2026-12-29 other apps (`many-programs-*`) ran in the same workspace, so its metered total no longer measures PlayGrad alone.
 
@@ -2042,7 +2043,7 @@ Commit 5654f45. All 20 runs completed. Learned: ten saves in a row win and the l
 | `tries-own-wins` | **3 of 4** | 1 of 4 (from 2.21M) | 4,610, 47,246, 35,001, 37,233 |
 | `tries-replay` | 2 of 4 (the second only at the end) | 1 of 4 (from 3.3M, counting the memory's decisions) | 295, 9,379, 1,060, 269 |
 | `tries-window32` | 0 of 4 (two scored) | 0 of 4 | 267, 353, 303, 296 |
-| `tries-mixed` | 0 of 4 (one scored) | 0 of 4 | 121, 119, 120, 134 |
+| `tries-mixed` | 0 of 4 (one scored) | 0 of 4 | 121, 119, 116, 134 |
 
 With the three seeds of the first test the reference has 3 of 7 in the original.
 
@@ -2059,7 +2060,7 @@ With the three seeds of the first test the reference has 3 of 7 in the original.
 | window32 5 | yes | -.04, -.02, -.02, .04, -.11, .06, .82 |
 | mixed 4 | yes | -.04, .03, -.03, .05, -.18, -.57, .86 |
 
-- **All 20 runs found wins, at least 119 each.** Before the pushes most runs found none.
+- **All 20 runs found wins, at least 116 each.** Before the pushes most runs found none.
 - **The critic is where it breaks.** In failed runs it knows the last 20 to 30 decisions and rates the run-up far too low. The policy then has no reason to back up. A longer window did not cure it here, against what the authors' result suggests. It had 128 games at once in place of 512, so this does not show that longer windows are useless.
 - **Practising along its own wins, or from remembered states, carries the value further back.** Own wins 4 and replay 6 rate parts of the run-up at .4 to .56.
 - **Mixed lengths find the fewest wins.** Most of those pushes are shorter than 40, which `reference/random_tries.py` had shown to win less. 40 was picked with this level in view, so its use elsewhere is open.
@@ -2078,3 +2079,29 @@ NablaPO's own recipe trains for 100M decisions, these runs stop at 6M. **What ru
 | It does not | What it learned depends on our physics |
 
 After this the work stops, as agreed.
+
+### Result of the one fix: slow, not stuck
+
+Commit a547db7. All four runs completed 3,900 updates (16.0M decisions). Up to update 1,480 the three runs compared (reference 5 and 6, own wins 4) win exactly the same number of training games as the short ones, so the extra training is the only difference.
+
+| Run | At 6M, training physics | At 16M, training physics (every 14th or 20th save) | At 16M, original Kinetix, 195 saves |
+|---|---|---|---|
+| reference 5 | never | wins from 11.3M on | 68 win, 9 of the last ten. Also from 1.9M to about 4M, then not for most of the run |
+| reference 6 | never | wins from 6.7M on | **110 win, kept from 7.2M to the end** |
+| own wins 4 | never | wins from 7.9M on | 64 win, from 7.5M to about 12M, **then lost** |
+| own wins 5 | wins | wins to the end | 21 win, none of the last ten |
+
+- **By the table fixed before launch: slow, not stuck.** All three runs that had never won in our physics learn the level there and keep it.
+- **The reference has now learned Car-Ramp in the training physics on all four seeds 4 to 7,** two within about 2M decisions, the others after 6.7M and 11.3M. In the original three of four end with ten wins in a row, the fourth with nine. Seeds 1 and 2 of the first test were not repeated.
+  The two longer runs were picked because they had failed, and the two winners were not trained on to 16M. New seeds have to confirm it.
+- **Practising along its own wins does not help in the end.** All four seeds win in the training physics, one of four in the original. It makes the policy faster (70 to 90 decisions against 95 to 98), and the faster ways leave less room. Not used further.
+- **Why a policy carries over or not.** `own wins 5` balances the car on one wheel, `reference 4` turns it over and drives on two. The same commands played in both games stay within .1 for about 50 decisions. After that the balancing car falls in the original. `own wins 4` turns round
+  .2 earlier than it can afford in the original. In the training physics the winners checked win 20 of 20 games with noise of .2, so noise there does not reveal which way is fragile. This is no sign of an error in the physics.
+
+**What the sweep taught**
+
+1. Finding the win was the first obstacle, and the pushes removed it.
+2. The second is the critic, which takes millions of decisions to carry a rare win back to the run-up. More training is enough here. Longer windows, remembered states and own wins are not needed for it, and none beat the reference in the original.
+3. Runs of 6M were too short to judge a setup on this level. Earlier "never learned" results at 6M, the six levels above among them, mean "not within 6M".
+
+Experiments 2 and 3 were not run. The sweep cost about 1.40 of the 3.50 approved.
