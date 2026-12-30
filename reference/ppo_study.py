@@ -1,10 +1,11 @@
 """PPO side of the efficiency comparison: Kinetix's released single-level PPO, trained in Jax2D or in NablaEngine.
 
-python -m reference.ppo_study jax2d|nabla|nabla-demo|nabla-demo-matched SCENE OUT --seed S --updates N     (Jax2D: Kinetix environment, NablaEngine: learner environment)
+python -m reference.ppo_study jax2d|nabla|nabla-demo|nabla-demo-matched|nabla-tries SCENE OUT --seed S --updates N     (Jax2D: Kinetix environment, NablaEngine: learner environment)
 The recipe is the `matched` profile of scripts/kinetix_family_ppo.py: the released optimizer, batch and schedule, flat symbolic
 observations, continuous controls and the authored reward scale, as NablaPO gets. Only the seed and the stopping point are arguments.
 nabla-demo is nabla with training episodes that also start along a hand-written controller's winning run (playgrad/ppo_demo_starts.py).
 nabla-demo-matched is nabla-demo with NablaPO's settings (playgrad/ppo_matched.py). Its policies are saved in NablaPO's format.
+nabla-tries is nabla with the random pushes of NablaPO's arm `uncapped-noise-spread-tries` in training (playgrad/ppo_tries.py).
 Saves OUT/dense/UPDATE.npz and OUT/ppo.json. reference/ppo_score.py plays the saves in original Kinetix.
 """
 import argparse
@@ -56,6 +57,8 @@ def trainer(simulator, scene, seed):
         from playgrad.ppo_demo_starts import native_ppo
     if simulator == "nabla-demo-matched":
         from playgrad.ppo_matched import native_ppo
+    if simulator == "nabla-tries":
+        from playgrad.ppo_tries import native_ppo
     t = native_ppo(scene)
     t.config["seed"] = seed
     update, state = t.initialize()
@@ -70,7 +73,7 @@ def save(path, params):
 
 def main(argv=None):
     p = argparse.ArgumentParser(description=__doc__)
-    p.add_argument("simulator", choices=("jax2d", "nabla", "nabla-demo", "nabla-demo-matched"))
+    p.add_argument("simulator", choices=("jax2d", "nabla", "nabla-demo", "nabla-demo-matched", "nabla-tries"))
     p.add_argument("scene")
     p.add_argument("out", type=Path)
     p.add_argument("--seed", type=int, required=True)

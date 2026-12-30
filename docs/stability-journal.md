@@ -2105,3 +2105,21 @@ Commit a547db7. All four runs completed 3,900 updates (16.0M decisions). Up to u
 3. Runs of 6M were too short to judge a setup on this level. Earlier "never learned" results at 6M, the six levels above among them, mean "not within 6M".
 
 Experiments 2 and 3 were not run. The sweep cost about 1.40 of the 3.50 approved.
+
+### Proposed next, not approved: new seeds at 16M, and PPO with the same pushes
+
+Written before any run. Nothing here is launched without the owner's approval. At most 1.00 USD.
+
+**What runs, all on Car-Ramp in NablaEngine:** the reference arm on new seeds 8 to 11, 3,900 updates (16.0M decisions). PPO plain (`ppo-nabla`) and PPO with the pushes (`ppo-nabla-tries`), seeds 1 to 3 each, 300 updates (39.3M decisions).
+
+**The pushes for PPO** (`playgrad/ppo_tries.py`) are drawn by the code of NablaPO's: half of the games, half of the stretches of 40 decisions. `tests/test_ppo_tries.py` checks what the physics receives and that nothing else differs from plain PPO. Two differences remain. PPO still learns from its own command in a replaced stretch, which had no effect, so that adds noise to its update and no bias. NablaPO gets no slope there. PPO's games start together, as released, and NablaPO's are spread out.
+
+**Learned:** ten saves in a row win and the last ten all win. Reported for the training physics and for original Kinetix, separately. The training physics decides, because it is what both methods train on. NablaPO saves every 20 updates, PPO every update up to 16 and then every fourth, so the first of the ten saves is the time to compare, in decisions.
+
+| Result | Reading |
+|---|---|
+| Reference learns on 3 or 4 of the new seeds | Confirmed: the setup learns Car-Ramp. Freeze it and take it to other levels |
+| On 2 or fewer | The four seeds were lucky. It is not reliable yet |
+| PPO with pushes learns on 2 or 3 of 3, plain PPO on none | The pushes solve the exploring for either method. Compare the decisions needed |
+| Neither PPO learns in 39.3M and the reference does | NablaPO needs less training here, at least 2.4 times less for a run that learns by 16M |
+| PPO learns sooner than the reference | PPO is the better learner on this level. Say so |
