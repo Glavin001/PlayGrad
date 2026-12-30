@@ -1205,7 +1205,8 @@ Seed 1, 1,220 updates (5M decisions). Original Kinetix, normal start, no noise. 
 | 2026-12-29 | Swing-Up without help, NablaPO at noise .8, three seeds of 6M decisions, one container of about 5 min. From the run time. Scored on CPU | about 0.08 |
 | 2026-12-29 | Swing-Up without help, games spread over time, three seeds of 6M decisions, one container of about 4.5 min. From the run time. Scored on CPU | about 0.08 |
 | 2026-12-29 | Swing-Up without help, frozen settings, seeds 4 to 7, 6M decisions each, one container of about 5.5 min. From the run time. Scored on CPU | about 0.10 |
-| | **Total since the authorization, metered until 02:28 UTC on 2026-12-29, then by run time** | **about 22.33 of 22.50** |
+| 2026-12-30 | Swing-Up without help, PPO on NablaEngine, three seeds of 39M decisions, one container of about 6 min, and a first launch that stopped at once. From the run time. Scored on CPU | about 0.11 |
+| | **Total since the authorization, metered until 02:28 UTC on 2026-12-29, then by run time** | **about 22.44 of 22.50** |
 
 From 02:29 UTC on 2026-12-29 other apps (`many-programs-*`) ran in the same workspace, so its metered total no longer measures PlayGrad alone.
 
@@ -1773,3 +1774,20 @@ NablaPO without help, for comparison: two of four on the new seeds 4 to 7. Seeds
 | 3 | PPO is more dependable here. NablaPO is at most faster when it works |
 
 **First launch, commit b6ba9a2: no training.** All three runs stopped at once, because the plain PPO path accepts nine old levels and Swing-Up was not one of them. The practice-start variant adds its level, the plain one did not, and I had not tried it on the CPU first. About 15 s of GPU time, under .01 USD. Fixed in `reference/ppo_study.py` the same way, with a test of the exact path a GPU job takes. PPO's settings are unchanged. The second launch has a limit of 420 s, so that both stay within .17.
+
+### Result: PPO finds the Swing-Up win without help too, on two seeds of three, and needs more decisions
+
+Commit 641855b. All three runs completed, 300 updates (39.3M decisions). Normal starts only. Average action, no noise.
+
+| PPO seed | Training games won in the last 3.9M decisions | Training physics: ten in a row from, wins of 87, last ten | Original Kinetix: ten in a row from, wins of 88, last ten |
+|---|---|---|---|
+| 1 | 100% | 14.2M, 49, 10 | 16.8M, 44, 10 |
+| 2 | 0% | never, 0, 0 | never, 0, 0 |
+| 3 | 99.99% | 11.0M, 55, 10 | never, 12, 0 |
+
+- **By the table fixed before launch: no claim about which method finds the win more often.** PPO two of three, NablaPO two of four on new seeds. The numbers are too small to separate them.
+- **NablaPO needs fewer decisions when it works:** .41M and 1.72M against 11.0M and 14.2M. After 6M decisions, NablaPO's whole run, no PPO seed had won a training game.
+- **In GPU time the gap is smaller.** From the start of training to the first of ten winning saves: NablaPO about 5 and 15 s, PPO about 21 and 27 s, same kind of GPU, without PPO's compilation (15 s). A PPO decision is much cheaper than a NablaPO decision. NablaPO's times are read from the times of its saved files.
+- **The paper's 18% must not be used as PPO's result on our physics.** That is another game and another measure. I expected PPO to mostly fail here. It did not.
+- In the original at the end: NablaPO's two learned seeds both win, PPO's one of two. Seed 3 wins the last ten with the original's joint position correction switched off, so its loss is the known physics gap. Too few to compare.
+- **PPO's failed seed never finds the win either, in 39M decisions.** Finding it is hard for both.
