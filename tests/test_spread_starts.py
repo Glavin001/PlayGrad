@@ -2,6 +2,7 @@
 import jax
 import jax.numpy as jnp
 import numpy as np
+import pytest
 
 from nablapo.config import resolve
 from playgrad.engine import Engine
@@ -10,20 +11,19 @@ from playgrad.stability.arms import ARMS
 from playgrad.transfer import EngineTask, SpreadStartTask, overrides, resolved_transfer
 from scripts.official_nabla import CONFIG, ROOT
 
-SCENE = "l/h15_swing_up"
 
-
-def test_only_the_age_differs():
-    resolved_transfer(SCENE)
-    new, old = (resolve(ROOT / CONFIG, [*overrides(SCENE), *ARMS[a].overrides]) for a in ("uncapped-noise-spread", "uncapped-noise"))
+@pytest.mark.parametrize("scene", ("l/h15_swing_up", "l/h2_car_ramp", "l/mjc_hopper", "l/mjc_walker"))
+def test_only_the_age_differs(scene):
+    resolved_transfer(scene)
+    new, old = (resolve(ROOT / CONFIG, [*overrides(scene), *ARMS[a].overrides]) for a in ("uncapped-noise-spread", "uncapped-noise"))
     assert {k for k in old.values if old.values[k] != new.values[k]} == {"task.family"}
     assert ARMS["uncapped-noise-spread"].patches == ARMS["uncapped-noise"].patches
 
-    cap2 = resolve(ROOT / CONFIG, [*overrides(SCENE), *ARMS["cap2-noise-spread"].overrides])
+    cap2 = resolve(ROOT / CONFIG, [*overrides(scene), *ARMS["cap2-noise-spread"].overrides])
     assert {k: (new.values[k], cap2.values[k]) for k in new.values if new.values[k] != cap2.values[k]} == {"learner.targets.action_bound": (3., 2.)}
     assert ARMS["cap2-noise-spread"].patches == ARMS["uncapped-noise-spread"].patches
 
-    level = Level(SCENE)
+    level = Level(scene)
     engine = object.__new__(Engine)  # no physics step
     engine.level, engine.model, engine.scene, engine.initial = level, level.model, level.scene, level.reset()
     engine.info, engine.products = dict(engine="forest", key="stub", built=False, com_words=0), jnp.zeros(level.model.npair, jnp.int32)

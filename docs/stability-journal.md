@@ -1863,3 +1863,18 @@ Commit 8d043ed. All seven runs completed, 1,480 updates (6.06M decisions). Only 
 - No more settings are tried on this level for now. Seven of fourteen runs in all learned it.
 
 **Reading of the numbers so far, no new run.** Every NablaPO seed that learned Swing-Up at cap 3 had done so by 1.8M decisions in the training physics. Whether a run has won a training game is seen without the original game. If a run that has not won by 2M is stopped and started with a new seed, four tries cost at most 8M decisions, less than PPO's 11M and 14M here. At the observed 4 of 7 about 97% of such sets of four would succeed, at a true rate of 25% about 68%. This is arithmetic on seven runs, not a result, and PPO could be restarted too.
+
+### Protocol: one recipe on three more levels. Fixed before launch. EXPERIMENTAL. From the 5 USD the owner added on 2026-12-30
+
+**What runs.** NablaPO with the Swing-Up recipe unchanged (arm `uncapped-noise-spread`: noise .8, cap 3, games spread over time), normal starts, no help, seeds 1, 2 and 3, 1,480 updates (6.06M decisions), on `l/mjc_hopper`, `l/mjc_walker` and `l/h2_car_ramp`. Three containers of up to nine minutes, at most .58 USD, about .33 expected.
+
+**What it answers.** Does one setting work across levels? Hopper and Walker were won with noise .2, cap 1 and games in step (`fp32-targets`). Three settings differ at once. This tests the recipe as a whole and does not say which setting matters.
+
+**Measure.** Averaged policy, original Kinetix, normal start, no noise: ten saves in a row win, and the last ten all win. Also training games won. Known with `fp32-targets`, by its own measure of a sustained win: Hopper 3.7M, 3.0M, 3.0M, Walker 1.0M, 3.0M, 3.7M. On Car-Ramp without help no NablaPO run has won (noise .2, cap 1, one seed), the paper's PPO is at 0%.
+
+| Result | Reading |
+|---|---|
+| Hopper and Walker 3 of 3 each | The Swing-Up recipe costs nothing there. A candidate for one recipe on all levels, to be checked on more |
+| Fewer on either | One recipe does not serve all. Then noise and cap need a rule, not a level-by-level choice |
+| Car-Ramp: any seed learns it | First win there without help |
+| Car-Ramp: none | Finding a win that needs a detour is unsolved there |
