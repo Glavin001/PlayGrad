@@ -12,7 +12,8 @@ from playgrad.transfer import EngineTask, SpreadStartTask, overrides, resolved_t
 from scripts.official_nabla import CONFIG, ROOT
 
 
-@pytest.mark.parametrize("scene", ("l/h15_swing_up", "l/h2_car_ramp", "l/mjc_hopper", "l/mjc_walker"))
+@pytest.mark.parametrize("scene", ("l/h15_swing_up", "l/h2_car_ramp", "l/mjc_hopper", "l/mjc_walker", "l/car_swing_around",
+                                   "l/car_launch", "l/rail", "l/lever_puzzle", "l/grasp_hard", "s/h9_explode_then_thrust_over"))
 def test_only_the_age_differs(scene):
     resolved_transfer(scene)
     new, old = (resolve(ROOT / CONFIG, [*overrides(scene), *ARMS[a].overrides]) for a in ("uncapped-noise-spread", "uncapped-noise"))

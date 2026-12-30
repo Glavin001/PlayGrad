@@ -1895,3 +1895,19 @@ Commit b2ddb19. All nine runs completed, 1,480 updates (6.06M decisions). Noise 
 - Hopper's training games are won less often than its saved policies suggest, because the noise is large. The averaged policy without noise is what counts here.
 - **Car-Ramp is unsolved.** Of about 71,000 training games one was won (seed 3, update 268), and nothing came of it. Swing-Up at 4 of 7 seeds and Car-Ramp at 0 of 3 are the levels that first need a move away from the goal.
 - PPO without help has not been run on Car-Ramp on our physics. The paper's PPO is at 0% there.
+
+### Protocol: the same recipe on six more levels. Fixed before launch. EXPERIMENTAL. Approved by the owner on 2026-12-30, at most 1.17 USD
+
+**What runs.** NablaPO, arm `uncapped-noise-spread` unchanged, normal starts, no help, seeds 1, 2 and 3, 1,480 updates (6.06M decisions), on the levels where the paper's PPO does worst that have a hand-written controller and were not yet run: `l/car_swing_around` (2%), `l/car_launch` (40%), `l/rail`, `l/lever_puzzle`, `l/grasp_hard` and `s/h9_explode_then_thrust_over` (0% each). Six containers of up to nine minutes. A run cut off by the time limit is reported as such.
+
+**What it answers.** Are Walker and Hopper typical or special? Which kinds of level does the recipe not do?
+
+**Measure.** Averaged policy, original Kinetix, normal start, no noise. A seed has learned the level if ten saves in a row win and the last ten all win. Separately the training games won, so that a win that does not carry over is not read as a win not found.
+
+**Expectation, written before the run.** The levels that first need a move away from the goal fail. From the earlier look at the wins, a detour of at least .15 is needed on Swing-Up, Car-Ramp and Car-Swing-Around among others.
+
+| Result | Reading |
+|---|---|
+| Three or more levels learned by at least two seeds | The recipe is useful beyond walkers. PPO on the same physics follows on those levels only |
+| One or two | Useful on some. Same follow-up |
+| None | Its wins are limited to walkers, Hopper and part of Swing-Up. Finding the win comes first |
