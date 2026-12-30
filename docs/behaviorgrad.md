@@ -177,7 +177,7 @@ def better(new, old):
     return old
 ```
 
-Tested with 14 ways of writing 7 calculations, 50 runs and 10 trainings each: the error was at most 0.011 in every training, and at most 0.034 on inputs 1.5 times as large. [The study](research/natural.md).
+Tested with 14 ways of writing 7 calculations, 50 runs and 10 trainings each: the error was at most 0.011 in every training, and at most 0.034 on inputs 1.5 times as large. [The study](research/natural.md). A student that sees only the results of the same 50 runs has 0.29 to 0.92 on average, and 0.02 on the tax. [The comparison](research/results-alone.md).
 
 Some code keeps several ways, one for every answer of the `if`. A few are fine, more than 512 are not. `bg.report(rule)` then names the line and the reason:
 
