@@ -1,6 +1,8 @@
 # Training stability journal
 
-Question: why does NablaPO lose policies that already solved a Kinetix game? Experimental ablations are defined in
+**The summary is [findings.md](findings.md). Read that first.** This file is the full record in date order: protocols fixed before each run, results, corrections, spend. A later section can overrule an earlier one. "Withdrawn or corrected" in the findings lists where.
+
+First question: why does NablaPO lose policies that already solved a Kinetix game? Experimental ablations are defined in
 [arms.py](../playgrad/stability/arms.py). The pinned upstream library is never edited. Hypotheses, ablations and the
 freeze point were fixed before any training run.
 
@@ -1158,7 +1160,7 @@ Commit 4794c78. Original Kinetix, normal start, no noise. First win of a saved p
 
 - **By the rule fixed before launch, slopes help on this level:** A wins before B on all three seeds. Same window, critic, step size, targets and fit. Only the direction differs. B is NablaPO with PPO's kind of signal, not PPO itself.
 - **Not stable on every seed:** A's seed 2 wins from update 60 on and then loses the level again. The last five averaged policies, from 4.6M decisions on, all end in the hazard. Seeds 1 and 3 keep it to the end.
-- **No hint (`normal-starts-ppo-uncapped`, seed 1, 20M decisions): 0 of 41 scored policies win**, and no training game was won. As expected. So the level as Kinetix sets it is **not solved** by NablaPO. The winning runs all had the hint in training.
+- **No hint (`normal-starts-ppo-uncapped`, seed 1, 20M decisions): 0 of 41 scored policies win**, and 8 training games were won, all in updates 14 to 16 (corrected on 2026-12-30, this said none). As expected. So the level as Kinetix sets it is **not solved** by NablaPO. The winning runs all had the hint in training.
 - One launch of `demo-starts-uncapped` crashed on the GPU at its start (`CUDA_ERROR_ILLEGAL_ADDRESS`), cause unknown. The retry found the old folder and stopped. Launched again from this commit.
 
 ### Result: raising the cap alone is enough, with NablaPO's own recipe
@@ -1948,7 +1950,7 @@ Commit 034a870. All 18 runs completed, 1,480 updates (6.06M decisions). Averaged
 | Explode-Then-Thrust-Over | 0% | 20, 16, 20 | 0 | 1 |
 
 - **By the table fixed before launch: the recipe's wins are limited to Walker, Hopper and part of Swing-Up. Finding the win comes first.** PPO is not run on these six.
-- **The failures are failures to find the win.** Ten of 18 runs never won one training game, the others at most 20 of about 24,000.
+- **The failures are failures to find the win.** Eleven of 18 runs never won one training game (corrected on 2026-12-30, this said ten), the others at most 20 of about 24,000.
 - **A few wins are not enough either.** Explode-Then-Thrust-Over was won now and then during the whole run on all three seeds, and nothing was learned from it. Car-Launch was won at the very start and never again. So more varied trying may not be enough by itself.
 - Random commands over all eight levels tried so far: 0 of 1,000 games won with a new command at each decision, 12 of 1,000 with commands held for 40 decisions. On Lever-Puzzle, Grasp-Hard and Swing-Up long pushes alone did not win either.
 
@@ -2042,13 +2044,15 @@ Commit 5654f45. All 20 runs completed. Learned: ten saves in a row win and the l
 |---|---|---|---|
 | reference | 2 of 4 | **2 of 4** (both from 1.88M) | 29,353, 2,059, 930, 23,806 |
 | `tries-own-wins` | **3 of 4** | 1 of 4 (from 2.21M) | 4,610, 47,246, 35,001, 37,233 |
-| `tries-replay` | 2 of 4 (the second only at the end) | 1 of 4 (from 3.3M, counting the memory's decisions) | 295, 9,379, 1,060, 269 |
+| `tries-replay` | 1 of 4 (corrected on 2026-12-30, this said 2: seed 6 wins 5 of 57 saves, 4 of the last ten) | 1 of 4 (from 3.3M, counting the memory's decisions) | 295, 9,379, 1,060, 269 |
 | `tries-window32` | 0 of 4 (two scored) | 0 of 4 | 267, 353, 303, 296 |
 | `tries-mixed` | 0 of 4 (one scored) | 0 of 4 | 121, 119, 116, 134 |
 
 With the three seeds of the first test the reference has 3 of 7 in the original.
 
 **By the rule, no new arm learned on 3 of 4 seeds in the original, and neither did the reference. Experiments 2 and 3 do not run.** In the training physics `tries-own-wins` would have passed. The rule was written for the original, so it stands. 3 against 2 of 4 is no proof either.
+
+> **Corrected on 2026-12-30:** the conclusion of the next part, "the critic is where it breaks", is not shown. The table compares critics with what the *winner* earns. A critic rates its own policy. See "Audit of the records" at the end.
 
 **Where it breaks** (`reference/critic_memory.py`, last critic of each run, on the winning run of reference seed 4, 106 decisions, truly worth .35 at the start and .87 at decision 48):
 
@@ -2062,7 +2066,7 @@ With the three seeds of the first test the reference has 3 of 7 in the original.
 | mixed 4 | yes | -.04, .03, -.03, .05, -.18, -.57, .86 |
 
 - **All 20 runs found wins, at least 116 each.** Before the pushes most runs found none.
-- **The critic is where it breaks.** In failed runs it knows the last 20 to 30 decisions and rates the run-up far too low. The policy then has no reason to back up. A longer window did not cure it here, against what the authors' result suggests. It had 128 games at once in place of 512, so this does not show that longer windows are useless.
+- ~~The critic is where it breaks.~~ (Not shown, see above.) In failed runs it knows the last 20 to 30 decisions and rates the run-up far too low. The policy then has no reason to back up. A longer window did not cure it here, against what the authors' result suggests. It had 128 games at once in place of 512, so this does not show that longer windows are useless.
 - **Practising along its own wins, or from remembered states, carries the value further back.** Own wins 4 and replay 6 rate parts of the run-up at .4 to .56.
 - **Mixed lengths find the fewest wins.** Most of those pushes are shorter than 40, which `reference/random_tries.py` had shown to win less. 40 was picked with this level in view, so its use elsewhere is open.
 - **A second, separate problem: what is learned with own wins does not always carry over.** Seeds 5 and 6 win in the training physics at the end and lose in the original. Seed 5 tips the car up against the right wall and drives up the ramp on one wheel. In the original it then ends in the hazard. Switching off Jax2D's joint correction does not help (16 and 26 of 74 wins against 17 and 24), so this is not the joint difference found on Swing-Up. The cause is not known.
@@ -2087,9 +2091,9 @@ Commit a547db7. All four runs completed 3,900 updates (16.0M decisions). Up to u
 
 | Run | At 6M, training physics | At 16M, training physics (every 14th or 20th save) | At 16M, original Kinetix, 195 saves |
 |---|---|---|---|
-| reference 5 | never | wins from 11.3M on | 68 win, 9 of the last ten. Also from 1.9M to about 4M, then not for most of the run |
+| reference 5 | never | wins from 11.3M on (every save scored: 10.7M) | 68 win, 9 of the last ten. Also from 1.9M to about 4M, then not for most of the run |
 | reference 6 | never | wins from 6.7M on | **110 win, kept from 7.2M to the end** |
-| own wins 4 | never | wins from 7.9M on | 64 win, from 7.5M to about 12M, **then lost** |
+| own wins 4 | never | wins from 7.9M on (every save scored: 7.3M) | 64 win, from 7.5M to about 12M, **then lost** |
 | own wins 5 | wins | wins to the end | 21 win, none of the last ten |
 
 - **By the table fixed before launch: slow, not stuck.** All three runs that had never won in our physics learn the level there and keep it.
@@ -2102,7 +2106,7 @@ Commit a547db7. All four runs completed 3,900 updates (16.0M decisions). Up to u
 **What the sweep taught**
 
 1. Finding the win was the first obstacle, and the pushes removed it.
-2. The second is the critic, which takes millions of decisions to carry a rare win back to the run-up. More training is enough here. Longer windows, remembered states and own wins are not needed for it, and none beat the reference in the original.
+2. ~~The second is the critic, which takes millions of decisions to carry a rare win back to the run-up.~~ (Corrected below: the runs that fail lack the first 8 decisions of backing up.) More training was enough for three of the runs that failed. Longer windows, remembered states and own wins are not needed for it, and none beat the reference in the original.
 3. Runs of 6M were too short to judge a setup on this level. Earlier "never learned" results at 6M, the six levels above among them, mean "not within 6M".
 
 Experiments 2 and 3 were not run. The sweep cost about 1.40 of the 3.50 approved.
@@ -2143,6 +2147,58 @@ Commit ec6a3da. All ten runs completed. Every save was played in both games: ave
 - **In GPU time the gap is smaller.** NablaPO's three learners needed about 56, 74 and 162 s of training, PPO trained for about 110 s. So in GPU time this shows an advantage for two of the three seeds only. PPO was not given more time.
 - **The pushes alone are not enough for PPO.** Without them PPO never won a training game. With them it won about 1.4% of its games from the second update to the last, without improving.
 - **What this does not show.** PPO learns from its own commands and gets no direct credit for a pushed one. NablaPO's slope through the physics does not have that gap in the same way. A PPO with a way of exploring made for it, or with much more training, could do better. The paper's PPO is at 0 after 1B decisions from scratch, in the original game. PPO's settings are the released ones, not tuned here. NablaPO's were chosen on this level with other seeds.
-- **Seed 11 fails at the known place.** It won 7,140 training games, its number still rose slowly, and its critic rates the run-up at 0 to .3 where the truth is .35 to .9.
+- **Seed 11** won 7,140 training games and their number still rose slowly. Its critic rates the run-up at 0 to .3 where the winner earns .35 to .9. (I called this "the known place". What it lacks is the first 8 decisions, see the next section.)
 
 With seeds 4 to 7 that makes seven of eight seeds in the training physics. Two of those were trained longer only because they had failed at 6M, so three of four on seeds 8 to 11 is the clean number.
+
+## 2026-12-30. Audit of the records
+
+**Why.** The owner asked that the repository says exactly what was done and found, and steers nobody wrong. CPU only, no cost. Nothing was trained.
+
+**What was checked.**
+
+1. **Every save of every run again.** All 125 runs since the Car-Ramp study of 2026-12-28, 11,547 saves, in the training physics (PlayGrad's MuJoCo version) and in original Kinetix, by one script and one rule: `reference/score_saves.py`, result in [runs.csv](runs.csv). Policy without noise or pushes, normal start. Many of these had been scored in one physics only, or on a sample of saves.
+2. The PPO comparison table against `ppo-comparison.json`: every number agrees. Those runs, the Cartpole study and round one of the hard levels were not scored again.
+3. A second reader, without my notes, compared the summary with this journal.
+
+**What was wrong.** The main tables hold: Car-Ramp's new seeds, Swing-Up, the sweep in the original, Hopper and Walker. Corrected where they stand:
+
+- `tries-replay` learned Car-Ramp in the training physics on 1 of 4 seeds, not 2. Only a sample of the saves had been scored.
+- `normal-starts-ppo-uncapped` won 8 training games, not none.
+- 11 of the 18 runs on six levels never won a training game, not 10.
+- Two starting times in "Result of the one fix" came from sampled saves: 10.7M and 7.3M in place of 11.3M and 7.9M.
+- The level list said "not run" for our PPO on Car-Ramp and Swing-Up. It had been run.
+- "The critic is where it breaks" was not shown. Next part.
+
+**The critic.** Experiment 1 held each run's critic against what the *winner* earns from there. But a critic is trained to say what **its own** policy earns. `reference/critic_check.py` measures that: it puts a run's newest policy at moments of a winning run, lets it play on 20 times with its own noise and pushes, and averages the pay. Two winning runs (reference 4 and 9), last save of each run, training physics.
+Mean over decisions 8 to 64, every 8, for each winning run. The average pay at one decision has a standard error of up to .19:
+
+| Run | Learned? | Winner's pay minus critic (the old comparison) | Own policy's pay minus critic (the right one) |
+|---|---|---|---|
+| reference 5, 6M | no | .60, .57 | .25, .23 |
+| reference 6, 6M | no | .43, .40 | .14, .18 |
+| reference 11, 16M | no | .45, .39 | .18, .14 |
+| own wins 4, 6M | no | .53, .54 | .26, .28 |
+| window32 5 | no | .83, .81 | .07, .09 |
+| mixed 4 | no | .80, .80 | .08, .11 |
+| reference 6, 16M | yes | .27, .15 | -.03, -.06 |
+| reference 10, 16M | yes | .38, .32 | -.06, -.02 |
+| replay 6 | not by the rule | .28, .26 | -.11, -.07 |
+
+- More than half of the old gap was a wrong comparison. In window32 5 and mixed 4 nearly all of it: their critics are right that their own policies earn next to nothing there.
+- What is left in the first four rows is real: their critics are too low by about .15 to .3. In the runs that learned they are not. Whether this keeps them from learning or only goes with it is not known.
+- At the start the critics of the first six rows say about 0 (-.04 to 0), and their policies do earn about 0 there (-.06 to .02, 0 to 4 wins of 20).
+
+**What the failed runs lack.** `reference/first_push.py` forces full reverse for the first 0, 1, 2, 4 or 8 decisions, then leaves the car to the averaged policy. Last save, training physics, no noise.
+
+| Runs | Win with |
+|---|---|
+| reference 2, 5, 6 at 6M, 11 at 16M | **8 forced decisions, not 4** |
+| reference 1 (5M) | none of these |
+| reference 4 and 7, own wins 5, 6, 7, replay 5 and 6 | none needed |
+| own wins 4, replay 4 and 7, window32 (4 runs), mixed (4 runs), no pushes seeds 1 to 3 | none of these |
+
+- So four of the five failed runs of the reference know the run-up, the jump and the landing. They stop backing up within the first quarter of a second.
+- **Limits.** One start, one forced command, one save per run, not tested in original Kinetix. It shows what the policy lacks, not why training did not supply it.
+
+**Records changed.** New: `findings.md` (the summary), `runs.csv`, `CLAUDE.md` (working rules for the next session), and the two scripts above. Older roadmap pages now point to the summary.

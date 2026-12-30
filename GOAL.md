@@ -1,5 +1,8 @@
 # PlayGrad research plan
 
+> **Written before 2026-12-28. The current state is in [docs/findings.md](docs/findings.md).** The question and the experimental design below still hold. The "current finding" and the order of work do not: Hopper is now won on every seed trained with exact copies,
+> the cause of the Cartpole loss is found, and new seeds, a first test of slightly different starts and the PPO comparison at equal decisions are done for the four priority games.
+
 **Can a policy learn with NablaEngine and NablaPO, then solve the same game unchanged in original Kinetix?** Freeze the actor and observation statistics. At every decision, feed it the observations of the simulator it is currently controlling. Report both outcomes on the same initial layout. A recorded sequence of successful actions answers a different question.
 
 **Current finding.** This worked on particular authored starts. HalfCheetah transferred at all 17 trained saves observed before the run stopped. Cartpole succeeded once and deteriorated on both simulators. Walker sometimes lost a win only after transfer. Hopper has a scripted solution in each simulator but no learned win in the tested runs. The next question is which changes during training make a solution persist.

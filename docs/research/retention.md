@@ -1,5 +1,7 @@
 # When a winning policy stops winning
 
+> Written before 2026-12-28. **Superseded for Cartpole:** NablaPO acts on exact inputs and trains on rounded copies, and removing that ends the permanent loss ([findings](../findings.md), point 1). The analysis planned below was done for Cartpole only and did not explain the loss.
+
 **Cartpole lost the solution on both simulators.** On Walker, three of four losses between adjacent saved policies in original Kinetix still had a win on the training simulator. Treat these as separate problems. This study used deterministic exponential moving average (EMA) policies, one training seed and the same authored reset per game.
 
 ## Seven losses worth investigating

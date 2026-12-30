@@ -1,5 +1,7 @@
 # Which Kinetix solutions transferred?
 
+> Written before 2026-12-28, one training seed, learner with the rounding fault. **Superseded:** the NablaPO results on the four priority games. With exact copies Hopper is won too, and wins are kept ([findings](../findings.md), points 1 and 2). Cartpole was played at gravity 9.81.
+
 **HalfCheetah gave the clearest evidence of transfer.** The untrained controller timed out in both simulators. Every saved trained NablaPO controller reached the goal in both, despite frequent contact differences. Walker sometimes lost a win when the simulator changed. Cartpole lost its win during training in both simulators. Hopper never produced a learned win in either.
 
 These observations come from one training seed (0) and one authored start per game. They establish specific examples of simulator-to-simulator transfer. They leave generalization, physical accuracy and optimizer ranking open.

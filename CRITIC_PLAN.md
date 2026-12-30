@@ -1,6 +1,6 @@
 # H4 thrust aim investigations
 
-Start with the [current goals](GOAL.md) and [Cartpole retention study](docs/research/retention.md). These earlier H4 experiments used custom small networks and short schedules. They explain why we keep official recipes intact and have paused custom tuning. The evidence below concerns `s/h4_thrust_aim`, a different game from Cartpole. The analysis programs are public. Replaying historical checkpoints requires the separate research archives.
+Start with the [findings](docs/findings.md). Written before 2026-12-28. These earlier H4 experiments used custom small networks and short schedules. They explain why we keep official recipes intact and have paused custom tuning. The evidence below concerns `s/h4_thrust_aim`, a different game from Cartpole. The analysis programs are public. Replaying historical checkpoints requires the separate research archives.
 
 ## Why the first PPO comparison was inconclusive
 
