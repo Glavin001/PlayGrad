@@ -1,5 +1,10 @@
 # Working in PlayGrad
 
+This repository holds two projects. Read the page of the one you work on before you start:
+
+- **BehaviorGrad** (`behaviorgrad/`, `docs/behaviorgrad.md`): [docs/roadmap.md](docs/roadmap.md). Its working rules are there.
+- **Kinetix with NablaEngine and NablaPO** (`playgrad/`, `reference/`): [docs/findings.md](docs/findings.md). The rest of this page is about this project only.
+
 **Before you propose or run an experiment, read [docs/findings.md](docs/findings.md).** It says what is known, how sure it is, what was tried and which earlier claims were wrong. [docs/runs.csv](docs/runs.csv) has
 one row per run since the Car-Ramp study of 2026-12-28. [docs/stability-journal.md](docs/stability-journal.md) has every protocol and result in the order they happened. Do not repeat a run that is listed there without saying what the repeat adds.
 

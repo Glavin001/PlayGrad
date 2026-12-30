@@ -1,0 +1,4 @@
+# Writing and solving programs needs none of these. Learning does.
+jax==0.12.0.1
+optax==0.2.8
+pytest

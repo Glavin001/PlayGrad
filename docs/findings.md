@@ -189,7 +189,7 @@ If an older text or commit says one of these, it is wrong or was not shown.
 | The cause of the Swing-Up gap is the elbow stop | It is Jax2D's position correction of joints |
 | "Never learned" at 6M | Not within 6M. This holds for every 6M result here |
 | Noisy scores of NablaPO policies before 2026-12-29 | Too low when commands exceed 1, because the scorer limited the command before the noise |
-| [GOAL.md](../GOAL.md) and [research/](research/): "Hopper has no learned win", "the next question is why wins are lost" | With exact copies Hopper is won on every seed. The cause of the Cartpole loss is point 1 |
+| [GOAL.md](../GOAL.md), [baselines](research/baselines.md), [transfer](research/transfer.md) and [retention](research/retention.md): "Hopper has no learned win", "the next question is why wins are lost" | With exact copies Hopper is won on every seed. The cause of the Cartpole loss is point 1 |
 
 ## Open
 
