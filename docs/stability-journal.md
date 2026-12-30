@@ -1206,7 +1206,7 @@ Seed 1, 1,220 updates (5M decisions). Original Kinetix, normal start, no noise. 
 | 2026-12-29 | Swing-Up without help, games spread over time, three seeds of 6M decisions, one container of about 4.5 min. From the run time. Scored on CPU | about 0.08 |
 | 2026-12-29 | Swing-Up without help, frozen settings, seeds 4 to 7, 6M decisions each, one container of about 5.5 min. From the run time. Scored on CPU | about 0.10 |
 | 2026-12-30 | Swing-Up without help, PPO on NablaEngine, three seeds of 39M decisions, one container of about 6 min, and a first launch that stopped at once. From the run time. Scored on CPU | about 0.11 |
-| | **Total since the authorization, metered until 02:28 UTC on 2026-12-29, then by run time** | **about 22.44 of 22.50** |
+| | **Total since the authorization, metered until 02:28 UTC on 2026-12-29, then by run time** | **about 22.44 of 27.80** |
 
 From 02:29 UTC on 2026-12-29 other apps (`many-programs-*`) ran in the same workspace, so its metered total no longer measures PlayGrad alone.
 
@@ -1824,3 +1824,21 @@ Newest policy, no noise, every save up to update 800 of the runs without help at
 | 3 (now) | 64 | .009% |
 
 **Of these caps, 2 is the lowest at which the noisy games can still be won**, and there the noise acts about 70 times as often. Single turns of one decision may still be too short to help: at update 600, commands held to 1 gave no win in 72 noisy games. No default is changed.
+
+### Protocol: cap 2 in place of 3 on Swing-Up without help. Fixed before launch. EXPERIMENTAL. The owner raised the budget by .30 USD on 2026-12-30, at most .33 for this run
+
+**What runs.** NablaPO on `l/h15_swing_up`, normal starts, no help, new arm `cap2-noise-spread`, seeds 1 to 7, 1,480 updates (6.06M decisions). One change from `uncapped-noise-spread`: `learner.targets.action_bound` 2 in place of 3. All seven seeds run, also those that already work: rerunning only the failed ones would flatter any change.
+
+**What it answers.** Do parked policies get out when the noise can still turn the motor round, and do more seeds learn the level?
+
+**Measure.** As before: ten saved averaged policies in a row win and the last ten all win, training physics, then original Kinetix. For the cause: the map of saves (jiggles, parks, swings, wins) of the newest policy, and whether a run that parks for five saves in a row ever leaves.
+
+At cap 3: four of seven learned it (seeds 1, 2, 4, 5), three parked for good (3, 6, 7).
+
+| Result | Reading |
+|---|---|
+| 6 or 7 learn it, and runs that park get out | Supports the explanation. Then new seeds, and a level that already works, before anything is proposed as default |
+| 6 or 7 learn it, none ever parked | Better, but the explanation is not tested |
+| 3 to 5 | No clear effect on learning. The map says whether parking changed |
+| 0 to 2 | Cap 2 is worse. Drop it |
+| Runs still park at 2 for good | Single random turns are too short to help |

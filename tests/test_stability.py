@@ -74,14 +74,14 @@ def test_arm_changes_only_its_variable(arm, tmp_path):
     assert stale == (arm == "sync-ema")
     assert (rows[-1]["regression_gap"] == 0) == (arm in ("fp32-targets", "full-precision", "rounded-policy", "demo-starts", "demo-starts-noise", "demo-starts-ppo-settings",
                                                          "demo-starts-ppo-uncapped", "demo-starts-ppo-trial",
-                                                         "demo-starts-uncapped", "demo-starts-noise-uncapped", "normal-starts-ppo-uncapped", "uncapped", "uncapped-noise", "uncapped-noise-spread", "cap-noise", "thruster-slope"))
-    if arm in ("demo-starts-noise", "demo-starts-noise-uncapped", "uncapped-noise", "uncapped-noise-spread"):
+                                                         "demo-starts-uncapped", "demo-starts-noise-uncapped", "normal-starts-ppo-uncapped", "uncapped", "uncapped-noise", "uncapped-noise-spread", "cap2-noise-spread", "cap-noise", "thruster-slope"))
+    if arm in ("demo-starts-noise", "demo-starts-noise-uncapped", "uncapped-noise", "uncapped-noise-spread", "cap2-noise-spread"):
         assert report["config_changes"]["learner.window.act_noise"] == [.2, .8]
         assert {k for k in report["config_changes"] if k.startswith("learner")} <= {"learner.window.act_noise", "learner.window.horizon", "learner.num_envs", "learner.targets.batch"} | (
-            {"learner.targets.action_bound"} if "uncapped" in arm else set())
+            {"learner.targets.action_bound"} if "uncapped" in arm or arm == "cap2-noise-spread" else set())
     raised = arm.endswith("uncapped") or arm in ("demo-starts-ppo-trial", "uncapped-noise", "uncapped-noise-spread")
-    assert report["config_changes"].get("learner.targets.action_bound") == ([1., 3.] if raised else [1., 1.4] if arm == "cap-noise" else None)
-    assert ("task.family" in report["config_changes"]) == (arm.startswith("demo-starts") or arm in ("centered-inputs", "thruster-slope", "uncapped-noise-spread"))
+    assert report["config_changes"].get("learner.targets.action_bound") == ([1., 3.] if raised else [1., 1.4] if arm == "cap-noise" else [1., 2.] if arm == "cap2-noise-spread" else None)
+    assert ("task.family" in report["config_changes"]) == (arm.startswith("demo-starts") or arm in ("centered-inputs", "thruster-slope", "uncapped-noise-spread", "cap2-noise-spread"))
     if "-ppo-" in arm:
         learner = {k: v[1] for k, v in report["config_changes"].items() if k.startswith("learner")}
         assert learner["learner.window.act_noise"] == .8 and learner["learner.gamma"] == .995 and learner["learner.critic.lam"] == .9

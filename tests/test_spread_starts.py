@@ -19,6 +19,10 @@ def test_only_the_age_differs():
     assert {k for k in old.values if old.values[k] != new.values[k]} == {"task.family"}
     assert ARMS["uncapped-noise-spread"].patches == ARMS["uncapped-noise"].patches
 
+    cap2 = resolve(ROOT / CONFIG, [*overrides(SCENE), *ARMS["cap2-noise-spread"].overrides])
+    assert {k: (new.values[k], cap2.values[k]) for k in new.values if new.values[k] != cap2.values[k]} == {"learner.targets.action_bound": (3., 2.)}
+    assert ARMS["cap2-noise-spread"].patches == ARMS["uncapped-noise-spread"].patches
+
     level = Level(SCENE)
     engine = object.__new__(Engine)  # no physics step
     engine.level, engine.model, engine.scene, engine.initial = level, level.model, level.scene, level.reset()

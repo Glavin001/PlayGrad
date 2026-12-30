@@ -150,6 +150,11 @@ ARMS["uncapped-noise"] = Arm(
 ARMS["uncapped-noise-spread"] = Arm(
     "Does the learner keep a win it finds if the games do not all run in step?",
     patches=ARMS["fp32-targets"].patches, overrides=(*ARMS["uncapped-noise"].overrides, "task.family=playgrad_kinetix_spread_starts"))
+# Compared with uncapped-noise-spread, one change: cap 2 in place of 3. The lowest cap tried at which noisy games can still be won on
+# Swing-Up, and noise .8 turns round a motor held at the cap .6% of the time in place of .009% (docs/stability-journal.md).
+ARMS["cap2-noise-spread"] = Arm(
+    "Does a policy that parks with a command at the cap get out if noise can still turn the motor round?",
+    patches=ARMS["fp32-targets"].patches, overrides=(*[o for o in ARMS["uncapped-noise-spread"].overrides if "action_bound" not in o], "learner.targets.action_bound=2.0"))
 # Compared with uncapped, one change: the cap follows the training noise, 1 + 2 x .2, in place of 3.
 ARMS["cap-noise"] = Arm(
     "Does the recipe learn as well when its targets may exceed full power only by twice the training noise?",
