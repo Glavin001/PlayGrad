@@ -6,7 +6,8 @@ The record (record.py) says of every option what it gives, which numbers it read
     look       which numbers does this option need?     a straight-line formula from (step, option) to a place in memory
     calculate  what does this option give?              a small network from the numbers read to one number
     choose     which option counts?                     a small network that gives every option a score
-It writes the result of each step into its own memory and reads it from there later. It is told the list of steps, how many options each has, and the fixed numbers
+Where a simple rule gets every lesson right, it takes the place of the network (simple.py). It is also right for much longer inputs, a network is not.
+The student writes the result of each step into its own memory and reads it from there later. It is told the list of steps, how many options each has, and the fixed numbers
 in the formula of each option, such as (j - i) ** .8 in first[i] + slow[i, j] * (j - i) ** .8. What to do with them it has to learn.
 After an `if` it goes on with the steps that follow from its own numbers.
 """
@@ -23,6 +24,7 @@ import optax
 from .calculation import compiled
 from .number import TAPE, Pick, every, plain, show
 from .record import NoDecision, NoSteps, Record, follow
+from .simple import CLOSEST, LARGEST, NETWORK, Rules
 
 FADE = .6    # part of the training after which student.rare costs nothing any more
 HANDS = 12   # numbers that one option may read
@@ -272,15 +274,12 @@ class Desk:
             told[t, w, :len(v)] = v[:told.shape[2]]
         pad = lambda v, n: list(v)[:n] + [0] * (n - len(v))
         where, name = np.zeros((T, W, self.at + self.names), np.float32), np.zeros((T, W, 2 * FLAGS), np.float32)
-        ok, reads, gives = np.zeros((T, W), bool), np.full((T, W, self.hands), M), np.zeros((T, W), np.float32)
-        sees = np.zeros((T, M + 1), bool)
-        sees[:, M] = True
+        ok, numbers, reads, gives = np.zeros((T, W), bool), np.zeros((T, W), int), np.full((T, W, self.hands), M), np.zeros((T, W), np.float32)
         for t, x in enumerate(s.steps):
-            sees[t, [s.ids[c.guard, c.key] for c in x.sees]] = True
             for w, (index, _, _) in enumerate(x.options):
                 where[t, w] = pad(x.at[0], self.at - 2) + [*x.at[1:]] + pad(index, self.names)
                 ok[t, w], gives[t, w] = True, index[0] if x.kind == "fits" else 0
-                number = index[0] if len(index) == 1 else w
+                number = numbers[t, w] = index[0] if len(index) == 1 else w
                 if 0 <= number < FLAGS:
                     name[t, w, int(number)] = 1
                 if x.at[1] < FLAGS:
@@ -296,10 +295,50 @@ class Desk:
         self.fits = like.fits if like else jnp.asarray([any(k == l and x.kind == "fits" for k, x in zip(s.lines, s.steps)) for l in self.lines])
         self.fixed = np.array(s.constants + [0.], np.float32)
         self.smooth = np.array([c.smooth for c in s.cells] + [False])
-        self.parts = {k: jnp.asarray(v) for k, v in dict(
-            line=np.array([self.lines.index(l) for l in s.lines]), told=told, where=where, name=name, ok=ok, gives=gives, reads=reads, sees=sees, index=index, real=real, table=table,
+        self.few = {k: jnp.asarray(v) for k, v in dict(
+            line=np.array([self.lines.index(l) for l in s.lines]), told=told, where=where, name=name, ok=ok, gives=gives, reads=reads, index=index, real=real, table=table,
             kind=kind, by=by[:, 0], op=by[:, 1], whole=by[:, 2].astype(bool), cell=np.array([s.ids[x.cell.guard, x.cell.key] for x in s.steps]), ways=ways, ends=np.array([c for _, c in s.ways])).items()}
-        self.inputs = np.array([s.ids[(), n] for n in s.rule.names])
+        self.inputs, self.numbers = np.array([s.ids[(), n] for n in s.rule.names]), numbers
+        books = {id(x.record): x.record for x in s.steps}
+        self.book, self.time = np.array([list(books).index(id(x.record)) for x in s.steps]), np.array([x.time for x in s.steps])
+        self.life = np.full((len(books), M + 1, max(len(c.life) for b in books.values() for c in b.cells.values()), 2), -1)
+        self.life[:, M, 0] = 0, T
+        for b, book in enumerate(books.values()):
+            for c in book.cells.values():
+                self.life[b, s.ids[c.guard, c.key], :len(c.life)] = [(first, T if last is None else last) for first, last in c.life]
+
+    def sees(self, steps, cells):
+        """Are these numbers in memory when these steps are taken?"""
+        life, now = self.life[self.book[steps], cells], self.time[steps][..., None]
+        return ((life[..., 0] <= now) & (now <= life[..., 1])).any(-1)
+
+    @functools.cached_property
+    def stays(self):
+        """(places, keys, last, cells): every stay of a number in memory, sorted by record, place and first step. places: {(table, *index): number of the place}"""
+        rows = np.concatenate([np.asarray(self.few["table"]).argmax(1)[:, None], np.asarray(self.few["index"])], 1)
+        rows, place = np.unique(rows, axis=0, return_inverse=True)
+        book, cell, k = np.nonzero(self.life[..., 1] >= self.life[..., 0].clip(0))
+        keys = (book * len(rows) + place.reshape(-1)[cell]) * (len(self.time) + 2) + self.life[book, cell, k, 0]
+        order = keys.argsort()
+        return {tuple(r): i for i, r in enumerate(rows.tolist())}, keys[order], self.life[book, cell, k, 1][order], cell[order]
+
+    def there(self, steps, goals):
+        """Which number is at these places (table, *index) when these steps are taken? -1: none"""
+        places, keys, last, cells = self.stays
+        goals, back = np.unique(goals, axis=0, return_inverse=True)
+        place, size = np.array([places.get(tuple(g), -1) for g in goals.tolist()], int)[back.reshape(-1)], len(self.time) + 2
+        key = (self.book[steps] * len(places) + place) * size + self.time[steps]
+        fits = lambda i: (place >= 0) & (i >= 0) & (keys[i] // size == key // size) & (last[i] >= self.time[steps])
+        i = np.searchsorted(keys, key, "right") - 1
+        while (older := fits(i - 1)).any():  # in a, b = b, a + b the old and the new b are there for a moment: the old one is meant
+            i = i - older
+        return np.where(fits(i), cells[i], -1)
+
+    @functools.cached_property
+    def parts(self):
+        """Everything, also what only a network needs: which numbers are there at which step. That is large for long inputs"""
+        T, M = len(self.steps.steps), len(self.steps.cells)
+        return self.few | dict(sees=jnp.asarray(self.sees(np.arange(T)[:, None], np.arange(M + 1)[None])))
 
     def crooked(self):
         """What `look` cannot learn, because the place read does not follow from step and option by a straight-line formula, and another number that is there by then lies closer.
@@ -403,7 +442,7 @@ class Parts:
             one = jnp.ones(read.shape[:-1] + (1,))
             both = jnp.concatenate([read, one], -1)[..., None] * jnp.concatenate([jnp.broadcast_to(told, read.shape[:-1] + told.shape[-1:]), one], -1)[..., None, :]
             gives += both.reshape(*read.shape[:-1], -1) @ p["times"][line] * z["varies"][line].any()
-        return gives * z["gives"][line] + z["give"][line]
+        return gives * z["lefts"][line] + z["left"][line]
 
     def choose(self, p, line, ok, gives):
         """log odds of the options. It compares them with each other: every option minus the mean of all. Only for `//` and `%` it sees them as they are."""
@@ -423,16 +462,36 @@ class Plain(Parts):
     times = False
 
 
+def calculated(student, p, q, line, at, read):
+    """What the options at these places give: the straight part by its rule, the rest by the network"""
+    if "slope" not in q:
+        return student.calculate(p, line, q["where"][at], read, q["told"][at])
+    gives, z = (read * q["slope"][at]).sum(-1) + q["rest"][at], student.sizes
+    if "net" not in q:
+        return gives
+    where = jnp.where(q["same"][line], z["where"][line], q["where"][at])  # the mean of the lessons: the network cannot tell them apart
+    return gives + jnp.where(q["net"][at], student.calculate(p, line, where, jnp.where(q["bent"][at], read, z["read"][line]), q["told"][at]), 0)
+
+
 def alone(student, p, q, memory, soft=False):
     """The student works through the steps by itself. memory: only what is there before the first step. Returns (result, memory after the last step).
     soft: read and choose a mix by its odds, so that the whole way has a slope. Otherwise it takes what has the highest odds."""
-    odds = student.look(p, q)
-    hard, rest = odds.argmax(-1), jnp.exp(odds)
+    ruled = "at" in q
+    if not ruled:
+        odds = student.look(p, q)
+        hard, rest = odds.argmax(-1), jnp.exp(odds)
 
     def one(memory, t):
         line, ok = q["line"][t], q["ok"][t]
-        gives = student.calculate(p, line, q["where"][t], rest[t] @ memory if soft else memory[hard[t]], q["told"][t])
-        score = student.choose(p, line, ok, gives)
+        gives = calculated(student, p, q, line, t, rest[t] @ memory if soft else memory[q["at"][t] if ruled else hard[t]])
+        if ruled:
+            gives, rule = jnp.where(q["round"][t], jnp.round(gives), gives), q["pick"][line]
+            size = jnp.select([rule == LARGEST, rule == CLOSEST], [-gives, jnp.abs(gives)], gives)
+            if "net" in q:
+                size = jnp.where(rule == NETWORK, -student.choose(p, line, ok, gives), size)
+            score = jnp.where(ok, -size, -jnp.inf)
+        else:
+            score = student.choose(p, line, ok, gives)
         best = (jnp.exp(score) * jnp.where(ok, gives, 0)).sum() if soft else gives[score.argmax()]
         fits = (jnp.exp(score) * q["gives"][t]).sum() if soft else q["gives"][t][score.argmax()]
         branch = jnp.where(_met(q["op"][t], memory[q["by"][t]], q["whole"][t]), gives[0], gives[min(1, gives.shape[0] - 1)])
@@ -452,25 +511,50 @@ class Taught(NamedTuple):
     finds: dict      # line of code -> share of the numbers it looks up right
     soft: bool
     kept: tuple = ()  # (updates, params) for every one of `stops`
+    rules: object = None  # what a simple rule does, see simple.Rules
+    left: dict = {}  # line of code -> what only a network can do there. Without any there was nothing to train
+
+    def at(self, f=None):
+        """(the questions of this program, everything the student needs to answer them). f: the same program with more places"""
+        d = self.desk if f is None else Desk(f, like=self.desk)
+        if self.rules is None:
+            return d, d.parts
+        plan = self.rules.plan(d)
+        if (lost := (plan["at"] < 0) & np.asarray(d.few["ok"])[..., None]).any():
+            for t, _, hand in zip(*np.nonzero(lost)):
+                if (int(d.few["line"][t]), hand) in self.rules.place:
+                    raise ValueError(f"{d.steps.steps[t].text}: what the student learned leads to a place that is not there in this size. Teach it with a larger size")
+            plan["at"] = np.where(lost, np.asarray(self.student.look(self.params, d.parts).argmax(-1)), plan["at"])
+        if not self.left:
+            del plan["net"], plan["bent"]
+        return d, d.few | {k: jnp.asarray(v) for k, v in plan.items()}
+
+    def memory(self, x, f=None):
+        """(answers, everything the student wrote on the way there) for many rows of inputs"""
+        d, q = self.at(f)
+        return jax.jit(jax.vmap(lambda x: alone(self.student, self.params, q, d.memory(x), self.soft)))(jnp.asarray(x))
 
     def on(self, x, f=None):
         """Answers for many rows of inputs. f: the same program with more places"""
-        d = self.desk if f is None else Desk(f, like=self.desk)
-        go = jax.jit(jax.vmap(lambda x: alone(self.student, self.params, d.parts, d.memory(x), self.soft)[0]))
-        return go(jnp.asarray(x))
+        d, q = self.at(f)
+        return jax.jit(jax.vmap(lambda x: alone(self.student, self.params, q, d.memory(x), self.soft)[0]))(jnp.asarray(x))
+
+    def answer(self, f, **inputs):
+        """The answer for one question of the same program with more places: student.steps.answer(add(20), a=[...], b=[...])"""
+        return float(self.on(compiled(f).rows([inputs]), f)[0])
 
     def error(self, f=None, tests=1000, seed=0):
         """(average error on new inputs, standard deviation of the right results). f: the same program with more places"""
         rule = self.desk.steps.rule if f is None else compiled(f)
         x = rule.draw(np.random.default_rng(10 ** 6 + seed), tests)
-        right = np.asarray(rule.results(x))
+        right = np.asarray(rule.results(x)) if f is None else np.array([float(plain(rule.f(**rule.named(v)))) for v in x])  # a long program takes long to compile
         return float(np.abs(np.asarray(self.on(x, f)) - right).mean()), float(right.std())
 
 
-def shares(student, params, desk, seen):
-    """For each line of code: the share of numbers that the student looks up right, over the options [step, option] that it has seen"""
+def shares(at, desk, seen):
+    """For each line of code: the share of numbers that the student looks up right, over the options [step, option] that it has seen. at: where it looks"""
     q = desk.parts
-    right = np.asarray((student.look(params, q).argmax(-1) == q["reads"]) & q["ok"][..., None])
+    right = np.asarray((at == q["reads"]) & q["ok"][..., None])
     used = np.asarray((q["reads"] < desk.steps.none) & q["ok"][..., None]) & seen[..., None]
     line = np.asarray(q["line"])
     return {name: float((right & used)[line == i].sum() / max(1, used[line == i].sum())) for i, name in enumerate(desk.lines) if used[line == i].any()}
@@ -492,9 +576,10 @@ def _far(desk, memory, cells, line, ok, reads):
     return far
 
 
-def teach(f, x, seed=0, show=SHOW, updates=None, rate=None, rows=64, width=64, student=Parts, verbose=False, stops=()):
+def teach(f, x, seed=0, show=SHOW, updates=None, rate=None, rows=64, width=64, student=Parts, verbose=False, stops=(), simple=True):
     """Learn from the runs with inputs x. show: what the student gets to see besides the result. All four is the default, the others are there to compare.
-    stops: after these numbers of updates the student is kept as it is then, in .kept. It learns the same with and without them."""
+    stops: after these numbers of updates the student is kept as it is then, in .kept. It learns the same with and without them.
+    simple: look for simple rules first, and train networks only for what they leave over. They need to be shown at least "steps", "options" and "reads". False: only networks"""
     desk = Desk(f)
     q, n, updates, rate = desk.parts, len(x), updates or 3000, rate or 1e-2
     gives, slopes, cells, taken, results = desk.steps.values(x)
@@ -505,20 +590,26 @@ def teach(f, x, seed=0, show=SHOW, updates=None, rate=None, rows=64, width=64, s
     gives, slopes = np.where(use, gives, 0), np.where(use[..., None], slopes, 0)
     read = memory[:, reads]
     far = _far(desk, memory, cells, line, ok, reads)
-    near = use & ~far
+    rules, left, straight = None, {}, np.zeros_like(gives)
+    if simple and {"steps", "options", "reads"} <= set(show):
+        rules = Rules(desk, use, read, gives, memory[:, q["cell"]], slopes if "slopes" in show else None)
+        left, plan = rules.left(use), rules.plan(desk)
+        q = q | {k: jnp.asarray(plan[k]) for k in ("slope", "rest", "bent", "net", "same")}
+        straight = (read * plan["slope"]).sum(-1) + plan["rest"]
+    near, seen = use & ~far, use.any(0)
     for i in range(L):
         if not near[:, line == i].any():
             near[:, line == i] = use[:, line == i]
     size = lambda v, w: ((v * w).sum(0) / max(w.sum(), 1), np.sqrt((((v - (v * w).sum(0) / max(w.sum(), 1)) ** 2) * w).sum(0) / max(w.sum(), 1)))
     some = lambda s: np.where(s > 1e-6, s, 1.).astype(np.float32)
-    z = {k: [] for k in ("read", "reads", "where", "wheres", "told", "tolds", "give", "gives", "most")}
+    z = {k: [] for k in ("read", "reads", "where", "wheres", "told", "tolds", "give", "gives", "left", "lefts", "most")}
     def every(k, i):
         v = np.asarray(q[k])[line == i]
         return np.broadcast_to(v, (n, *v.shape)).reshape(n * v.shape[0] * v.shape[1], v.shape[2])
     varies = []
     for i in range(L):
         w = near[:, line == i].reshape(-1)[:, None].astype(np.float64)
-        for a, b, v in ("read", "reads", read[:, line == i].reshape(-1, desk.hands)), ("where", "wheres", every("where", i)), ("told", "tolds", every("told", i)), ("give", "gives", gives[:, line == i].reshape(-1, 1)):
+        for a, b, v in ("read", "reads", read[:, line == i].reshape(-1, desk.hands)), ("where", "wheres", every("where", i)), ("told", "tolds", every("told", i)), ("give", "gives", gives[:, line == i].reshape(-1, 1)), ("left", "lefts", (gives - straight)[:, line == i].reshape(-1, 1)):
             m, s = size(v.astype(np.float64), w)
             z[a].append(m.astype(np.float32))
             z[b].append(some(s))
@@ -526,8 +617,12 @@ def teach(f, x, seed=0, show=SHOW, updates=None, rate=None, rows=64, width=64, s
         out = np.abs(read[:, line == i] - z["read"][i]) / z["reads"][i]
         z["most"].append(np.maximum(1, np.where(near[:, line == i][..., None], out, 0).max((0, 1, 2))).astype(np.float32))
     sizes = {k: jnp.asarray(np.stack(v)) for k, v in z.items()}
-    sizes["give"], sizes["gives"], sizes["varies"] = sizes["give"][:, 0], sizes["gives"][:, 0], jnp.asarray(np.stack(varies))
+    sizes |= {k: sizes[k][:, 0] for k in ("give", "gives", "left", "lefts")} | dict(varies=jnp.asarray(np.stack(varies)))
     student = student(desk, sizes, width)
+    todo = [i for i, name in enumerate(desk.lines) if not rules or name in left]  # the lines that still have something for a network to learn
+    if rules and not left:  # nothing for a network to learn
+        return Taught(student, student.init(jax.random.key(seed)), desk, [(0, 0.)], shares(plan["at"], desk, use.any(0)), False, (), rules)
+    use = use & np.isin(line, todo)[None, :, None]
     share = np.stack([(use & (line == i)[None, :, None]).sum() for i in range(L)])          # every line of code counts the same, however often it runs
     weight = jnp.asarray(use / np.maximum(share, 1)[line][None, :, None] * n / L, jnp.float32)
     once = np.stack([(use.any(2) & (line == i)[None]).sum() for i in range(L)])
@@ -535,14 +630,14 @@ def teach(f, x, seed=0, show=SHOW, updates=None, rate=None, rows=64, width=64, s
     look = jnp.asarray(use.sum(0) / np.maximum(share, 1)[line][:, None] / L, jnp.float32)
     smooth = jnp.asarray(desk.smooth[reads] & ok[..., None])
     pairs = [(*np.nonzero(ok & (line == i)[:, None]), np.flatnonzero(line == i)) for i in range(L)]
-    kind, out_size, in_size = np.asarray(q["kind"]), sizes["gives"][q["line"]], sizes["reads"][q["line"]]
+    kind, out_size, left_size, in_size = np.asarray(q["kind"]), sizes["gives"][q["line"]], sizes["lefts"][q["line"]], sizes["reads"][q["line"]]
     data = {k: jnp.asarray(v) for k, v in dict(x=x, gives=gives, slopes=slopes, memory=memory, read=read, y=results).items()}
     v = jnp.where(q["ok"], data["gives"], jnp.nan)
     worse = jnp.select([(kind == 0)[:, None], (kind == 1)[:, None], (kind == 2)[:, None]], [v - jnp.nanmin(v, 2, keepdims=True), jnp.nanmax(v, 2, keepdims=True) - v, jnp.abs(v) - jnp.nanmin(jnp.abs(v), 2, keepdims=True)], 0.)
     worse = jnp.where(q["ok"], worse, 0.) / out_size[:, None]
     data["worse"] = jnp.where(far, jnp.minimum(worse, LOST), worse)
     # what an option with such a number gives is judged in proportion to its size
-    data["unit"] = out_size[:, None] * jnp.where(far, jnp.maximum(1., jnp.abs(data["gives"] - sizes["give"][q["line"]][:, None]) / (FAR * out_size[:, None])), 1.)
+    data["unit"] = left_size[:, None] * jnp.where(far, jnp.maximum(1., jnp.abs(data["gives"] - sizes["give"][q["line"]][:, None]) / (FAR * out_size[:, None])), 1.)
     data["written"] = data["memory"][:, q["cell"]]
     end = jnp.maximum(data["y"].std(), 1e-6)
 
@@ -555,8 +650,8 @@ def teach(f, x, seed=0, show=SHOW, updates=None, rate=None, rows=64, width=64, s
             return total + (((jax.vmap(lambda x: alone(student, p, q, desk.memory(x), True)[0])(b["x"]) - b["y"]) / end) ** 2).mean()
         read = b["read"] if "reads" in show else jnp.einsum("twhm,nm->ntwh", jnp.exp(odds), b["memory"])
         gives, score, own_slopes = jnp.zeros(b["gives"].shape), jnp.zeros(b["gives"].shape), jnp.zeros(b["slopes"].shape)
-        for l, (t, w, steps) in enumerate(pairs):  # line by line, only the options that exist
-            calc = lambda read: student.calculate(p, l, q["where"][t, w], read, q["told"][t, w])
+        for l, (t, w, steps) in [(l, pairs[l]) for l in todo]:  # line by line, only the options that exist
+            calc = lambda read: calculated(student, p, q, l, (t, w), read)
             gives = gives.at[:, t, w].set(calc(read[:, t, w]))
             if "slopes" in show:
                 own_slopes = own_slopes.at[:, t, w].set(jax.grad(lambda read: calc(read).sum())(read[:, t, w]))
@@ -601,4 +696,7 @@ def teach(f, x, seed=0, show=SHOW, updates=None, rate=None, rows=64, width=64, s
             history.append((end * updates // len(keys), float(losses[-1])))
             if verbose:
                 print(f"{history[-1][0]:>6,} updates  loss {history[-1][1]:.4g}", flush=True)
-    return Taught(student, params, desk, history, shares(student, params, desk, use.any(0)), "reads" not in show, tuple(kept))
+    at = student.look(params, q).argmax(-1)
+    if rules:
+        at = jnp.where(plan["at"] < 0, at, plan["at"])
+    return Taught(student, params, desk, history, shares(at, desk, seen), "reads" not in show, tuple(kept), rules, left)

@@ -32,7 +32,7 @@ def flat(p):
 
 
 def trained():
-    return teach(roads.shortest, compiled(roads.shortest).draw(np.random.default_rng(SEED), RUNS), SEED, stops=STOPS, student=Plain)
+    return teach(roads.shortest, compiled(roads.shortest).draw(np.random.default_rng(SEED), RUNS), SEED, stops=STOPS, student=Plain, simple=False)
 
 
 def off(t, x, f=None):

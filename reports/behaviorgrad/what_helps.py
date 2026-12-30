@@ -45,7 +45,7 @@ def one(name, who, runs, seed):
         return gives, sign * slopes, *rest
     steps.Steps.values = turned
     try:
-        t = steps.teach(f, compiled(f).draw(np.random.default_rng(seed), runs), seed, show)
+        t = steps.teach(f, compiled(f).draw(np.random.default_rng(seed), runs), seed, show, simple=False)  # only networks
     finally:
         steps.Steps.values = values
     off, wide = t.error(seed=seed)

@@ -91,11 +91,12 @@ def names(tree):
 class Cell:
     """A number in memory. key: its name inside formulas. table and index: its place. guard: the answers to every `if` on the way here that made two ways.
     nth: (table, how many tables this line had made before), if one line makes several, as in a loop. Then this number is the first part of the place.
-    constant: its value if that stands in the code, such as first[0] = 0. It is there before the first step, like the inputs."""
-    __slots__ = "key", "table", "index", "guard", "value", "constant", "home", "smooth", "label", "nth", "spot"
+    constant: its value if that stands in the code, such as first[0] = 0. It is there before the first step, like the inputs.
+    life: [first, last] step that finds it in memory. Several, if it was gone in between"""
+    __slots__ = "key", "table", "index", "guard", "value", "constant", "home", "smooth", "label", "nth", "spot", "life"
 
     def __init__(self, key, table, index, guard, value, constant=None, home=True, smooth=True, label=None):
-        self.key, self.table, self.index, self.guard, self.value, self.constant, self.home, self.smooth, self.label, self.nth = key, table, index, guard, value, constant, home, smooth, label, None
+        self.key, self.table, self.index, self.guard, self.value, self.constant, self.home, self.smooth, self.label, self.nth, self.life = key, table, index, guard, value, constant, home, smooth, label, None, []
 
     @property
     def name(self):
@@ -110,11 +111,11 @@ class Cell:
 class Step:
     """One decision. options: [(index, value, cells read)]. at: (the whole numbers that its line works with, how often this line ran since the last number was written, how many steps came before since then).
     If the names of the rule cannot be followed, the first of these is the place in a table that the step leads to. kind: min, max, fits (the smallest size counts), where, if or formula.
-    by: for bg.where, the cell with left - right, the comparison, and whether it is between whole numbers."""
-    __slots__ = "line", "text", "kind", "options", "cell", "guard", "at", "by", "sees", "said", "nth"
+    by: for bg.where, the cell with left - right, the comparison, and whether it is between whole numbers. record, time: whose step it is, and which one there."""
+    __slots__ = "line", "text", "kind", "options", "cell", "guard", "at", "by", "record", "time", "said", "nth"
 
-    def __init__(self, line, text, kind, options, cell, guard, by, sees):
-        self.line, self.text, self.kind, self.options, self.cell, self.guard, self.by, self.sees, self.at, self.said, self.nth = line, text, kind, options, cell, guard, by, sees, (), None, None
+    def __init__(self, line, text, kind, options, cell, guard, by, record):
+        self.line, self.text, self.kind, self.options, self.cell, self.guard, self.by, self.record, self.time, self.at, self.said, self.nth = line, text, kind, options, cell, guard, by, record, len(record.steps), (), None, None
 
 
 class Record:
@@ -128,15 +129,24 @@ class Record:
     # memory
 
     def _add(self, cell):
-        cell.spot = (cell.table, cell.nth, cell.index) if cell.home or self.follower else cell.key
-        self.cells[cell.key] = self.live[cell.spot] = cell
+        self.cells[cell.key] = cell
+        self._live(cell, (cell.table, cell.nth, cell.index) if cell.home or self.follower else cell.key, len(self.steps))
+
+    def _live(self, cell, spot, start):
+        """It is at this place from now on. What was there before is gone."""
+        if (before := self.live.get(spot)) is not None and before is not cell:
+            before.life[-1][1] = len(self.steps) - 1
+        if not cell.life or cell.life[-1][1] is not None:
+            cell.life.append([start, None])
+        cell.spot = spot
+        self.live[spot] = cell
 
     def _settle(self, cell, table, index, nth):
         """The result of a decision gets its place. What was there before is gone."""
         if self.live.get(cell.spot) is cell:
             del self.live[cell.spot]
-        cell.table, cell.index, cell.nth, cell.home, cell.spot = table, index, nth, True, (table, nth, index)
-        self.live[cell.spot] = cell
+        cell.table, cell.index, cell.nth, cell.home = table, index, nth, True
+        self._live(cell, (table, nth, index), len(self.steps))
 
     def input(self, key, table, index, value, smooth, label):
         """An input is in memory from the start."""
@@ -181,8 +191,7 @@ class Record:
         line = f"{text}@{exact}{self.follower.via if self.follower else ''} {kind}"
         n = self.times[line] = self.times[line] + 1
         read = [(index, option, [self.cells[k] for k in names(option.tree) if k in self.cells]) for index, option in options]
-        sees = set(self.live.values())
-        if lost := next((c for _, _, cells in read for c in cells if c not in sees), None):
+        if lost := next((c for _, _, cells in read for c in cells if self.live.get(c.spot) is not c), None):
             raise NoSteps(f"{text} reads {lost.name}, but something else was written there since. Keep the old number under another name")
         nth, place = sum(s.line == line for s in self.waiting), self.follower.place() if self.follower else ()
         if self.follower and self.follower.inside:  # both sides of an `if` run. No result before its end may be written over
@@ -191,11 +200,11 @@ class Record:
             self.follower.made.add((line, place, nth))
         cell = Cell(f"{line}#{n}", line, (*place, nth) if self.follower else (), self.guard, None, home=False)
         cell.value = self.enter(cell, result.v)
-        step = Step(line, text, kind, read, cell, self.guard, by, sees)
+        step = Step(line, text, kind, read, cell, self.guard, by, self)
         if self.follower:
             step.at = cell.index[:-1], nth, len(self.waiting)
-        self._add(cell)
         self.steps.append(step)
+        self._add(cell)
         self.waiting.append(step)
         return Num(cell.value, 0, result.span, result.whole, cell.key)
 

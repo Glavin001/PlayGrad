@@ -189,6 +189,20 @@ def matrices(n):
     return matrices
 
 
+# Addition as in school, the last digit comes first. The digits are written on the way, and what is carried in the end is the result
+
+def addition(n):
+    @bg.rule
+    def add(a: bg.Many(bg.Count(0, 9), n), b: bg.Many(bg.Count(0, 9), n)):
+        carry, digits = 0, []
+        for x, y in zip(a, b):
+            total = x + y + carry
+            digits.append(total % 10)
+            carry = total // 10
+        return carry
+    return add
+
+
 VERSIONS = {  # name: (program, size it is taught in, larger size)
     "stock, if": (stock_if, 6, 9), "stock, min": (stock_min, 6, 9), "stock, list": (stock_list, 6, 9), "stock, backwards": (stock_backwards, 6, 9),
     "stretch, max": (stretch_max, 8, 12), "stretch, if": (stretch_if, 8, 12), "neighbours, two names": (neighbours_names, 8, 12), "neighbours, list": (neighbours_list, 8, 12),

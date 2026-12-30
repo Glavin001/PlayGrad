@@ -99,7 +99,7 @@ def run(name, who, runs, seed):
         t = calculate(f, runs, seed, guide="gradient" if compiled(f).left_out <= LEFT_OUT else "true", tests=1000)  # the default of bg.teach when this was measured
         return out | dict(error=t.error / t.spread, seconds=round(time.time() - began, 1))
     x = compiled(f).draw(np.random.default_rng(seed), runs)
-    t = teach(f, x, seed, SHOWN.get(who, SHOWN["all four"]), student=One if who == "one network" else Parts)
+    t = teach(f, x, seed, SHOWN.get(who, SHOWN["all four"]), student=One if who == "one network" else Parts, simple=False)  # only networks, as when this was measured
     error, spread = t.error(seed=seed)
     out |= dict(error=error / spread, finds=t.finds, seconds=round(time.time() - began, 1))
     if larger:

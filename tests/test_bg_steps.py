@@ -171,7 +171,7 @@ def test_it_follows_an_if_a_loop_and_a_position(f, limit):
 
 def test_stops_keep_the_student_and_change_nothing():
     x = compiled(roads.shortest).draw(np.random.default_rng(0), 70)  # more runs than one update uses, so the choice of runs counts too
-    plain, stopped = steps.teach(roads.shortest, x, updates=40), steps.teach(roads.shortest, x, updates=40, stops=(0, 7, 40))
+    plain, stopped = steps.teach(roads.shortest, x, updates=40, simple=False), steps.teach(roads.shortest, x, updates=40, stops=(0, 7, 40), simple=False)
     same = lambda a, b: all((u == v).all() for u, v in zip(jax.tree.leaves(a), jax.tree.leaves(b)))
     assert same(plain.params, stopped.params) and plain.history == stopped.history and plain.kept == ()
     assert [n for n, _ in stopped.kept] == [0, 7, 40]

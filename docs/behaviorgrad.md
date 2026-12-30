@@ -162,7 +162,8 @@ Error is the average distance from the right result on new inputs, divided by th
 - **It is the default for a rule.** `bg.report(rule)` says before any training which lines cannot be learned this way. If there is one, `bg.teach` uses results and their gradient, as before.
 - **What cannot be learned in steps:** a place in a list that no simple formula of step and option gives, as in the knapsack, where it depends on a weight, and `x % y` with many different `y`.
 - **The student is told** the list of steps, how many options each has, and the fixed numbers in the formula of an option, here `(j - i) ** .8`. It has to learn which numbers to read, what to calculate with them, and which option counts.
-- **Exact results** need more than `bg.teach` does today. In a trial, students multiplied 20-digit numbers without a mistake after lessons with 2 and 3 digits. [How, and what it does not show](research/language-models.md).
+- **Simple rules come before networks.** For each part of the student, `bg.teach` first looks for the simplest rule that gets every lesson right: a formula for the place, a straight line that follows from the gradient, the smallest or largest option. Such a rule also holds for much longer inputs and much larger numbers. A network learns only what is left over, such as a product of three sizes. If nothing is left over, there is no training at all, and the student consists of the rules it found. The table above is from before this change, with networks only. [What this does for inputs up to 20 times as long](research/longer-inputs.md).
+- **Ask about a longer input:** `taught.steps.answer(add(20), a=[...], b=[...])` for a program `add(n)` that was taught with fewer digits.
 
 #### Write it as you like
 
