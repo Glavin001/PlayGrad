@@ -1207,7 +1207,8 @@ Seed 1, 1,220 updates (5M decisions). Original Kinetix, normal start, no noise. 
 | 2026-12-29 | Swing-Up without help, frozen settings, seeds 4 to 7, 6M decisions each, one container of about 5.5 min. From the run time. Scored on CPU | about 0.10 |
 | 2026-12-30 | Swing-Up without help, PPO on NablaEngine, three seeds of 39M decisions, one container of about 6 min, and a first launch that stopped at once. From the run time. Scored on CPU | about 0.11 |
 | 2026-12-30 | Swing-Up without help, cap 2, seven seeds of 6M decisions, two containers of about 5.5 and 4 min. From the run time. Scored on CPU | about 0.17 |
-| | **Total since the authorization, metered until 02:28 UTC on 2026-12-29, then by run time** | **about 22.61 of 27.80** |
+| 2026-12-30 | The Swing-Up recipe on Hopper, Walker and Car-Ramp, three seeds of 6M decisions each, three containers of about 6.5 min. From the run time. Scored on CPU | about 0.34 |
+| | **Total since the authorization, metered until 02:28 UTC on 2026-12-29, then by run time** | **about 22.95 of 27.80** |
 
 From 02:29 UTC on 2026-12-29 other apps (`many-programs-*`) ran in the same workspace, so its metered total no longer measures PlayGrad alone.
 
@@ -1878,3 +1879,19 @@ Commit 8d043ed. All seven runs completed, 1,480 updates (6.06M decisions). Only 
 | Fewer on either | One recipe does not serve all. Then noise and cap need a rule, not a level-by-level choice |
 | Car-Ramp: any seed learns it | First win there without help |
 | Car-Ramp: none | Finding a win that needs a detour is unsolved there |
+
+### Result: the Swing-Up recipe wins Hopper and Walker on all six seeds, and Car-Ramp on none
+
+Commit b2ddb19. All nine runs completed, 1,480 updates (6.06M decisions). Noise .8, cap 3, games spread over time, normal starts, nothing changed per level. Averaged policy, original Kinetix, no noise.
+
+| Level | Ten saves in a row win from, seeds 1, 2, 3 | Wins of 74 saves | Last ten | Training games won, last 100 updates |
+|---|---|---|---|---|
+| Hopper | 2.7M, 3.77M, 3.52M | 41, 38, 32 | 10, 10, 10 | 82%, 58%, 69% |
+| Walker | .49M, .49M, .49M | 68, 68, 68 | 10, 10, 10 | 98%, 99%, 98% |
+| Car-Ramp | never | 0, 0, 0 | 0, 0, 0 | 0 |
+
+- **By the table fixed before launch: this is a candidate for one recipe on all levels, to be checked on more.** With the former recipe (`fp32-targets`) the sustained win came at 3.7M, 3.0M, 3.0M on Hopper and 1.0M, 3.0M, 3.7M on Walker, by that protocol's measure. So Hopper is about the same and Walker sooner on every seed.
+- **Against PPO on the same physics, from the earlier runs (three seeds, 79M decisions):** Walker 21.5M, 16.3M, 21.5M. Hopper never.
+- Hopper's training games are won less often than its saved policies suggest, because the noise is large. The averaged policy without noise is what counts here.
+- **Car-Ramp is unsolved.** Of about 71,000 training games one was won (seed 3, update 268), and nothing came of it. Swing-Up at 4 of 7 seeds and Car-Ramp at 0 of 3 are the levels that first need a move away from the goal.
+- PPO without help has not been run on Car-Ramp on our physics. The paper's PPO is at 0% there.

@@ -67,7 +67,7 @@ Made by `scripts/level_status.py`.
 | `l/h16_thruster_goal` (g) | L-Thruster-Goal | 100%, 5M | yes | yes | not run | not run |
 | `l/h17_unicycle` (g) | L-Unicycle-Goal | 100%, 10M | yes | yes | not run | not run |
 | `l/h1_car_left` | L-Car-Left-Easy | 100%, 5M | yes | yes | not run | not run |
-| `l/h2_car_ramp` | L-Car-Ramp | 0% | yes | yes | not run | never won in 20M (one seed) |
+| `l/h2_car_ramp` | L-Car-Ramp | 0% | yes | yes | not run | never won in 20M (one seed). With the Swing-Up recipe none of three in 6M. Won with practice starts |
 | `l/h3_car_right` | L-Car-Right-Easy | 100%, 5M | yes | yes | not run | not run |
 | `l/h4_cartpole` (g) | L-Cartpole-Target | 99%, 10M | yes | yes | won, 6.3M, at gravity 9.81 | won, 2.6M, at gravity 9.81 |
 | `l/h5_flappy_bird` (g) | L-Simple-Path | 0% | yes | yes | not run | not run |
@@ -83,10 +83,10 @@ Made by `scripts/level_status.py`.
 | `l/lever_puzzle` | L-Level-Puzzle | 0% | yes | yes | not run | not run |
 | `l/mjc_half_cheetah` | L-MuJoCo-Half-Cheetah-Hard | 98%, 47M | yes | yes | won, 5.2M | won, 0.6M |
 | `l/mjc_half_cheetah_easy` | L-MuJoCo-Half-Cheetah | 98%, 79M | yes | yes | not run | not run |
-| `l/mjc_hopper` | L-MuJoCo-Hopper-Hard | 27% | yes | yes | not won in 20M | won, 3.0M |
+| `l/mjc_hopper` | L-MuJoCo-Hopper-Hard | 27% | yes | yes | not won in 20M | won, 3.0M. With the Swing-Up recipe three of three, 3.5M |
 | `l/mjc_hopper_easy` | L-MuJoCo-Hopper | 96%, 58M | yes | yes | not run | not run |
 | `l/mjc_swimmer` | L-MuJoCo-Swimmer | 99%, 26M | yes | yes | not run | not run |
-| `l/mjc_walker` | L-MuJoCo-Walker-Hard | 0% | yes | yes | won, 11.5M | won, 3.0M |
+| `l/mjc_walker` | L-MuJoCo-Walker-Hard | 0% | yes | yes | won, 11.5M | won, 3.0M. With the Swing-Up recipe three of three, .49M |
 | `l/mjc_walker_easy` | L-MuJoCo-Walker | 12% | yes | yes | not run | won, 1.3M |
 | `l/pr` | L-PR | 97%, 10M | yes | yes | not run | not run |
 | `l/rail` | L-Rail | 0% | yes | yes | not run | not run |
