@@ -1215,7 +1215,8 @@ Seed 1, 1,220 updates (5M decisions). Original Kinetix, normal start, no noise. 
 | 2026-12-30 | Sweep, experiment 1: five arms on Car-Ramp, four seeds of 6M decisions each. Ten containers of 5.5 to 6.5 min. From the run time. Scored on CPU | about 0.99 |
 | 2026-12-30 | Sweep, the one fix: four Car-Ramp runs of 16M decisions. Four containers of under 6 min. From the run time. Scored on CPU | about 0.41 |
 | 2026-12-30 | Car-Ramp: four new NablaPO seeds of 16M decisions, PPO with and without the pushes, three seeds of 39M each. Four containers of about 5.5 min, two of about 8.5 min. From the run time. Scored on CPU | about 0.68 |
-| | **Total since the authorization, metered until 02:28 UTC on 2026-12-29, then by run time** | **about 26.07 of 27.80** |
+| 2026-12-30 | The frozen setup on Car-Launch, Rail and Swing-Up, three new seeds of 16M decisions each. Seven containers of 3 to 6.5 min. From the run time. Scored on CPU | about 0.67 |
+| | **Total since the authorization, metered until 02:28 UTC on 2026-12-29, then by run time** | **about 26.74 of 27.80** |
 
 From 02:29 UTC on 2026-12-29 other apps (`many-programs-*`) ran in the same workspace, so its metered total no longer measures PlayGrad alone.
 
@@ -2231,3 +2232,38 @@ Mean over decisions 8 to 64, every 8, for each winning run. The average pay at o
 | Swing-Up on 3 of 3 | With the pushes it is likely more reliable than without (2 of 4). Three seeds cannot prove it |
 
 **Cost.** Seven containers: one per Car-Launch seed, and for Swing-Up and Rail one with seeds 8 and 9 and one with seed 10. Each has its own time limit, at most 1.22 USD together in the worst case, about .90 expected. Tried before launch: four updates of the arm on each level on the CPU, with a stand-in for the engine. A run cut off by its limit is reported as cut off and not repeated without the owner.
+
+### Result: Swing-Up on three of three new seeds, neither new level on any
+
+Commit a441b55. All nine runs completed 3,900 updates (16.0M decisions). Every save was played in both games: averaged policy, normal start, no pushes, no noise. 195 saves per run.
+
+| Level | Seed | Training games won | Training physics: ten in a row from, wins, last ten | Original Kinetix: the same |
+|---|---|---|---|---|
+| Swing-Up | 8 | 59,758 of 91,496 | .08M, 194, 10 | .25M, 191, 10 |
+| | 9 | 57,712 of 88,737 | .25M, 192, 10 | .33M, 147, 10 |
+| | 10 | 42,752 of 82,627 | 4.5M, 140, 10 | 4.6M, 139, 10 |
+| Rail | 8 | 387 of 67,731 | never, 0, 0 | never, 0, 0 |
+| | 9 | 345 of 68,128 | never, 0, 0 | never, 0, 0 |
+| | 10 | 286 of 68,141 | never, 0, 0 | never, 0, 0 |
+| Car-Launch | 8 | 10 of 76,175 | never, 0, 0 | never, 0, 0 |
+| | 9 | 19 of 76,403 | never, 0, 0 | never, 0, 0 |
+| | 10 | 16 of 76,169 | never, 0, 0 | never, 0, 0 |
+
+**By the table fixed before launch:**
+
+- **Swing-Up 3 of 3:** likely more reliable with the pushes than without (2 of 4). Three seeds cannot prove it. Seeds 8 and 9 were so quick that their records were checked: the arm, the settings and the patched code are those of the earlier runs, only seed and length differ. PPO with the pushes was not run on this level.
+- **Neither new level: the Car-Ramp result does not extend to Rail and Car-Launch,** within 16M decisions on three seeds each.
+- **Rail finds the win and does not learn it.** Before the pushes it was never won in training. With them .4 to .6% of the games are won, and that share does not grow from the first tenth of training to the last.
+- **Car-Launch hardly finds it:** .01 to .02% of the games.
+
+**Why, on CPU** (`reference/take_over.py`, last save, training physics). The hand-written controller plays its win, and the trained policy takes over at 12 moments.
+
+| Level | The scripted win | The policy alone, from the normal start | From where the policy finishes it, no noise |
+|---|---|---|---|
+| Rail | 140 decisions. The distance falls from 1.22 to .73, rises to 1.66 at decision 101, then falls to the goal | Runs out of time. Its nearest is .71 on all three seeds, exactly that of the policy before training | From decision 113 on, not from 101. The untrained policy only from 139 |
+| Car-Launch | 85 decisions. A jump over a gap with a somersault, timed to one decision. The distance first rises from 2.86 to 3.23 | Runs out of time on the near side. Nearest 2.40 to 2.58 | Seeds 8 and 10 from none, seed 9 from decision 68 and 84 only |
+
+- **On Rail the learner has learned the end of the win and nothing before it.** To win it must leave the spot at .73 and move away for about 90 decisions. It never does.
+- This is the same picture as in the failed Car-Ramp runs, and larger: there 8 decisions were missing, here about 100. It fits the working explanation (the reward pays for getting nearer) and does not prove it.
+- On Car-Launch hardly any wins are there to learn from, and the way to win needs exact timing.
+- **Limits.** One scripted way of winning per level. A policy that would win in another way looks worse here than it is. Only the last save was checked.

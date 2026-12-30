@@ -51,7 +51,7 @@ Made by `scripts/level_status.py`.
 | `m/h7_car_flip` | M-Car-Flip | 100%, 5M | yes | yes | not run | not run |
 | `m/h8_weird_vehicle` | M-Contraption-Move | 100%, 5M | yes | yes | not run | not run |
 | `m/h9_spin_the_right_way` | M-Flinger | 100%, 5M | yes | yes | not run | not run |
-| `l/car_launch` | L-Car-Launch | 40% | yes | yes | not run | none of 3 in 6M with limit 3, noise .8, spread games, no pushes |
+| `l/car_launch` | L-Car-Launch | 40% | yes | yes | not run | **none of 3 in 16M with pushes**, none of 3 in 6M with limit 3, noise .8, spread games, no pushes |
 | `l/car_swing_around` | L-Car-Swing-Around | 2% | yes | yes | not run | **leave out:** the goal ball rolls away in our physics and not in the original, so training plays another game. Never won in the original |
 | `l/chain_lander` | L-Chain-Lander | 74% | yes | yes | not run | not run |
 | `l/chain_thrust` | L-Chain-Thrust | 90% | yes | yes | not run | not run |
@@ -64,7 +64,7 @@ Made by `scripts/level_status.py`.
 | `l/h12_platformer_1` (g) | L-Platformer-1 | 80% | yes | yes | not run | not run |
 | `l/h13_platformer_2` (g) | L-Platformer-2 | 100%, 5M | yes | yes | not run | not run |
 | `l/h14_simple_thruster` (g) | L-Thruster-Simple | 100%, 5M | yes | yes | not run | not run |
-| `l/h15_swing_up` | L-Swing-Up | 18% | yes | yes | NablaEngine: 1 of 3 in 39M, from 16.8M, a second one only in the training physics. With practice starts 3 of 3 in 79M | With limit 3, noise .8, spread games, no pushes, new seeds, 6M: **2 of 4**, from 0.6M and 2.8M. With pushes, seeds used before: 3 of 3 in 6M. Limit 3 at noise .2: 1 of 3, lost again. Limit 1: none of 1 in 20M |
+| `l/h15_swing_up` | L-Swing-Up | 18% | yes | yes | NablaEngine: 1 of 3 in 39M, from 16.8M, a second one only in the training physics. With practice starts 3 of 3 in 79M | With limit 3, noise .8, spread games, no pushes, new seeds, 6M: 2 of 4, from 0.6M and 2.8M. **With pushes, new seeds, 16M: 3 of 3**, from 0.3M, 0.3M and 4.6M. Seeds used before: 3 of 3 in 6M. Limit 3 at noise .2: 1 of 3, lost again. Limit 1: none of 1 in 20M |
 | `l/h16_thruster_goal` (g) | L-Thruster-Goal | 100%, 5M | yes | yes | not run | not run |
 | `l/h17_unicycle` (g) | L-Unicycle-Goal | 100%, 10M | yes | yes | not run | not run |
 | `l/h1_car_left` | L-Car-Left-Easy | 100%, 5M | yes | yes | not run | not run |
@@ -90,6 +90,6 @@ Made by `scripts/level_status.py`.
 | `l/mjc_walker` | L-MuJoCo-Walker-Hard | 0% | yes | yes | Jax2D: won, 11.5M. NablaEngine: won, 21.5M | won, 3.0M. With limit 3, noise .8, spread games, no pushes: 3 of 3, 0.5M |
 | `l/mjc_walker_easy` | L-MuJoCo-Walker | 12% | yes | yes | not run | won, 1.3M |
 | `l/pr` | L-PR | 97%, 10M | yes | yes | not run | not run |
-| `l/rail` | L-Rail | 0% | yes | yes | not run | none of 3 in 6M with limit 3, noise .8, spread games, no pushes |
+| `l/rail` | L-Rail | 0% | yes | yes | not run | **none of 3 in 16M with pushes**, none of 3 in 6M with limit 3, noise .8, spread games, no pushes |
 
 Not won here: `l/hard_beam_balance`, `l/hard_cartpole_thrust`, `l/hard_cartpole_wheels`. See `stability-journal.md`.

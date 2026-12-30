@@ -19,11 +19,12 @@ OURS = {
     "l/h2_car_ramp": ("NablaEngine: none of 3 in 39M, with pushes none of 3. With practice starts won, 18.4M (one seed)",
                       "**With pushes, new seeds, 16M: 3 of 4**, from 4.0M, 4.8M and 11.5M. The same setup on seeds 1 to 7 at 5M to 6M: 3 of 7. Without pushes: none of 3 in 6M, none of 1 in 20M. With practice starts and limit 3: won, 0.8M (one seed)"),
     "l/h15_swing_up": ("NablaEngine: 1 of 3 in 39M, from 16.8M, a second one only in the training physics. With practice starts 3 of 3 in 79M",
-                       f"With {RECIPE}, new seeds, 6M: **2 of 4**, from 0.6M and 2.8M. With pushes, seeds used before: 3 of 3 in 6M. Limit 3 at noise .2: 1 of 3, lost again. Limit 1: none of 1 in 20M"),
+                       f"With {RECIPE}, new seeds, 6M: 2 of 4, from 0.6M and 2.8M. **With pushes, new seeds, 16M: 3 of 3**, from 0.3M, 0.3M and 4.6M. Seeds used before: 3 of 3 in 6M. Limit 3 at noise .2: 1 of 3, lost again. Limit 1: none of 1 in 20M"),
+    **{n: (None, f"**none of 3 in 16M with pushes**, none of 3 in 6M with {RECIPE}") for n in ("l/car_launch", "l/rail")},
     "l/car_swing_around": (None, "**leave out:** the goal ball rolls away in our physics and not in the original, so training plays another game. Never won in the original"),
     "l/h6_lorry": (None, "**leave out:** a win is about 1.5% luck as authored. None of 1 in 20M"),
     "m/h16_thrustcontrol_right": (None, "none of 3 in 5M, with a slope for thrusters that are off 1 of 3"),
-    **{n: (None, f"none of 3 in 6M with {RECIPE}") for n in ("l/car_launch", "l/rail", "l/lever_puzzle", "l/grasp_hard", "s/h9_explode_then_thrust_over")}}
+    **{n: (None, f"none of 3 in 6M with {RECIPE}") for n in ("l/lever_puzzle", "l/grasp_hard", "s/h9_explode_then_thrust_over")}}
 EARLIER = "s/h4_thrust_aim", "s/h2_one_wheel_car", "m/arm_left"
 
 # Levels whose gravity we restored (playgrad/gravity.py). Won there by search, "Search with the saved gravity applied" in stability-journal.md. The other searches were at 9.81

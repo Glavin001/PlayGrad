@@ -10,8 +10,9 @@ Take Kinetix, replace its physics by NablaEngine and its learner by NablaPO. Doe
 - **On four levels, yes, counted in decisions played.** NablaPO needed 2.4 to 10 times fewer than PPO on Cartpole, HalfCheetah and Walker by medians, and won Hopper, which PPO did not win in 79M decisions. Three seeds each, scored in original Kinetix.
 - **In GPU seconds the advantage is smaller,** and on Cartpole too small to call. A NablaPO decision costs more time than a PPO decision.
 - **Car-Ramp, where the car must first back away from the goal: yes, on three of four new seeds** within 16M decisions, with a changed setup and random pushes in training. PPO learned it on none of six runs in 39M.
-- **Swing-Up, also of that kind: no clear winner.** Without help or pushes each method finds the win on some seeds only. When NablaPO does, it needs fewer decisions.
-- **Not shown:** that one setup works on most of the 74 levels. Five harder ones were not learned in 6M decisions by an earlier setup without pushes. The current setup has not been tried on them, and most levels were never trained.
+- **Swing-Up, also of that kind: yes, on three of three new seeds with the same setup,** from .1M, .3M and 4.5M decisions. PPO without pushes learned it on two of three, from 11M and 14M. PPO with pushes was not run there.
+- **Rail and Car-Launch: no.** The same setup learned neither on any of three seeds in 16M decisions. So it does not solve this kind of level in general.
+- **Not shown:** that one setup works on most of the 74 levels. Lever-Puzzle, Grasp-Hard and Explode-Then-Thrust-Over were not learned in 6M decisions by an earlier setup without pushes and were not tried with the current one. Most levels were never trained.
 - **One start per level.** All training and all scores use the level's single authored start, unless a line says otherwise. New layouts were never tested.
 
 ## Words used here
@@ -95,9 +96,10 @@ Same learner, only the direction of improvement swapped for PPO's trial and erro
 |---|---|---|
 | NablaPO, noise .8, limit 3, spread games, **new seeds** 4 to 7, 6M | 2 of 4, from .4M and 1.7M | 2 of 4, from .6M and 2.8M |
 | PPO, seeds 1 to 3, 39M | 2 of 3, from 11.0M and 14.2M | 1 of 3, from 16.8M |
-| NablaPO with pushes added, seeds 1 to 3, 6M (seed 1: 5M). *Hint:* these seeds were used to choose the settings | 3 of 3 | 3 of 3 |
+| NablaPO with pushes, **new seeds** 8 to 10, 16M | **3 of 3**, from .08M, .25M and 4.5M | **3 of 3**, from .25M, .33M and 4.6M |
+| The same, seeds 1 to 3, 6M (seed 1: 5M). *Hint:* these seeds were used to choose the settings | 3 of 3 | 3 of 3 |
 
-Too few seeds to say which method finds the win more often.
+The pushes likely make NablaPO more reliable here. 3 of 3 against 2 of 4 cannot prove it. PPO had no pushes on this level, so this is not a comparison of the two learners at equal setups.
 
 **Car-Ramp without practice starts,** frozen setup with pushes, **new seeds** 8 to 11, 16M, every save scored. Confirmed on new seeds:
 
@@ -110,6 +112,15 @@ Too few seeds to say which method finds the win more often.
 - The same setup on earlier seeds, original: 1 of 3 (seeds 1 to 3, 5M to 6M) and 2 of 4 (seeds 4 to 7, 6M). The 3 of 4 above is the clean number.
 - In GPU time NablaPO's three learners needed about 56, 74 and 162 s, PPO trained for about 110 s. So in GPU time it is an advantage for two of the three seeds only. PPO was not given more time.
 - PPO gets no credit for a pushed command. A PPO with a way of exploring made for it, or with much more training, could do better.
+
+**Rail and Car-Launch,** the first levels that played no part in choosing the setup, frozen setup with pushes, new seeds 8 to 10, 16M, every save scored:
+
+| | Learned, either physics | Training games won | What the last policy does (training physics) |
+|---|---|---|---|
+| Rail | **0 of 3** | about .5%, not growing | Gets to .7 from the goal, the nearest easy spot, as before training, and ends at .7 to 1.0. Finishes a scripted win only over about the last 27 of its 140 decisions |
+| Car-Launch | **0 of 3** | .01 to .02% | Stays on the near side of the gap. Hardly ever finishes a scripted win |
+
+On Rail the win is found and not learned: the way leads away from the goal for about 90 decisions. On Car-Launch it is hardly found. PPO was not run on either. J: "Swing-Up on three of three new seeds".
 
 ### 6. Four of the five failed Car-Ramp runs of this setup lack only the first quarter of a second. Measured, 2026-12-30
 
@@ -130,7 +141,7 @@ Five runs of `uncapped-noise-spread-tries` had not learned at their last save: s
 
 `uncapped-noise-spread-tries` = NablaPO's bench recipe + exact copies + limit 3 + noise .8 + games spread over time + pushes. 3,900 updates = 16M decisions. **It is the candidate, not the default.** The owner keeps the defaults (limit 1, noise .2) until it is confirmed on more levels.
 
-- Limit 3 and noise .8 came from Car-Ramp with practice starts and were then tried on Swing-Up. The spread was chosen on Swing-Up, the pushes and their length of 40 on Swing-Up and Car-Ramp. So Car-Ramp's seeds 8 to 11 are new seeds, **not a new level**.
+- Limit 3 and noise .8 came from Car-Ramp with practice starts and were then tried on Swing-Up. The spread was chosen on Swing-Up, the pushes and their length of 40 on Swing-Up and Car-Ramp. So Car-Ramp's seeds 8 to 11 and Swing-Up's 8 to 10 are new seeds, **not new levels**. On the two new levels tried, Rail and Car-Launch, it failed.
 - Without the pushes the same recipe learned Hopper and Walker on six of six runs in 6M (original). With the pushes these two were not run.
 - 6M decisions are too short to judge it: two Car-Ramp seeds that failed at 6M learned it later in the training physics.
 
@@ -153,6 +164,7 @@ Five runs of `uncapped-noise-spread-tries` had not learned at their last save: s
 | Games spread over time | Swing-Up, 6M | 2 of 3, then 2 of 4 new seeds. Every seed that found the win kept it | "spread-out games" |
 | The recipe without pushes | Car-Ramp, 6M, 3 seeds | No | "and Car-Ramp on none" |
 | The recipe without pushes | Car-Launch, Rail, Lever-Puzzle, Grasp-Hard, Explode-Then-Thrust-Over, and Car-Swing-Around, which does not count, 6M, 3 seeds each | 0 of 18 | "learns none of the six levels" |
+| The setup with pushes | Rail, Car-Launch, 16M, 3 seeds each | 0 of 6 | "Swing-Up on three of three new seeds" |
 | Windows of 32 with 128 games | Car-Ramp with pushes, 6M, 4 seeds | 0 of 4. Fewer games at once may be the reason | "Result of experiment 1" |
 | NablaPO's `replay_starts` | the same | No better than without | "Result of experiment 1" |
 | Starting along its own wins | the same, two seeds on to 16M | Learns in the training physics on 4 of 4, in the original at the end on 1 of 4. Not used | "Result of the one fix" |
@@ -193,9 +205,10 @@ If an older text or commit says one of these, it is wrong or was not shown.
 
 ## Open
 
-1. Does the frozen setup learn other levels of this kind (Car-Launch, Rail, Swing-Up on new seeds)? Proposed, not approved, not run.
+1. What would let the learner carry a found win further back, as Rail needs? Longer windows, remembered states and own wins did not help on Car-Ramp at 6M. They were not tried on Rail.
 2. Do the pushes harm levels that already work (Hopper, Walker)? Not run.
-3. Why does the learner not extend the first move back, when 8 decisions of it are enough to win? Its window is 8 decisions.
+3. Why does the learner not extend the first move back on Car-Ramp, when 8 decisions of it are enough to win? Its window is 8 decisions.
+   And does PPO, with or without pushes, learn Rail or Car-Launch on our physics? The paper's PPO reaches 0% and 40% in the original.
 4. PPO with more training or an exploring method of its own on Car-Ramp.
 5. Other starts and layouts than the authored one.
 
@@ -229,4 +242,4 @@ JAX_PLATFORMS=cpu PYTHONPATH=.:upstream/Kinetix .venv-kinetix/bin/python -m refe
 PYTHONPATH=. .venv/bin/python -m reference.score_saves table OUT
 ```
 
-**Look inside a run:** `reference/first_push.py` (is only the start missing?), `reference/critic_check.py` (is the critic wrong about its own policy?), `reference/joint_correction.py` (is a loss in the original the joint shortcut?), `reference/random_tries.py` (can random commands win a level?).
+**Look inside a run:** `reference/first_push.py` (is only the start missing?), `reference/take_over.py` (from how late in a scripted win can the policy finish it?), `reference/critic_check.py` (is the critic wrong about its own policy?), `reference/joint_correction.py` (is a loss in the original the joint shortcut?), `reference/random_tries.py` (can random commands win a level?).
