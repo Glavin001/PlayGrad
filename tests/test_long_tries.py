@@ -61,7 +61,11 @@ def test_only_replaced_commands_differ(scene):
     random = commands[0][used[0]]
     assert np.abs(random).max() <= 1 and abs(random.mean()) < .03 and abs(random.std() - 3 ** -.5) < .02
 
+    # NablaPO's own scoring during training steps the task directly, without random pushes
     x = a.batch_reset(key, 64)
+    sent.clear()
+    direct = a.task.step(x.ts, mine[:64])
+    assert jax.tree.structure(direct) == jax.tree.structure(x.ts) and np.array_equal(sent[0], mine[:64])
     slope = lambda u: a.batch_step(x, u) and sent[-1].sum()  # noqa: E731
     g = np.asarray(jax.grad(slope)(jnp.full((64, a.nu), .3)))
     use = np.asarray(a.tried(x)[0])

@@ -214,6 +214,10 @@ class TrialPlant(Plant):
     def unpack(self, ts):
         return super().unpack(ts._replace(aux={k: v for k, v in ts.aux.items() if k != "trial"}))
 
+    def step(self, ts, action):
+        after = super().step(ts, action)
+        return after._replace(aux={**after.aux, "trial": ts.aux["trial"]})
+
 
 class LongTriesEnv(SpreadStartEnv):
     """In half of the training games, chosen at their start, half of the stretches of HOLD decisions replace the learner's command by one
@@ -235,8 +239,7 @@ class LongTriesEnv(SpreadStartEnv):
 
     def batch_step(self, state, action):
         use, command = self.tried(state)
-        after = super().batch_step(state, jnp.where(use[:, None], command.astype(action.dtype), action))
-        return after._replace(ts=after.ts._replace(aux={**after.ts.aux, "trial": state.ts.aux["trial"]}))
+        return super().batch_step(state, jnp.where(use[:, None], command.astype(action.dtype), action))
 
 
 class LongTriesTask(SpreadStartTask):

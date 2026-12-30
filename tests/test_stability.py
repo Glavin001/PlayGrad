@@ -26,9 +26,10 @@ main(sys.argv[1:], extra=[x for x in small if x.split("=")[0] not in own])
 """
 
 
-def train(arm, out, *flags, updates=6):
+def train(arm, out, *flags, updates=6, scoring=False):
     env = {**os.environ, "JAX_PLATFORMS": "cpu", "PYTHONPATH": ".", "NABLAPO_JAX_CACHE": str(Path("runs/jax-test").resolve())}
-    done = subprocess.run([sys.executable, "-c", CHILD, arm, "s/h4_thrust_aim", str(out), f"--updates={updates}", *flags],
+    child = CHILD.replace("eval.every=0", "eval.every=2") if scoring else CHILD
+    done = subprocess.run([sys.executable, "-c", child, arm, "s/h4_thrust_aim", str(out), f"--updates={updates}", *flags],
                           env=env, capture_output=True, text=True, timeout=600)
     assert done.returncode == 0, done.stderr[-3000:]
     return json.loads((out / "arm.json").read_text())
@@ -48,6 +49,12 @@ def test_replacements_are_exact_and_leave_the_install_alone():
     assert not arms.sources("upstream", probes=False)
     with pytest.raises(RuntimeError, match="drift"):
         arms.rewrite("a a", (("a", "b"),))
+
+
+def test_scoring_inside_training_accepts_every_training_game(tmp_path):
+    """The tests above switch NablaPO's own scoring off. A GPU run has it on at update 1,220, and a task with a larger game state failed there."""
+    assert train("uncapped-noise-spread-tries", tmp_path/"a", updates=2, scoring=True)["completed"]
+    assert json.loads((tmp_path/"a/eval_bench_nominal.json").read_text())["results"].keys() == {"2"}
 
 
 def test_observer_does_not_change_training(tmp_path):
