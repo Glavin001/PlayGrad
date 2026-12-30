@@ -150,6 +150,10 @@ ARMS["uncapped-noise"] = Arm(
 ARMS["uncapped-noise-spread"] = Arm(
     "Does the learner keep a win it finds if the games do not all run in step?",
     patches=ARMS["fp32-targets"].patches, overrides=(*ARMS["uncapped-noise"].overrides, "task.family=playgrad_kinetix_spread_starts"))
+# Compared with uncapped-noise-spread, one change: random pushes that last 40 decisions (playgrad/transfer.py, LongTriesEnv).
+ARMS["uncapped-noise-spread-tries"] = Arm(
+    "Does the learner find a win that needs a detour if it sometimes tries one push for a while?",
+    patches=ARMS["fp32-targets"].patches, overrides=(*ARMS["uncapped-noise"].overrides, "task.family=playgrad_kinetix_long_tries"))
 # Compared with uncapped-noise-spread, one change: cap 2 in place of 3. The lowest cap tried at which noisy games can still be won on
 # Swing-Up, and noise .8 turns round a motor held at the cap .6% of the time in place of .009% (docs/stability-journal.md).
 ARMS["cap2-noise-spread"] = Arm(

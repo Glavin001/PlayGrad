@@ -25,6 +25,7 @@ CENTERED_FAMILY = "playgrad_kinetix_centered"
 DEMO_FAMILY = "playgrad_kinetix_demo_starts"
 THRUSTER_FAMILY = "playgrad_kinetix_thruster_slope"
 SPREAD_FAMILY = "playgrad_kinetix_spread_starts"
+TRIES_FAMILY = "playgrad_kinetix_long_tries"
 INITIAL_SCENES = ("s/h4_thrust_aim", "s/h2_one_wheel_car", "m/arm_left", "l/h16_thruster_goal")
 FAMILY_SCENES = ("l/h4_cartpole", "l/mjc_hopper", "l/mjc_walker", "l/mjc_half_cheetah",
                  "l/hard_cartpole_thrust", "l/hard_cartpole_wheels", "l/mjc_hopper_easy",
@@ -40,7 +41,7 @@ SCENES = INITIAL_SCENES + FAMILY_SCENES + STRUGGLE_SCENES + THRUSTER_SCENES
 @dataclass(frozen=True)
 class TransferConfig(BenchConfig):
     family: str = opt(FAMILY, "Kinetix continuous controls with NablaEngine", choices=("bench", FAMILY, DISK_FAMILY, CENTERED_FAMILY, DEMO_FAMILY, THRUSTER_FAMILY,
-                                                                                          SPREAD_FAMILY))
+                                                                                          SPREAD_FAMILY, TRIES_FAMILY))
 
 
 class EngineTask(BenchTask):
@@ -207,6 +208,50 @@ class SpreadStartTask(EngineTask):
         return env
 
 
+class TrialPlant(Plant):
+    """The game state also carries a trial number. Physics, observation and reward never see it."""
+
+    def unpack(self, ts):
+        return super().unpack(ts._replace(aux={k: v for k, v in ts.aux.items() if k != "trial"}))
+
+
+class LongTriesEnv(SpreadStartEnv):
+    """In half of the training games, chosen at their start, half of the stretches of HOLD decisions replace the learner's command by one
+    random command, uniform over the whole range. The learner gets no slope from a replaced command. The rest is SpreadStartEnv."""
+    HOLD = 40  # 1.3 s. From reference/random_tries.py, where shorter pushes won less often or never
+
+    def batch_reset(self, key, n):
+        state = super().batch_reset(key, n)
+        k1, k2 = jax.random.split(jax.random.fold_in(key, 2))
+        trial = jnp.where(jax.random.bernoulli(k1, .5, (n,)), jax.random.randint(k2, (n,), 1, 2**30), 0)  # 0: a normal game
+        return state._replace(ts=state.ts._replace(aux={**state.ts.aux, "trial": trial}))
+
+    def tried(self, state):
+        """(replaced or not, the random command) of each game at this moment"""
+        def one(trial, stretch):
+            k1, k2 = jax.random.split(jax.random.fold_in(jax.random.fold_in(jax.random.PRNGKey(0), trial), stretch))
+            return (trial > 0) & jax.random.bernoulli(k1), jax.random.uniform(k2, (self.nu,), minval=-1., maxval=1.)
+        return jax.vmap(one)(state.ts.aux["trial"], state.ts.t // self.HOLD)
+
+    def batch_step(self, state, action):
+        use, command = self.tried(state)
+        after = super().batch_step(state, jnp.where(use[:, None], command.astype(action.dtype), action))
+        return after._replace(ts=after.ts._replace(aux={**after.ts.aux, "trial": state.ts.aux["trial"]}))
+
+
+class LongTriesTask(SpreadStartTask):
+    """EXPERIMENTAL. One change from SpreadStartTask: the learner sometimes tries one random push for a while. It gets no hint about the
+    level. Level, physics, reward and learner are untouched, and scores never use it."""
+    name = TRIES_FAMILY
+
+    def make_env(self, lib=None, eval_mode=False):
+        if eval_mode:
+            return super().make_env(lib, eval_mode)
+        env = LongTriesEnv(TrialPlant(engine=self.physics), self.cfg)
+        env.task.decisions = self.physics.level.params["max_timesteps"]
+        return env
+
+
 def raw_mean(mean, reference):
     """Normalizer mean for original observations: (x - reference) - mean = x - (reference + mean)."""
     return mean + reference
@@ -223,7 +268,7 @@ def resolved_transfer(task, root=ROOT, *, free_disk=False):
     if cls.name not in registry.names():
         registry.register(cls.name, cls)
     require(registry.get(cls.name) is cls, "task registration collision")
-    for experiment in (CenteredTask, DemoStartTask, ThrusterSlopeTask, SpreadStartTask):
+    for experiment in (CenteredTask, DemoStartTask, ThrusterSlopeTask, SpreadStartTask, LongTriesTask):
         if experiment.name not in registry.names():
             registry.register(experiment.name, experiment)
     result = resolve(Path(root)/CONFIG, overrides(task, free_disk=free_disk))
