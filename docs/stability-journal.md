@@ -1210,7 +1210,8 @@ Seed 1, 1,220 updates (5M decisions). Original Kinetix, normal start, no noise. 
 | 2026-12-30 | The Swing-Up recipe on Hopper, Walker and Car-Ramp, three seeds of 6M decisions each, three containers of about 6.5 min. From the run time. Scored on CPU | about 0.34 |
 | 2026-12-30 | The Swing-Up recipe on six more levels, three seeds of 6M decisions each, six containers of 5 to 8 min. From the run time. Scored on CPU | about 0.66 |
 | 2026-12-30 | Random pushes that last, three levels, three seeds each. Six containers of 2.5 to 5.5 min, three of them stopped early by a bug of ours. From the run time. Scored on CPU | about 0.38 |
-| | **Total since the authorization, metered until 02:28 UTC on 2026-12-29, then by run time** | **about 23.99 of 27.80** |
+| 2026-12-30 | Sweep, experiment 1: five arms on Car-Ramp, four seeds of 6M decisions each. Ten containers of 5.5 to 6.5 min. From the run time. Scored on CPU | about 0.99 |
+| | **Total since the authorization, metered until 02:28 UTC on 2026-12-29, then by run time** | **about 24.98 of 27.80** |
 
 From 02:29 UTC on 2026-12-29 other apps (`many-programs-*`) ran in the same workspace, so its metered total no longer measures PlayGrad alone.
 
@@ -2030,3 +2031,50 @@ With four seeds and four new arms, one can pass by luck: if each seed had one ch
 - **2, at most 1.45 USD.** The chosen arm against the reference on new seeds: Car-Ramp 8 to 11 and Car-Launch 1 to 3. The chosen arm alone on Swing-Up 4 to 7, Walker and Hopper 1 and 2, to see that nothing got worse. If the reference itself is chosen, it runs alone.
 - **3, at most .58 USD.** Only if the chosen arm learns Car-Ramp on at least 3 of 4 new seeds. PPO on the same physics with the same pushes on Car-Ramp and Swing-Up, and without them on Car-Ramp, three seeds each.
 - A bug that wastes a run is fixed and rerun only within the 3.50. If the physics looks wrong, the work stops.
+
+### Result of experiment 1: no change passes. Finding wins is no longer the obstacle
+
+Commit 5654f45. All 20 runs completed. Learned: ten saves in a row win and the last ten all win. Training physics: PlayGrad's MuJoCo version, every sixth to ninth save, so there "learned" means the last three scored saves win.
+
+| Arm | Learned, training physics | Learned, original Kinetix | Training games won, seeds 4 to 7 (of about 25,000 to 65,000) |
+|---|---|---|---|
+| reference | 2 of 4 | **2 of 4** (both from 1.88M) | 29,353, 2,059, 930, 23,806 |
+| `tries-own-wins` | **3 of 4** | 1 of 4 (from 2.21M) | 4,610, 47,246, 35,001, 37,233 |
+| `tries-replay` | 2 of 4 (the second only at the end) | 1 of 4 (from 3.3M, counting the memory's decisions) | 295, 9,379, 1,060, 269 |
+| `tries-window32` | 0 of 4 (two scored) | 0 of 4 | 267, 353, 303, 296 |
+| `tries-mixed` | 0 of 4 (one scored) | 0 of 4 | 121, 119, 120, 134 |
+
+With the three seeds of the first test the reference has 3 of 7 in the original.
+
+**By the rule, no new arm learned on 3 of 4 seeds in the original, and neither did the reference. Experiments 2 and 3 do not run.** In the training physics `tries-own-wins` would have passed. The rule was written for the original, so it stands. 3 against 2 of 4 is no proof either.
+
+**Where it breaks** (`reference/critic_memory.py`, last critic of each run, on the winning run of reference seed 4, 106 decisions, truly worth .35 at the start and .87 at decision 48):
+
+| Run | Wins found? | Critic at decisions 0, 16, 32, 48, 64, 80, 96 of the winning run |
+|---|---|---|
+| reference 6 | yes | 0, .18, .22, .36, .35, 1.09, .90 |
+| reference 5 | yes, won in the original from 1.9M to about 4M, then lost | -.04, -.02, .17, .30, .10, .29, .60 |
+| own wins 4 | yes | 0, .42, .41, .36, -.12, -.25, .53 |
+| replay 6 | yes | .01, .15, .28, .55, .56, .53, -.20 |
+| window32 5 | yes | -.04, -.02, -.02, .04, -.11, .06, .82 |
+| mixed 4 | yes | -.04, .03, -.03, .05, -.18, -.57, .86 |
+
+- **All 20 runs found wins, at least 119 each.** Before the pushes most runs found none.
+- **The critic is where it breaks.** In failed runs it knows the last 20 to 30 decisions and rates the run-up far too low. The policy then has no reason to back up. A longer window did not cure it here, against what the authors' result suggests. It had 128 games at once in place of 512, so this does not show that longer windows are useless.
+- **Practising along its own wins, or from remembered states, carries the value further back.** Own wins 4 and replay 6 rate parts of the run-up at .4 to .56.
+- **Mixed lengths find the fewest wins.** Most of those pushes are shorter than 40, which `reference/random_tries.py` had shown to win less. 40 was picked with this level in view, so its use elsewhere is open.
+- **A second, separate problem: what is learned with own wins does not always carry over.** Seeds 5 and 6 win in the training physics at the end and lose in the original. Seed 5 tips the car up against the right wall and drives up the ramp on one wheel. In the original it then ends in the hazard. Switching off Jax2D's joint correction does not help (16 and 26 of 74 wins against 17 and 24), so this is not the joint difference found on Swing-Up. The cause is not known.
+- **Several failures were still improving at the end.** Wins per 74 updates in the last eight blocks: reference 6 from 27 to 164, own wins 4 from 236 to 718, replay 6 from 51 to 242.
+
+### Protocol: the one fix. More training for the runs that failed. At most .60 USD
+
+NablaPO's own recipe trains for 100M decisions, these runs stop at 6M. **What runs:** reference seeds 5 and 6, `tries-own-wins` seeds 4 and 5, 3,900 updates (16M decisions), nothing else changed. **Question:** stuck, or only slow? Only failed runs are repeated, so this says nothing about how often the arm works from the start, nor whether the winners keep winning for 16M.
+
+| Result | Reading |
+|---|---|
+| Reference 6 and own wins 4 learn in the training physics | Slow, not stuck. The next comparison should give every arm at least 16M |
+| They do not | The critic stays wrong. Work on the critic comes before anything else |
+| Own wins 5 wins in the original again at the end | Carry-over comes and goes. Pick policies on more than one physics |
+| It does not | What it learned depends on our physics |
+
+After this the work stops, as agreed.
