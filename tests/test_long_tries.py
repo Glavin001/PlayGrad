@@ -8,7 +8,7 @@ from nablapo.config import resolve
 from playgrad.engine import Engine
 from playgrad.levels import Level
 from playgrad.stability.arms import ARMS
-from playgrad.transfer import LongTriesTask, SpreadStartTask, overrides, resolved_transfer
+from playgrad.transfer import LongTriesTask, MixedTriesTask, SpreadStartTask, overrides, resolved_transfer
 from scripts.official_nabla import CONFIG, ROOT
 
 
@@ -70,3 +70,28 @@ def test_only_replaced_commands_differ(scene):
     g = np.asarray(jax.grad(slope)(jnp.full((64, a.nu), .3)))
     use = np.asarray(a.tried(x)[0])
     assert (g[use] == 0).all() and (g[~use] == 1).all()
+
+
+def test_mixed_lengths_change_only_the_length():
+    scene = "l/h2_car_ramp"
+    resolved_transfer(scene)
+    new, old = (resolve(ROOT / CONFIG, [*overrides(scene), *ARMS[a].overrides]) for a in ("tries-mixed", "uncapped-noise-spread-tries"))
+    assert {k for k in old.values if old.values[k] != new.values[k]} == {"task.family"} and ARMS["tries-mixed"].patches == ARMS["uncapped-noise-spread-tries"].patches
+    level = Level(scene)
+    engine = object.__new__(Engine)
+    engine.level, engine.model, engine.scene, engine.initial = level, level.model, level.scene, level.reset()
+    engine.info, engine.products = dict(engine="forest", key="stub", built=False, com_words=0), jnp.zeros(level.model.npair, jnp.int32)
+    task = MixedTriesTask(new.config.task)
+    task.__dict__["physics"] = engine
+    env = task.make_env()
+    state = env.batch_reset(jax.random.PRNGKey(0), 4096)
+    trial = np.asarray(state.ts.aux["trial"])
+    at = jax.jit(lambda t: env.tried(state._replace(ts=state.ts._replace(t=jnp.full(4096, t, state.ts.t.dtype)))))
+    use, command = (np.array(x) for x in zip(*(at(t) for t in range(160))))
+    assert not use[:, trial == 0].any() and .45 < use[:, trial > 0].mean() < .55
+    for k, hold in enumerate((10, 20, 40, 80)):
+        mine = (trial > 0) & (trial % 4 == k)
+        assert .2 < mine.sum() / (trial > 0).sum() < .3
+        c = command[:, mine]
+        changed = (c[1:] != c[:-1]).any(-1)
+        assert changed[hold - 1::hold].all() and changed.sum() == changed[hold - 1::hold].size  # a new draw exactly every `hold` decisions

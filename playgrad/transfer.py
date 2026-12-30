@@ -26,6 +26,7 @@ DEMO_FAMILY = "playgrad_kinetix_demo_starts"
 THRUSTER_FAMILY = "playgrad_kinetix_thruster_slope"
 SPREAD_FAMILY = "playgrad_kinetix_spread_starts"
 TRIES_FAMILY = "playgrad_kinetix_long_tries"
+MIXED_FAMILY = "playgrad_kinetix_mixed_tries"
 INITIAL_SCENES = ("s/h4_thrust_aim", "s/h2_one_wheel_car", "m/arm_left", "l/h16_thruster_goal")
 FAMILY_SCENES = ("l/h4_cartpole", "l/mjc_hopper", "l/mjc_walker", "l/mjc_half_cheetah",
                  "l/hard_cartpole_thrust", "l/hard_cartpole_wheels", "l/mjc_hopper_easy",
@@ -41,7 +42,7 @@ SCENES = INITIAL_SCENES + FAMILY_SCENES + STRUGGLE_SCENES + THRUSTER_SCENES
 @dataclass(frozen=True)
 class TransferConfig(BenchConfig):
     family: str = opt(FAMILY, "Kinetix continuous controls with NablaEngine", choices=("bench", FAMILY, DISK_FAMILY, CENTERED_FAMILY, DEMO_FAMILY, THRUSTER_FAMILY,
-                                                                                          SPREAD_FAMILY, TRIES_FAMILY))
+                                                                                          SPREAD_FAMILY, TRIES_FAMILY, MIXED_FAMILY))
 
 
 class EngineTask(BenchTask):
@@ -235,7 +236,11 @@ class LongTriesEnv(SpreadStartEnv):
         def one(trial, stretch):
             k1, k2 = jax.random.split(jax.random.fold_in(jax.random.fold_in(jax.random.PRNGKey(0), trial), stretch))
             return (trial > 0) & jax.random.bernoulli(k1), jax.random.uniform(k2, (self.nu,), minval=-1., maxval=1.)
-        return jax.vmap(one)(state.ts.aux["trial"], state.ts.t // self.HOLD)
+        trial = state.ts.aux["trial"]
+        return jax.vmap(one)(trial, state.ts.t // self.hold(trial))
+
+    def hold(self, trial):
+        return self.HOLD
 
     def batch_step(self, state, action):
         use, command = self.tried(state)
@@ -246,13 +251,28 @@ class LongTriesTask(SpreadStartTask):
     """EXPERIMENTAL. One change from SpreadStartTask: the learner sometimes tries one random push for a while. It gets no hint about the
     level. Level, physics, reward and learner are untouched, and scores never use it."""
     name = TRIES_FAMILY
+    training_env = LongTriesEnv
 
     def make_env(self, lib=None, eval_mode=False):
         if eval_mode:
             return super().make_env(lib, eval_mode)
-        env = LongTriesEnv(TrialPlant(engine=self.physics), self.cfg)
+        env = self.training_env(TrialPlant(engine=self.physics), self.cfg)
         env.task.decisions = self.physics.level.params["max_timesteps"]
         return env
+
+
+class MixedTriesEnv(LongTriesEnv):
+    """The same, but each game draws the length of its pushes."""
+    HOLDS = (10, 20, 40, 80)
+
+    def hold(self, trial):
+        return jnp.asarray(self.HOLDS)[trial % len(self.HOLDS)]
+
+
+class MixedTriesTask(LongTriesTask):
+    """EXPERIMENTAL. One change from LongTriesTask: pushes last 10, 20, 40 or 80 decisions, a new draw for each game."""
+    name = MIXED_FAMILY
+    training_env = MixedTriesEnv
 
 
 def raw_mean(mean, reference):
@@ -271,7 +291,7 @@ def resolved_transfer(task, root=ROOT, *, free_disk=False):
     if cls.name not in registry.names():
         registry.register(cls.name, cls)
     require(registry.get(cls.name) is cls, "task registration collision")
-    for experiment in (CenteredTask, DemoStartTask, ThrusterSlopeTask, SpreadStartTask, LongTriesTask):
+    for experiment in (CenteredTask, DemoStartTask, ThrusterSlopeTask, SpreadStartTask, LongTriesTask, MixedTriesTask):
         if experiment.name not in registry.names():
             registry.register(experiment.name, experiment)
     result = resolve(Path(root)/CONFIG, overrides(task, free_disk=free_disk))

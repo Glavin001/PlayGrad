@@ -154,6 +154,34 @@ ARMS["uncapped-noise-spread"] = Arm(
 ARMS["uncapped-noise-spread-tries"] = Arm(
     "Does the learner find a win that needs a detour if it sometimes tries one push for a while?",
     patches=ARMS["fp32-targets"].patches, overrides=(*ARMS["uncapped-noise"].overrides, "task.family=playgrad_kinetix_long_tries"))
+# The sweep of 2026-12-30. Each differs from uncapped-noise-spread-tries in one thing (docs/stability-journal.md).
+_TRIES = ARMS["uncapped-noise-spread-tries"]
+# As many decisions and updates as before: 128 games of 32 decisions in place of 512 of 8.
+ARMS["tries-window32"] = Arm("Is the window too short to carry a win back to the moves that made it?",
+                             patches=_TRIES.patches, overrides=(*_TRIES.overrides, "learner.window.horizon=32", "learner.num_envs=128"))
+# NablaPO's own option (configs/tech/replay_starts.toml). 512 extra games with the window's noise fill the memory, 2.5 decisions each per
+# update. So an update costs 5,376 decisions in place of 4,096, and the run gets fewer updates.
+ARMS["tries-replay"] = Arm("Does it help to practise from states reached during the last few hundred updates, not only from where the games are now?",
+                           patches=_TRIES.patches, overrides=(*_TRIES.overrides, "learner.collector.replay_steps=1000", "learner.collector.envs=512",
+                                                              "learner.collector.noise=0.8", "learner.collector.utd=0.4", "sampler.start=uniform"))
+ARMS["tries-own-wins"] = Arm(
+    "Does the learner keep a win if half of its new games start along the games it has won itself?",
+    patches={**_TRIES.patches, TRAINER: (
+        ("        col_acc, col_terms, hist_rows = 0.0, [], []\n",
+         "        col_acc, col_terms, hist_rows = 0.0, [], []\n"
+         "        from playgrad.stability.own_wins import OwnWins\n"
+         "        own_wins = OwnWins(env, W.horizon, state, out)\n"),
+        ("                actor, st_a, state, outs, loss, gnorm, buf, stats = ja(actor, st_a, critic, cnorm, state, pool, ptr,\n"
+         "                                                                      probs, k1, tables, buf)\n",
+         "                window_start = state\n"
+         "                actor, st_a, state, outs, loss, gnorm, buf, stats = ja(actor, st_a, critic, cnorm, state, pool, ptr,\n"
+         "                                                                      probs, k1, tables, buf)\n"
+         "                own_wins.update(window_start, outs)\n"),
+        ("                probs = j_pool(jax.random.fold_in(k2, 11), tables)\n",
+         "                probs = own_wins.mix(j_pool(jax.random.fold_in(k2, 11), tables), jax.random.fold_in(k2, 12))\n"))},
+    overrides=_TRIES.overrides)
+ARMS["tries-mixed"] = Arm("Is a push of 40 decisions special, or do mixed lengths do as well?",
+                          patches=_TRIES.patches, overrides=(*ARMS["uncapped-noise"].overrides, "task.family=playgrad_kinetix_mixed_tries"))
 # Compared with uncapped-noise-spread, one change: cap 2 in place of 3. The lowest cap tried at which noisy games can still be won on
 # Swing-Up, and noise .8 turns round a motor held at the cap .6% of the time in place of .009% (docs/stability-journal.md).
 ARMS["cap2-noise-spread"] = Arm(

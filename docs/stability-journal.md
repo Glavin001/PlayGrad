@@ -1992,3 +1992,41 @@ Fewer training wins on Swing-Up are expected: random pushes spoil part of the ga
 
 **Deviation from the protocol.** Commit 4a8b990 stopped at update 1,220 on all three levels: NablaPO's own scoring during training did not accept the extra trial number in the game state. Training was unaffected. Seed 1 therefore has 5.0M decisions and not 6.06M.
 Seeds 2 and 3 ran in full at 1327e29 with the fix. The CPU training tests had that scoring switched off. One test now keeps it on.
+
+## 2026-12-30. The sweep: three linked experiments, approved together
+
+The owner approved all three at once, at most 3.50 USD in total, with the rules below fixed before the first launch. Aim: understand what turns found wins into learning, check it elsewhere, then compare with PPO.
+
+### Protocol, experiment 1: what turns found wins into learning on Car-Ramp? EXPERIMENTAL, at most 1.45 USD
+
+**What runs.** `l/h2_car_ramp`, seeds 4 to 7, 6.06M decisions, normal starts, no hint. Reference: `uncapped-noise-spread-tries`. Each other arm changes one thing:
+
+| Arm | Change | Question |
+|---|---|---|
+| `uncapped-noise-spread-tries` | none | How often does it work as it is? |
+| `tries-window32` | windows of 32 decisions, 128 games in place of 512 of 8. Same decisions and updates | Is the window too short to carry a win back? |
+| `tries-replay` | NablaPO's `replay_starts`: windows start from states of the last 400 updates or so | Does it need more varied places to practise from? |
+| `tries-own-wins` | half of the new games start along the last 64 games it won itself from the normal start | Does it forget the few wins it finds? |
+| `tries-mixed` | pushes of 10, 20, 40 or 80 decisions, one length per game | Is 40 special? |
+
+- `tries-window32`: NablaPO's authors used 32 on their sparse swing-up (1,024 games there, and more noise). Their paper names this weakness: before the first reward the slopes say nothing, so it relies on the critic and longer windows. Fewer games at once is the price of an equal number of updates.
+- `tries-replay` plays 1,280 extra decisions per update to fill its memory. They count: 1,128 updates in place of 1,480.
+
+**Learned** means: averaged policy, no pushes, no noise, ten saves in a row win and the last ten all win. Reported for original Kinetix and for the training physics. The rule below uses original Kinetix.
+
+**Why, for each run, on CPU:** were wins found, does the critic rate a winning run high, does the policy's own 8-decision score prefer the winner's commands, was a win kept. The first "no" is where it breaks.
+
+| Result | Next |
+|---|---|
+| One new arm learns on at least 3 of 4 seeds | It goes to experiment 2 |
+| Several do | The one with the most seeds, then the fastest median |
+| Only the reference does | It goes to experiment 2 unchanged |
+| None does | No experiments 2 and 3. One fix aimed at the step that broke, at most .60 USD, then stop |
+
+With four seeds and four new arms, one can pass by luck: if each seed had one chance in three, about one arm in nine would. So experiment 2 uses new seeds.
+
+### Experiments 2 and 3
+
+- **2, at most 1.45 USD.** The chosen arm against the reference on new seeds: Car-Ramp 8 to 11 and Car-Launch 1 to 3. The chosen arm alone on Swing-Up 4 to 7, Walker and Hopper 1 and 2, to see that nothing got worse. If the reference itself is chosen, it runs alone.
+- **3, at most .58 USD.** Only if the chosen arm learns Car-Ramp on at least 3 of 4 new seeds. PPO on the same physics with the same pushes on Car-Ramp and Swing-Up, and without them on Car-Ramp, three seeds each.
+- A bug that wastes a run is fixed and rerun only within the 3.50. If the physics looks wrong, the work stops.
