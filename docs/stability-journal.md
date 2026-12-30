@@ -1205,7 +1205,7 @@ Seed 1, 1,220 updates (5M decisions). Original Kinetix, normal start, no noise. 
 | 2026-12-29 | Swing-Up without help, NablaPO at noise .8, three seeds of 6M decisions, one container of about 5 min. From the run time. Scored on CPU | about 0.08 |
 | 2026-12-29 | Swing-Up without help, games spread over time, three seeds of 6M decisions, one container of about 4.5 min. From the run time. Scored on CPU | about 0.08 |
 | 2026-12-29 | Swing-Up without help, frozen settings, seeds 4 to 7, 6M decisions each, one container of about 5.5 min. From the run time. Scored on CPU | about 0.10 |
-| | **Total since the authorization, metered until 02:28 UTC on 2026-12-29, then by run time** | **about 22.33 of 22.40** |
+| | **Total since the authorization, metered until 02:28 UTC on 2026-12-29, then by run time** | **about 22.33 of 22.50** |
 
 From 02:29 UTC on 2026-12-29 other apps (`many-programs-*`) ran in the same workspace, so its metered total no longer measures PlayGrad alone.
 
@@ -1755,3 +1755,19 @@ Commit c9f7574, training code identical to 5579b78. All four runs completed, 1,4
 
 - As trained the noise does nothing for these policies. Making it act does not produce wins at a rate that 24 games can see. **So the cap alone is not the explanation:** seeds 1, 2, 4 and 5 also have about 95% of their commands beyond the motor's range and found the win.
 - NablaPO's own option for more varied starts, `replay_starts`, starts windows from earlier states of a noisy policy (its noise is .1). Untested here. It cannot supply a win no game has reached.
+
+### Protocol: PPO on Swing-Up without help, on the same physics. Fixed before launch. The owner raised the budget by .10 USD on 2026-12-30, at most .17 for this run
+
+**What runs.** PPO (`ppo-nabla`: Kinetix's released PPO recipe, trained on NablaEngine) on `l/h15_swing_up`, normal starts, no help, seeds 1, 2 and 3, 300 updates of 131,072 decisions each (39.3M). NablaPO got 6.06M. Physics, level, reward and inputs are those NablaPO trained on. The learner, its settings and its network are PPO's own, so this compares the two methods as released, not one setting.
+
+**What it answers.** Does PPO find this win by itself on the same physics, and after how many decisions?
+
+**Measure.** Average action, normal start, no noise. Main: a seed has learned the level if ten saves in a row win and the last ten all win, in the training physics. Separately the same in original Kinetix. Saves are .13M decisions apart up to 2.1M and .52M after that, NablaPO's .08M. Also the training games won.
+
+NablaPO without help, for comparison: two of four on the new seeds 4 to 7. Seeds 1 to 3 (two of three) were used to choose its settings. PPO's settings were not tuned on this level here.
+
+| PPO seeds of three that learn it | Reading |
+|---|---|
+| 0 | NablaPO finds in 6M decisions a win PPO does not find in 39M. With three seeds against four this is a strong hint, not proof |
+| 1 or 2 | No claim about which finds it more often. Compare the decisions needed |
+| 3 | PPO is more dependable here. NablaPO is at most faster when it works |
