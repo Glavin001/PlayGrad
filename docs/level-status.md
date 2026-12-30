@@ -67,7 +67,7 @@ Made by `scripts/level_status.py`.
 | `l/h16_thruster_goal` (g) | L-Thruster-Goal | 100%, 5M | yes | yes | not run | not run |
 | `l/h17_unicycle` (g) | L-Unicycle-Goal | 100%, 10M | yes | yes | not run | not run |
 | `l/h1_car_left` | L-Car-Left-Easy | 100%, 5M | yes | yes | not run | not run |
-| `l/h2_car_ramp` | L-Car-Ramp | 0% | yes | yes | not run | never won in 20M (one seed). With the Swing-Up recipe none of three in 6M. With random pushes that last three of seven in 6M. Two of the failed seeds trained on to 16M: one wins and keeps it, the other wins nine of the last ten. Won with practice starts |
+| `l/h2_car_ramp` | L-Car-Ramp | 0% | yes | yes | not run | never won in 20M (one seed). With the Swing-Up recipe none of three in 6M. With random pushes that last three of seven in 6M. Two of the failed seeds trained on to 16M: one wins and keeps it, the other wins nine of the last ten. **Four new seeds at 16M: three win and keep it, from 4.0M, 4.8M and 11.5M. PPO on the same physics, with and without the pushes: none of six in 39M.** Won with practice starts |
 | `l/h3_car_right` | L-Car-Right-Easy | 100%, 5M | yes | yes | not run | not run |
 | `l/h4_cartpole` (g) | L-Cartpole-Target | 99%, 10M | yes | yes | won, 6.3M, at gravity 9.81 | won, 2.6M, at gravity 9.81 |
 | `l/h5_flappy_bird` (g) | L-Simple-Path | 0% | yes | yes | not run | not run |

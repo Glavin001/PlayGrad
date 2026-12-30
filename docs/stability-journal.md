@@ -1212,7 +1212,8 @@ Seed 1, 1,220 updates (5M decisions). Original Kinetix, normal start, no noise. 
 | 2026-12-30 | Random pushes that last, three levels, three seeds each. Six containers of 2.5 to 5.5 min, three of them stopped early by a bug of ours. From the run time. Scored on CPU | about 0.38 |
 | 2026-12-30 | Sweep, experiment 1: five arms on Car-Ramp, four seeds of 6M decisions each. Ten containers of 5.5 to 6.5 min. From the run time. Scored on CPU | about 0.99 |
 | 2026-12-30 | Sweep, the one fix: four Car-Ramp runs of 16M decisions. Four containers of under 6 min. From the run time. Scored on CPU | about 0.41 |
-| | **Total since the authorization, metered until 02:28 UTC on 2026-12-29, then by run time** | **about 25.39 of 27.80** |
+| 2026-12-30 | Car-Ramp: four new NablaPO seeds of 16M decisions, PPO with and without the pushes, three seeds of 39M each. Four containers of about 5.5 min, two of about 8.5 min. From the run time. Scored on CPU | about 0.68 |
+| | **Total since the authorization, metered until 02:28 UTC on 2026-12-29, then by run time** | **about 26.07 of 27.80** |
 
 From 02:29 UTC on 2026-12-29 other apps (`many-programs-*`) ran in the same workspace, so its metered total no longer measures PlayGrad alone.
 
@@ -2106,9 +2107,9 @@ Commit a547db7. All four runs completed 3,900 updates (16.0M decisions). Up to u
 
 Experiments 2 and 3 were not run. The sweep cost about 1.40 of the 3.50 approved.
 
-### Proposed next, not approved: new seeds at 16M, and PPO with the same pushes
+### Protocol: new seeds at 16M, and PPO with the same pushes
 
-Written before any run. Nothing here is launched without the owner's approval. At most 1.00 USD.
+Written before any run. The owner approved it on 2026-12-30, at most 1.00 USD.
 
 **What runs, all on Car-Ramp in NablaEngine:** the reference arm on new seeds 8 to 11, 3,900 updates (16.0M decisions). PPO plain (`ppo-nabla`) and PPO with the pushes (`ppo-nabla-tries`), seeds 1 to 3 each, 300 updates (39.3M decisions).
 
@@ -2123,3 +2124,25 @@ Written before any run. Nothing here is launched without the owner's approval. A
 | PPO with pushes learns on 2 or 3 of 3, plain PPO on none | The pushes solve the exploring for either method. Compare the decisions needed |
 | Neither PPO learns in 39.3M and the reference does | NablaPO needs less training here, at least 2.4 times less for a run that learns by 16M |
 | PPO learns sooner than the reference | PPO is the better learner on this level. Say so |
+
+### Result: NablaPO learns Car-Ramp on three of four new seeds, PPO on none of six runs
+
+Commit ec6a3da. All ten runs completed. Every save was played in both games: average action, normal start, no pushes, no noise.
+
+| Run | Training physics: ten in a row from, wins, last ten | Original Kinetix: ten in a row from, wins, last ten |
+|---|---|---|
+| NablaPO 8 | 10.8M, 64 of 195, 10 | 11.5M, 63, 10 |
+| NablaPO 9 | 3.7M, 153, 10 | 4.0M, 147, 10 |
+| NablaPO 10 | 5.0M, 133, 10 | 4.8M, 136, 10 |
+| NablaPO 11 | never, 0, 0 | never, 0, 0 |
+| PPO 1, 2, 3 | never, 0 of 88 each | never, 0 of 88 each |
+| PPO with pushes 1, 2, 3 | never, 0 of 88 each | never, 0 of 88 each |
+
+- **By the table fixed before launch: confirmed, the setup learns Car-Ramp.** Three of four, in both games. The level's win carries over on all three.
+- **NablaPO needs less training here.** Its three learners needed 3.7M to 10.8M decisions. PPO had not learned after 39.3M, so at least 3.6 times less for the slowest learner and at least 10 times less for the fastest.
+- **In GPU time the gap is smaller.** NablaPO's three learners needed about 56, 74 and 162 s of training, PPO trained for about 110 s. So in GPU time this shows an advantage for two of the three seeds only. PPO was not given more time.
+- **The pushes alone are not enough for PPO.** Without them PPO never won a training game. With them it won about 1.4% of its games from the second update to the last, without improving.
+- **What this does not show.** PPO learns from its own commands and gets no direct credit for a pushed one. NablaPO's slope through the physics does not have that gap in the same way. A PPO with a way of exploring made for it, or with much more training, could do better. The paper's PPO is at 0 after 1B decisions from scratch, in the original game. PPO's settings are the released ones, not tuned here. NablaPO's were chosen on this level with other seeds.
+- **Seed 11 fails at the known place.** It won 7,140 training games, its number still rose slowly, and its critic rates the run-up at 0 to .3 where the truth is .35 to .9.
+
+With seeds 4 to 7 that makes seven of eight seeds in the training physics. Two of those were trained longer only because they had failed at 6M, so three of four on seeds 8 to 11 is the clean number.
