@@ -2202,3 +2202,32 @@ Mean over decisions 8 to 64, every 8, for each winning run. The average pay at o
 - **Limits.** One start, one forced command, one save per run, not tested in original Kinetix. It shows what the policy lacks, not why training did not supply it.
 
 **Records changed.** New: `findings.md` (the summary), `runs.csv`, `CLAUDE.md` (working rules for the next session), and the two scripts above. Older roadmap pages now point to the summary.
+
+## 2026-12-30. The frozen setup on three levels
+
+### Protocol, fixed before launch. The owner approved it on 2026-12-30, at most 1.35 USD
+
+**Question.** `uncapped-noise-spread-tries` learned Car-Ramp on 3 of 4 new seeds. Its settings were partly chosen on Car-Ramp and Swing-Up. Does it learn other levels too, or was Car-Ramp a special case?
+
+**What runs.** NablaPO on NablaEngine, arm `uncapped-noise-spread-tries`, unchanged: the training code is the same as at commit ec6a3da. Normal starts, no practice starts, random pushes in training. 3,900 updates (16.0M decisions).
+
+| Level | Seeds | Known so far | What it tests |
+|---|---|---|---|
+| `l/car_launch` | 8, 9, 10 | Without pushes 0 of 3 in 6M. Paper's PPO 40% | **New level** |
+| `l/rail` | 8, 9, 10 | Without pushes 0 of 3 in 6M. Paper's PPO 0% | **New level** |
+| `l/h15_swing_up` | 8, 9, 10 | Without pushes 2 of 4 on new seeds, with pushes 3 of 3 on seeds used before, in 6M | New seeds only. The level helped choose the settings |
+
+**What differs from earlier runs of the two new levels.** The pushes and 16M in place of 6M decisions. So a success does not say which of the two did it.
+
+**Measure.** Every save, averaged policy, normal start, no pushes, no noise, by `reference/score_saves.py`. Learned: ten saves in a row win and the last ten all win. The training physics decides whether it learns. Original Kinetix is reported next to it and says whether it carries over. Also the training games won.
+
+| Result, training physics | Reading |
+|---|---|
+| A new level is learned on 2 or 3 of 3 seeds | The setup carries to that level. Proposed next, not included: PPO there on the same physics |
+| On 1 of 3 | A hint. More seeds before any claim |
+| On none, but many training games won | It finds the win and does not learn it in 16M. Look at why, on CPU |
+| On none, few or no training games won | Finding the win is still the obstacle there |
+| Neither new level on 2 or more seeds | The Car-Ramp result does not extend to these levels. Say so in the findings |
+| Swing-Up on 3 of 3 | With the pushes it is likely more reliable than without (2 of 4). Three seeds cannot prove it |
+
+**Cost.** Seven containers: one per Car-Launch seed, and for Swing-Up and Rail one with seeds 8 and 9 and one with seed 10. Each has its own time limit, at most 1.22 USD together in the worst case, about .90 expected. Tried before launch: four updates of the arm on each level on the CPU, with a stand-in for the engine. A run cut off by its limit is reported as cut off and not repeated without the owner.
