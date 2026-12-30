@@ -730,6 +730,28 @@ def test_all_versions_become_steps(name):
     assert not steps.obstacles(make(small))
 
 
+def better(new, old):
+    if new < old:
+        return new
+    return old
+
+
+@bg.rule
+def shortest_with_a_helper(slow: bg.Many(bg.Real(1, 5), over=[(i, j) for i in range(6) for j in range(i + 1, 6)])):
+    first = [0] + [99] * 5
+    for j in range(1, 6):
+        for i in range(j):
+            first[j] = better(first[i] + slow[i, j] * (j - i) ** .8, first[j])
+    return first[5]
+
+
+@pytest.mark.parametrize("f", [shortest_with_a_helper, *(f for f in EASY if f.__name__.startswith("helper"))], ids=lambda f: f.__name__)
+def test_nothing_stops_a_student_from_learning_with_helpers(f):
+    """What a function is called with has a name there, and so a place. Without one the two options of better() read places that no straight-line formula tells apart"""
+    _check(f, 50)
+    assert not steps.obstacles(f)
+
+
 def test_a_file_that_changed_after_loading_is_not_followed(tmp_path):
     """The running code counts, not what the file says now"""
     path = tmp_path / "later.py"

@@ -72,7 +72,7 @@ This happens on a copy of the author's code. The author's own function stays the
 - **Item 2:** all 13 versions with a size have an error of at most 0.05 on larger inputs in 10 of 10 trainings. The highest single value is 0.0337 (`matrices`).
 - **Existing programs:** the ten that worked before still meet both marks.
 
-*Before* is the library at commit 2b56fc8 (`main`), *now* is commit e409690. The code changed after that: the error with lists described above, a table that is filled from the inputs in one line, and two messages. All 390 tests pass on the final code. For the 24 programs that are taught step by step, the final code gives the student exactly the same steps and numbers as the measured one. `product` has no steps. One of its trainings, and one each of `shortest, if`, `matrices` and `matrix_chain`, were repeated with the final code and gave the same errors to the last digit. Every cell has the average, the highest of the ten trainings in brackets, and how many meet the mark. *Stops* means that `bg.teach` ended with "more than 512 ways through this code". *None* means that there is no student that could take larger inputs.
+*Before* is the library at commit 2b56fc8 (`main`), *now* is commit e409690. The code changed after that: the error with lists described above, a table that is filled from the inputs in one line, and two messages. For all programs that are taught step by step, except `income_tax`, the final code gives the student exactly the same steps and numbers as the measured one. `product` has no steps. One of its trainings, and one each of `shortest, if`, `matrices` and `matrix_chain`, were repeated with the final code and gave the same errors to the last digit. Every cell has the average, the highest of the ten trainings in brackets, and how many meet the mark. *Stops* means that `bg.teach` ended with "more than 512 ways through this code". *None* means that there is no student that could take larger inputs.
 
 | The 14 versions | Error before | **Error now**, at most 0.02 | Larger inputs before | **Larger inputs now**, at most 0.05 |
 |---|---|---|---|---|
@@ -107,6 +107,8 @@ The shortest way with `min` and the one with a function have the same numbers, b
 | product | 0.0020 (0.0028), 10 of 10 | 0.0020 (0.0028), 10 of 10 | no size | no size |
 | reserve | 0.2021 (0.2468), 0 of 10 | 0.0004 (0.0007), 10 of 10 | no size | no size |
 
+**Measured again.** After these runs the framework learned to follow functions beside the rule, see the next section. This changed what the student gets for one of the 25 programs, `income_tax`, because it has several `return`s. Its ten trainings were repeated at commit 811133e: 0.0007, at most 0.0010, 10 of 10. The table has the first measurement, with the same average.
+
 **What got worse**
 
 - `route`: from 0.0000 to 0.0041, at most 0.0083. Fixed numbers in its list now have a place in memory, so the student has more steps to learn than before.
@@ -119,3 +121,21 @@ The shortest way with `min` and the one with a function have the same numbers, b
 - "Larger" is 1.5 times the size taught, not more.
 - These 14 versions were known while the following of names was built. Whether it works for programs that nobody here wrote is item 7 of the roadmap.
 - How much better this is than learning from results alone is item 6. It was not measured here.
+
+## Functions beside the rule, added after the measurement
+
+None of the 14 versions calls a function that stands outside of the rule. Random programs led to this gap: `clip(x)` with one `if`, written beside the rule and called for four numbers, became 16 ways through the code and could not be learned. Three things were changed:
+
+1. **Such functions are followed as well,** wherever they stand, except those of libraries. The numbers they are called with get a place in memory, like any other name.
+2. **`if a: return 1` followed by more code** becomes one step. Inside a loop it still makes several ways.
+3. **Several calls with the same whole numbers,** as in `clip(x) + clip(y)`, count as if the code stood at the line of the call. Otherwise the student would get the same question twice with two different right answers.
+
+One training each with 50 runs, seed 20. This is a trial and not part of the measurement above:
+
+| Program | Error | On 9 instead of 6 |
+|---|---|---|
+| Shortest way with `better(new, old)` | 0.002 | 0.006 |
+| Sum of `clip(a - b)` over neighbours | 0.0004 | 0.0007 |
+| Postage for parcels, `fee(kg)` with three `return`s | 0.0004 | 0.005 |
+
+Before the numbers of a call got places of their own, the first program could not be taught in steps and ended at 0.96.

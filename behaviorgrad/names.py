@@ -10,7 +10,7 @@ Both stand in the source already. So the source of a rule is read once, and a se
 
 The copy is only used to compile a rule and to record its steps. What is right is decided by the author's own code in plain Python: Rule.agree compares the two.
 Functions that it calls are copied too, wherever they stand, except those of libraries. Follower.left says which could not be, and why.
-An `if` whose sides cannot become one, for example because one of them returns, stays two ways through the code. Follower.apart says which, and why.
+An `if` whose sides cannot become one, for example because one of them ends a loop, stays two ways through the code. Follower.apart says which, and why.
 A rule that cannot be copied at all runs as it is. Follower.why says why.
 """
 import __future__
@@ -261,14 +261,14 @@ class Follower:
             if name in self.own:
                 pending.append((name, index, value, put))
 
-    def _settle(self, pending):
-        """Calculate everything first, then write it to memory"""
+    def _settle(self, pending, spot=None):
+        """Calculate everything first, then write it to memory. spot: the place in the author's code that does it, if not the running line"""
         record, ready = _record(), []
         for name, index, value, put in pending:
             if name is None:
                 ready.append((name, index, value, put, None))
                 continue
-            back, (file, number, exact) = lambda cell: cell, site()
+            back, (file, number, exact) = lambda cell: cell, spot or site()
             if isinstance(value, bool) or isinstance(value, Fact) and value.tree[0] == "!=" and value.tree[2] == 0 and value.tree[1] in record.cells:  # an answer that is 1 or 0 already
                 value = Num(value.n, 0, (0, 1), True, value.tree[1]) if isinstance(value, Fact) else value
                 def back(cell): return Fact("!=", cell.v, 0, True, 1, ("!=", cell.tree, 0))
@@ -405,17 +405,17 @@ class Follower:
     # functions inside the rule
 
     def called(self, name, texts, values):
-        """A function begins. Its names have a place for every whole number it is called with: first(3) is not first(4).
+        """A function begins. Its names have a place for every whole number it is called with: first(3) is not first(4). Numbers that it is called with are written there first.
         If it is called again with the same whole numbers, as in clip(x) + clip(y), it counts as if its code stood at the line that calls it: with a place for every round of the loops there."""
         record = _record()
         if self.inside and len(self.frames) > 100:
             raise CannotMerge(self.at, "a function in it calls itself, and only the inputs decide when that ends")
         numbers = self._tells(tuple(values), texts, {})
         outer = any(name == f[0] for f in self.frames)
+        frame, given = author(author().f_back), list(values)
         self.frames.append((name, self.loops, self.seen, self.base, self.via, record and record.waiting))
         if name in self.twice and not outer:  # what it calls itself with is known already
-            spot = author(author().f_back)
-            self.via += f"+{spot.f_lineno}.{spot.f_lasti}"
+            self.via += f"+{frame.f_lineno}.{frame.f_lasti}"
             around = dict(enumerate(self.place()))
             n = self.calls[name, self.via, tuple(around.values())]
             self.calls[name, self.via, tuple(around.values())] += 1
@@ -425,9 +425,15 @@ class Follower:
                 self.twice.add(name)
                 raise Again
             self.calls[name, tuple(numbers.values())] += 1
-        self.loops, self.seen, self.base = [[0, numbers]], {}, tuple(numbers.values())
+        self.base, pending = tuple(numbers.values()), []
+        for i, (text, value) in enumerate(zip(texts, values)):
+            if _number(value) and _moves(value):
+                self._hold(f"{name}.{text}", self.base, value, functools.partial(operator.setitem, given, i), pending)
+        self._settle(pending, (frame.f_code.co_filename, frame.f_lineno, frame.f_lasti))
+        self.loops, self.seen = [[0, numbers]], {}
         if record:
             record.waiting = []
+        return tuple(given)
 
     def back(self, value):
         """It returns value"""
@@ -1018,7 +1024,8 @@ for __b{k} in __s{k}:
         held, live = (self.prefix, self.bound), getattr(self, "live", None)
         self.prefix, self.bound, self.live = f"{self.prefix}{s.name}.", [], _Later(s, _inner(s))
         texts = tuple(a.arg for a in s.args.posonlyargs + s.args.args + s.args.kwonlyargs)
-        s.body = _code(f"__w.called({self.prefix[:-1]!r}, {texts!r}, ({' '.join(t + ',' for t in texts)}))", s) + self.body(s.body) + _code("return __w.back(None)", s)
+        named = f"({' '.join(t + ',' for t in texts)})"
+        s.body = _code(f"{named} = __w.called({self.prefix[:-1]!r}, {texts!r}, {named})", s) + self.body(s.body) + _code("return __w.back(None)", s)
         (self.prefix, self.bound), self.live = held, live
         return s
 

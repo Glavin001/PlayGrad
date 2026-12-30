@@ -168,17 +168,28 @@ Error is the average distance from the right result on new inputs, divided by th
 
 `if` or `min`, a list, a dict or two names that swap, a loop or a function that calls itself: the framework follows ordinary Python by itself. A name, a list element or a dict entry that holds something calculated from the inputs gets a place in the student's memory. An `if` becomes one step for every name that differs between its sides.
 
+Your own functions may stand beside the rule or in another file. They are followed too, also with several `return`s:
+
+```python
+def better(new, old):
+    if new < old:
+        return new
+    return old
+```
+
 Tested with 14 ways of writing 7 calculations, 50 runs and 10 trainings each: the error was at most 0.011 in every training, and at most 0.034 on inputs 1.5 times as large. [The study](research/natural.md).
 
 Some code keeps several ways, one for every answer of the `if`. A few are fine, more than 512 are not. `bg.report(rule)` then names the line and the reason:
 
 | Code | What happens | Write instead |
 |---|---|---|
-| `break` or `return` on one side of an `if` | One way for every round in which it can end | A name that remembers it: `done = done or x > 3`, then `if not done:` |
+| `break` or `return` on one side of an `if` in a loop | One way for every round in which it can end | A name that remembers it: `done = done or x > 3`, then `if not done:` |
 | A list that gets longer on one side of an `if` only | Every such `if` doubles the ways | `append` on both sides, for example `x if x > 0 else 0` |
 | `math.inf` as a result for some inputs only | It stops and names the line | A number larger than every result, such as 999 |
 | One list with two names, changed under both | The names are not followed, and every `if` doubles the ways | One name, or a copy: `b = list(a)` |
 | `try`, `with`, `match`, `:=`, `yield`, `global`, a class inside the rule | The names are not followed, and every `if` doubles the ways | `if` and ordinary names |
+| The same in a function that the rule calls, or a function from a library | This function runs as it is. Every question about the inputs in it doubles the ways | A function of your own |
+| A function that calls itself until an input decides to stop | It does not end | A whole number that counts down: `f(n - 1, x)` |
 
 **No gradient contains a jump.** Where `a // b` goes from 2 to 3, the slope is 0 on both sides. `bg.report(rule)` calculates how much of the change of the result is missing from its gradient. Up to 100% the gradient lowered the mean error in 67 of 71 programs of two blocks. Above 100%, as with `a % b`, results alone taught better in 6 of 6, so `bg.teach` leaves the gradient out there, unless you write `guide="gradient"`. [How this was measured](research/gradient.md#when-to-leave-the-gradient-out).
 
