@@ -25,7 +25,7 @@ Made by `scripts/level_status.py`.
 | `s/h6_unicycle_right` | S-Unicycle-Right | 100%, 5M | yes | yes | not run | not run |
 | `s/h7_unicycle_left` | S-Unicycle-Left | 100%, 5M | yes | yes | not run | not run |
 | `s/h8_unicycle_balance` | S-Unicycle-Balance | 100%, 5M | yes | yes | not run | not run |
-| `s/h9_explode_then_thrust_over` | S-Thruster-Wait | 0% | yes | yes | not run | not run |
+| `s/h9_explode_then_thrust_over` | S-Thruster-Wait | 0% | yes | yes | not run | with the Swing-Up recipe none of three in 6M |
 | `m/arm_hard` | M-Arm-Hard | 100%, 5M | yes | yes | not run | not run |
 | `m/arm_left` | M-Arm-Left | 100%, 5M | yes | yes | not run | only small tests before the fix |
 | `m/arm_right` | M-Arm-Right | 99%, 5M | yes | yes | not run | not run |
@@ -50,13 +50,13 @@ Made by `scripts/level_status.py`.
 | `m/h7_car_flip` | M-Car-Flip | 100%, 5M | yes | yes | not run | not run |
 | `m/h8_weird_vehicle` | M-Contraption-Move | 100%, 5M | yes | yes | not run | not run |
 | `m/h9_spin_the_right_way` | M-Flinger | 100%, 5M | yes | yes | not run | not run |
-| `l/car_launch` | L-Car-Launch | 40% | yes | yes | not run | not run |
-| `l/car_swing_around` | L-Car-Swing-Around | 2% | yes | yes | not run | never won in 20M (one seed) |
+| `l/car_launch` | L-Car-Launch | 40% | yes | yes | not run | with the Swing-Up recipe none of three in 6M |
+| `l/car_swing_around` | L-Car-Swing-Around | 2% | yes | yes | not run | never won in 20M (one seed). With the Swing-Up recipe none of three in 6M |
 | `l/chain_lander` | L-Chain-Lander | 74% | yes | yes | not run | not run |
 | `l/chain_thrust` | L-Chain-Thrust | 90% | yes | yes | not run | not run |
 | `l/gears` | L-Gears | 78% | yes | yes | not run | not run |
 | `l/grasp_easy` | L-Grasper | 58% | yes | yes | not run | not run |
-| `l/grasp_hard` | L-Grasper-Hard | 0% | yes | yes | not run | not run |
+| `l/grasp_hard` | L-Grasper-Hard | 0% | yes | yes | not run | with the Swing-Up recipe none of three in 6M |
 | `l/h0_angrybirds` | L-Catapult | 61% | yes | yes | not run | not run |
 | `l/h10_morph_direction_2` | L-Car-One-Wheel-Left | 100%, 5M | yes | yes | not run | not run |
 | `l/h11_obstacle_avoidance` (g) | L-Thruster-Small-Obstacles-Left | 40% | yes | yes | not run | not run |
@@ -80,7 +80,7 @@ Made by `scripts/level_status.py`.
 | `l/hard_cartpole_wheels` | L-Cartpole-Wheels-Hard | 100%, 5M | not found | balances only | not run | not run |
 | `l/hard_lunar_lander` | L-Lunar-Lander | 98%, 16M | yes | yes | not run | not run |
 | `l/hard_pinball` | L-Pinball | 99%, 21M | yes | yes | not run | not run |
-| `l/lever_puzzle` | L-Level-Puzzle | 0% | yes | yes | not run | not run |
+| `l/lever_puzzle` | L-Level-Puzzle | 0% | yes | yes | not run | with the Swing-Up recipe none of three in 6M |
 | `l/mjc_half_cheetah` | L-MuJoCo-Half-Cheetah-Hard | 98%, 47M | yes | yes | won, 5.2M | won, 0.6M |
 | `l/mjc_half_cheetah_easy` | L-MuJoCo-Half-Cheetah | 98%, 79M | yes | yes | not run | not run |
 | `l/mjc_hopper` | L-MuJoCo-Hopper-Hard | 27% | yes | yes | not won in 20M | won, 3.0M. With the Swing-Up recipe three of three, 3.5M |
@@ -89,6 +89,6 @@ Made by `scripts/level_status.py`.
 | `l/mjc_walker` | L-MuJoCo-Walker-Hard | 0% | yes | yes | won, 11.5M | won, 3.0M. With the Swing-Up recipe three of three, .49M |
 | `l/mjc_walker_easy` | L-MuJoCo-Walker | 12% | yes | yes | not run | won, 1.3M |
 | `l/pr` | L-PR | 97%, 10M | yes | yes | not run | not run |
-| `l/rail` | L-Rail | 0% | yes | yes | not run | not run |
+| `l/rail` | L-Rail | 0% | yes | yes | not run | with the Swing-Up recipe none of three in 6M |
 
 Not won here: `l/hard_beam_balance`, `l/hard_cartpole_thrust`, `l/hard_cartpole_wheels`. See `stability-journal.md`.

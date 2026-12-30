@@ -1208,7 +1208,8 @@ Seed 1, 1,220 updates (5M decisions). Original Kinetix, normal start, no noise. 
 | 2026-12-30 | Swing-Up without help, PPO on NablaEngine, three seeds of 39M decisions, one container of about 6 min, and a first launch that stopped at once. From the run time. Scored on CPU | about 0.11 |
 | 2026-12-30 | Swing-Up without help, cap 2, seven seeds of 6M decisions, two containers of about 5.5 and 4 min. From the run time. Scored on CPU | about 0.17 |
 | 2026-12-30 | The Swing-Up recipe on Hopper, Walker and Car-Ramp, three seeds of 6M decisions each, three containers of about 6.5 min. From the run time. Scored on CPU | about 0.34 |
-| | **Total since the authorization, metered until 02:28 UTC on 2026-12-29, then by run time** | **about 22.95 of 27.80** |
+| 2026-12-30 | The Swing-Up recipe on six more levels, three seeds of 6M decisions each, six containers of 5 to 8 min. From the run time. Scored on CPU | about 0.66 |
+| | **Total since the authorization, metered until 02:28 UTC on 2026-12-29, then by run time** | **about 23.61 of 27.80** |
 
 From 02:29 UTC on 2026-12-29 other apps (`many-programs-*`) ran in the same workspace, so its metered total no longer measures PlayGrad alone.
 
@@ -1928,3 +1929,23 @@ Random commands in place of the learner's, normal start, PlayGrad's MuJoCo versi
 - On Car-Ramp the long pushes also end in the hazard in more than half of the games.
 - It fits what is known: with practice starts, which hand out wins, NablaPO learns both levels. The paper's PPO with a pretrained network wins Car-Ramp at once in 5% of games and is at .76 after 1M decisions, from scratch 1B decisions give 0.
 - Untested: whether NablaPO learns from such rare wins.
+
+### Result: the recipe learns none of the six levels
+
+Commit 034a870. All 18 runs completed, 1,480 updates (6.06M decisions). Averaged policy, original Kinetix, no noise: 0 of 74 saves win in every run.
+
+| Level | Paper's PPO | Training games won, seeds 1, 2, 3, of about 24,000 each | Random commands, new at each decision: games won of 100 | Random commands held for 40 decisions: won of 100 |
+|---|---|---|---|---|
+| Car-Swing-Around | 2% | 8, 0, 0 | 0 | 4 |
+| Car-Launch | 40% | 2, 2, 1, all before update 20 | 0 | 1 |
+| Rail | 0% | 0, 0, 0 | 0 | 1 |
+| Lever-Puzzle | 0% | 0, 0, 0 | 0 | 0 |
+| Grasp-Hard | 0% | 0, 0, 0 | 0 | 0 |
+| Explode-Then-Thrust-Over | 0% | 20, 16, 20 | 0 | 1 |
+
+- **By the table fixed before launch: the recipe's wins are limited to Walker, Hopper and part of Swing-Up. Finding the win comes first.** PPO is not run on these six.
+- **The failures are failures to find the win.** Ten of 18 runs never won one training game, the others at most 20 of about 24,000.
+- **A few wins are not enough either.** Explode-Then-Thrust-Over was won now and then during the whole run on all three seeds, and nothing was learned from it. Car-Launch was won at the very start and never again. So more varied trying may not be enough by itself.
+- Random commands over all eight levels tried so far: 0 of 1,000 games won with a new command at each decision, 12 of 1,000 with commands held for 40 decisions. On Lever-Puzzle, Grasp-Hard and Swing-Up long pushes alone did not win either.
+
+**Working explanation.** The slope tells the learner how to improve the movement it is making. It does not say that a quite different movement wins. The learner looks 8 decisions ahead, the critic stands for the rest, and a critic that has seen no win rates the spot nearest to the goal best. On Walker and Hopper every step nearer is also a step towards the win. Supported by: practice starts, which hand out wins, make both methods learn Car-Ramp and Swing-Up. Forcing the one missing move makes two of three stuck Swing-Up policies win. Not shown: that trying differently in training is enough.
