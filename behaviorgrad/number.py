@@ -10,6 +10,7 @@ Trying both is what turns a plain `if` into distances, into probabilities and in
 from contextvars import ContextVar
 from fractions import Fraction
 import builtins
+from collections import Counter
 import functools
 import math
 import os
@@ -62,9 +63,9 @@ def plain(value):
     return value
 
 
-def author():
-    """The frame of the author's code that is running. blocks.py holds programs too."""
-    f, here = sys._getframe(1), os.path.dirname(os.path.abspath(__file__))
+def author(f=None):
+    """The frame of the author's code that is running. blocks.py holds programs too. f: start looking from this frame"""
+    f, here = f or sys._getframe(1), os.path.dirname(os.path.abspath(__file__))
     while f and os.path.dirname(os.path.abspath(f.f_code.co_filename)) == here and os.path.basename(f.f_code.co_filename) != "blocks.py":
         f = f.f_back
     return f
@@ -491,13 +492,34 @@ class Tape:
         TAPE.reset(self._token)
 
 
+class Same:
+    """Gives equal formulas the same key. A part that occurs in many places is looked at once. Hashing the formula itself would walk through it every time, and a loop of 20 rounds with an `if` can hold a part a million times."""
+    def __init__(self):
+        self.ids, self.codes, self.kept = {}, {}, []
+
+    def __call__(self, tree):
+        todo = [tree]
+        while todo:
+            t = todo[-1]
+            if not isinstance(t, tuple) or id(t) in self.ids:
+                todo.pop()
+            elif parts := [c for c in t if isinstance(c, tuple) and id(c) not in self.ids]:
+                todo += parts
+            else:
+                code = tuple(self.ids[id(c)] if isinstance(c, tuple) else c for c in t)
+                self.ids[id(t)] = ("part", self.codes.setdefault(code, len(self.codes)))
+                self.kept.append(t)  # an id is only good as long as its tuple is there
+                todo.pop()
+        return self.ids[id(tree)] if isinstance(tree, tuple) else tree
+
+
 class Script(Tape):
     """Gives the listed answers, then yes to everything new. `luck` limits this to dice, so that comparisons keep their true answer.
     With `dice`, a function from a position to a random number, a chance becomes one more comparison."""
     def __init__(self, answers, luck, dice, most=512):
         super().__init__()
         self.answers, self.luck, self.dice, self.known, self.thrown, self.most = list(answers), luck, dice, {}, 0, most
-        self.place = 0
+        self.place, self.same, self.lines = 0, Same(), None
 
     def next(self):
         if self.place == len(self.answers):
@@ -505,18 +527,21 @@ class Script(Tape):
                 raise RuntimeError(f"{line()} is still asking after {QUESTIONS} questions. If this is a loop, give it an end that does not depend on the state, for example `while x < 9 and n < 20`")
             self.answers.append(True)
         self.place += 1
+        if self.lines is not None:
+            self.lines[line()] += 1
         return self.answers[self.place - 1]
 
     def ask(self, fact):
         if self.luck:
             return super().ask(fact)
-        if fact.tree not in self.known:  # the same question gets the same answer
-            opposite = (WORDS[fact.op],) + fact.tree[1:]
-            self.known[fact.tree] = not self.known[opposite] if opposite in self.known else self.next()
-            self.asked.append((fact, self.known[fact.tree]))
+        question = self.same(fact.tree)
+        if question not in self.known:  # the same question gets the same answer
+            opposite = self.same((WORDS[fact.op],) + fact.tree[1:])
+            self.known[question] = not self.known[opposite] if opposite in self.known else self.next()
+            self.asked.append((fact, self.known[question]))
             if self.record:
-                self.record.ask(fact, self.known[fact.tree])
-        return self.known[fact.tree]
+                self.record.ask(fact, self.known[question])
+        return self.known[question]
 
     def chance(self, p):
         value = plain(p)
@@ -541,13 +566,16 @@ class Path(NamedTuple):
 def every(run, luck=False, dice=None, most=512, record=None):
     """Run a function once for every combination of answers it can ask for. This is how a plain `if` becomes data.
     record: makes a new Record for every way."""
-    todo, paths, runs, wrong = [()], [], 0, None
+    todo, paths, runs, wrong, lines = [()], [], 0, None, Counter()
     while todo:
         script = todo.pop()
         runs += 1
         if runs > most:
-            raise RuntimeError(f"more than {most} ways through this code. Shorten its loops, or use bg.where, bg.min and bg.max, which do not branch")
+            asked = "".join(f"On one of them the inputs decide {lines.total()} questions, {times} of them in {where}. " for where, times in lines.most_common(1))
+            raise RuntimeError(f"more than {most} ways through this code. {asked}Shorten its loops, or use bg.where, bg.min and bg.max, which do not branch")
         with Script(script, luck, dice, most) as tape:
+            if runs == most:  # only this once, because it takes time
+                tape.lines = lines
             tape.record = record and record()
             try:
                 paths.append(Path(run(), tape.asked, tape.weight, False))

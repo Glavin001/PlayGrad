@@ -18,7 +18,7 @@ import numpy as np
 
 from behaviorgrad.calculation import compiled
 from behaviorgrad.programs import roads
-from behaviorgrad.steps import Desk, alone, teach
+from behaviorgrad.steps import Desk, Plain, alone, teach
 
 PAGE = Path("docs/demo/shortest-way")
 SEED, RUNS, STOPS = 10, 10, (0, 10, 30, 60, 100, 200, 300, 500, 1000, 1500, 2000, 3000)
@@ -32,7 +32,7 @@ def flat(p):
 
 
 def trained():
-    return teach(roads.shortest, compiled(roads.shortest).draw(np.random.default_rng(SEED), RUNS), SEED, stops=STOPS)
+    return teach(roads.shortest, compiled(roads.shortest).draw(np.random.default_rng(SEED), RUNS), SEED, stops=STOPS, student=Plain, simple=False)
 
 
 def off(t, x, f=None):

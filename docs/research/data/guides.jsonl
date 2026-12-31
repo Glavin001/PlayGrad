@@ -1,0 +1,90 @@
+{"world": "sort five", "guide": "method", "seed": 10, "won": 100.0, "steps": 10, "algorithm": "1-2 2-3 1-2 3-4 2-3 1-2 4-5 3-4 2-3 1-2", "moves": 8342, "seconds": 16}
+{"world": "sort five", "guide": "relax", "seed": 10, "won": 100.0, "steps": 9, "algorithm": "3-5 1-3 3-5 2-4 4-5 2-3 1-2 3-4 2-3", "moves": 133002, "seconds": 20}
+{"world": "sort five", "guide": "true", "seed": 10, "won": 100.0, "steps": 9, "algorithm": "2-4 1-5 4-5 3-4 1-2 2-3 1-2 4-5 3-4", "moves": 120172, "seconds": 14}
+{"world": "sort six", "guide": "method", "seed": 10, "won": 100.0, "steps": 15, "algorithm": "1-2 2-3 1-2 3-4 2-3 1-2 4-5 3-4 2-3 1-2 5-6 4-5 3-4 2-3 1-2", "moves": 29447, "seconds": 38}
+{"world": "sort six", "guide": "relax", "seed": 10, "won": 100.0, "steps": 12, "algorithm": "3-6 2-5 5-6 1-4 4-5 5-6 1-3 3-4 1-2 2-3 3-4 4-5", "moves": 621812, "seconds": 81}
+{"world": "sort six", "guide": "true", "seed": 10, "won": 100.0, "steps": 12, "algorithm": "1-6 2-5 1-2 3-4 4-6 2-3 3-4 1-2 5-6 4-5 3-4 2-3", "moves": 269061, "seconds": 31}
+{"world": "gate", "guide": "method", "seed": 10, "won": 97.5, "steps": 45.47692307692308, "algorithm": null, "moves": 48149600, "seconds": 16}
+{"world": "gate", "guide": "relax", "seed": 10, "won": 100.0, "steps": 37.105, "algorithm": null, "moves": 61653871, "seconds": 13}
+{"world": "gate", "guide": "true", "seed": 10, "won": 0.0, "steps": null, "algorithm": null, "moves": 60006400, "seconds": 114}
+{"world": "sort five", "guide": "method", "seed": 11, "won": 100.0, "steps": 10, "algorithm": "1-2 2-3 1-2 3-4 2-3 1-2 4-5 3-4 2-3 1-2", "moves": 8380, "seconds": 20}
+{"world": "sort five", "guide": "relax", "seed": 11, "won": 100.0, "steps": 9, "algorithm": "3-4 4-5 2-4 1-3 3-4 4-5 1-2 3-4 2-3", "moves": 134794, "seconds": 27}
+{"world": "sort five", "guide": "true", "seed": 11, "won": 100.0, "steps": 9, "algorithm": "1-5 3-4 4-5 2-3 1-2 2-4 3-4 4-5 2-3", "moves": 103343, "seconds": 19}
+{"world": "sort six", "guide": "method", "seed": 11, "won": 100.0, "steps": 15, "algorithm": "1-2 2-3 1-2 3-4 2-3 1-2 4-5 3-4 2-3 1-2 5-6 4-5 3-4 2-3 1-2", "moves": 30701, "seconds": 43}
+{"world": "sort six", "guide": "relax", "seed": 11, "won": 100.0, "steps": 12, "algorithm": "1-4 3-6 2-5 4-5 5-6 4-5 1-3 3-4 1-2 2-3 3-4 4-5", "moves": 513312, "seconds": 79}
+{"world": "sort six", "guide": "true", "seed": 11, "won": 100.0, "steps": 12, "algorithm": "1-4 3-5 2-6 4-5 5-6 2-4 1-3 3-5 4-5 1-2 3-4 2-3", "moves": 363965, "seconds": 30}
+{"world": "gate", "guide": "method", "seed": 11, "won": 99.0, "steps": 45.73737373737374, "algorithm": null, "moves": 27738858, "seconds": 15}
+{"world": "gate", "guide": "relax", "seed": 11, "won": 100.0, "steps": 37.92, "algorithm": null, "moves": 61277257, "seconds": 11}
+{"world": "gate", "guide": "true", "seed": 11, "won": 0.0, "steps": null, "algorithm": null, "moves": 60006400, "seconds": 102}
+{"world": "sort five", "guide": "method", "seed": 12, "won": 100.0, "steps": 10, "algorithm": "1-2 2-3 1-2 3-4 2-3 1-2 4-5 3-4 2-3 1-2", "moves": 8134, "seconds": 17}
+{"world": "sort five", "guide": "relax", "seed": 12, "won": 100.0, "steps": 9, "algorithm": "1-5 2-5 1-2 3-4 4-5 1-3 2-4 3-4 2-3", "moves": 111918, "seconds": 22}
+{"world": "sort five", "guide": "true", "seed": 12, "won": 100.0, "steps": 9, "algorithm": "3-5 1-4 1-2 2-4 2-5 1-3 3-4 4-5 2-3", "moves": 128821, "seconds": 15}
+{"world": "sort six", "guide": "method", "seed": 12, "won": 100.0, "steps": 15, "algorithm": "1-2 2-3 1-2 3-4 2-3 1-2 4-5 3-4 2-3 1-2 5-6 4-5 3-4 2-3 1-2", "moves": 30430, "seconds": 40}
+{"world": "sort six", "guide": "relax", "seed": 12, "won": 100.0, "steps": 12, "algorithm": "5-6 1-4 4-6 1-5 2-3 3-5 5-6 2-4 4-5 1-2 3-4 2-3", "moves": 577166, "seconds": 79}
+{"world": "sort six", "guide": "true", "seed": 12, "won": 100.0, "steps": 12, "algorithm": "2-6 3-5 1-3 3-5 2-4 4-6 1-2 3-4 2-3 5-6 4-5 3-4", "moves": 402994, "seconds": 32}
+{"world": "gate", "guide": "method", "seed": 12, "won": 99.5, "steps": 45.55778894472362, "algorithm": null, "moves": 57144133, "seconds": 21}
+{"world": "gate", "guide": "relax", "seed": 12, "won": 100.0, "steps": 37.255, "algorithm": null, "moves": 60888172, "seconds": 13}
+{"world": "gate", "guide": "true", "seed": 12, "won": 0.0, "steps": null, "algorithm": null, "moves": 60006400, "seconds": 103}
+{"world": "sort five", "guide": "method", "seed": 13, "won": 100.0, "steps": 10, "algorithm": "1-2 2-3 1-2 3-4 2-3 1-2 4-5 3-4 2-3 1-2", "moves": 8074, "seconds": 17}
+{"world": "sort five", "guide": "relax", "seed": 13, "won": 100.0, "steps": 9, "algorithm": "3-5 1-3 2-4 4-5 3-4 4-5 1-2 2-4 2-3", "moves": 108874, "seconds": 21}
+{"world": "sort five", "guide": "true", "seed": 13, "won": 100.0, "steps": 9, "algorithm": "1-5 3-4 1-3 2-4 4-5 2-3 3-4 1-2 2-3", "moves": 117011, "seconds": 15}
+{"world": "sort six", "guide": "method", "seed": 13, "won": 100.0, "steps": 15, "algorithm": "1-2 2-3 1-2 3-4 2-3 1-2 4-5 3-4 2-3 1-2 5-6 4-5 3-4 2-3 1-2", "moves": 31910, "seconds": 41}
+{"world": "sort six", "guide": "relax", "seed": 13, "won": 100.0, "steps": 12, "algorithm": "1-5 3-6 5-6 2-4 4-5 5-6 2-3 1-4 3-4 1-2 4-5 2-3", "moves": 657350, "seconds": 85}
+{"world": "sort six", "guide": "true", "seed": 13, "won": 100.0, "steps": 12, "algorithm": "1-4 2-6 4-5 3-6 2-4 1-3 1-2 3-4 5-6 2-3 4-5 3-4", "moves": 380002, "seconds": 32}
+{"world": "gate", "guide": "method", "seed": 13, "won": 94.5, "steps": 45.455026455026456, "algorithm": null, "moves": 46700857, "seconds": 21}
+{"world": "gate", "guide": "relax", "seed": 13, "won": 100.0, "steps": 36.835, "algorithm": null, "moves": 61636325, "seconds": 12}
+{"world": "gate", "guide": "true", "seed": 13, "won": 0.0, "steps": null, "algorithm": null, "moves": 60006400, "seconds": 107}
+{"world": "sort five", "guide": "method", "seed": 14, "won": 100.0, "steps": 10, "algorithm": "1-2 2-3 1-2 3-4 2-3 1-2 4-5 3-4 2-3 1-2", "moves": 7926, "seconds": 18}
+{"world": "sort five", "guide": "relax", "seed": 14, "won": 100.0, "steps": 9, "algorithm": "4-5 1-4 4-5 2-3 3-4 4-5 1-2 2-3 3-4", "moves": 116738, "seconds": 21}
+{"world": "sort five", "guide": "true", "seed": 14, "won": 100.0, "steps": 9, "algorithm": "1-5 2-4 1-3 4-5 2-4 3-4 4-5 1-2 2-3", "moves": 111751, "seconds": 17}
+{"world": "sort six", "guide": "method", "seed": 14, "won": 100.0, "steps": 15, "algorithm": "1-2 2-3 1-2 3-4 2-3 1-2 4-5 3-4 2-3 1-2 5-6 4-5 3-4 2-3 1-2", "moves": 28909, "seconds": 41}
+{"world": "sort six", "guide": "relax", "seed": 14, "won": 100.0, "steps": 12, "algorithm": "5-6 1-3 3-6 1-4 2-5 4-5 5-6 3-4 1-2 2-3 4-5 3-4", "moves": 538024, "seconds": 88}
+{"world": "sort six", "guide": "true", "seed": 14, "won": 100.0, "steps": 13, "algorithm": "2-6 2-4 3-5 5-6 1-4 4-5 1-4 2-3 3-4 5-6 4-5 1-2 2-3", "moves": 241990, "seconds": 30}
+{"world": "gate", "guide": "method", "seed": 14, "won": 100.0, "steps": 45.28, "algorithm": null, "moves": 59622685, "seconds": 26}
+{"world": "gate", "guide": "relax", "seed": 14, "won": 100.0, "steps": 37.965, "algorithm": null, "moves": 60731187, "seconds": 13}
+{"world": "gate", "guide": "true", "seed": 14, "won": 0.0, "steps": null, "algorithm": null, "moves": 60006400, "seconds": 111}
+{"world": "sort five", "guide": "method", "seed": 15, "won": 100.0, "steps": 10, "algorithm": "1-2 2-3 1-2 3-4 2-3 1-2 4-5 3-4 2-3 1-2", "moves": 8081, "seconds": 17}
+{"world": "sort five", "guide": "relax", "seed": 15, "won": 100.0, "steps": 9, "algorithm": "2-4 1-3 3-5 4-5 1-3 2-3 3-4 1-2 2-3", "moves": 114086, "seconds": 22}
+{"world": "sort five", "guide": "true", "seed": 15, "won": 100.0, "steps": 9, "algorithm": "1-5 2-3 1-4 3-5 2-3 3-4 1-2 4-5 2-3", "moves": 108581, "seconds": 15}
+{"world": "sort six", "guide": "method", "seed": 15, "won": 100.0, "steps": 15, "algorithm": "1-2 2-3 1-2 3-4 2-3 1-2 4-5 3-4 2-3 1-2 5-6 4-5 3-4 2-3 1-2", "moves": 29255, "seconds": 43}
+{"world": "sort six", "guide": "relax", "seed": 15, "won": 100.0, "steps": 12, "algorithm": "1-5 2-4 4-5 3-6 5-6 4-5 2-3 3-4 1-2 2-4 4-5 2-3", "moves": 567255, "seconds": 82}
+{"world": "sort six", "guide": "true", "seed": 15, "won": 100.0, "steps": 13, "algorithm": "1-6 2-6 1-5 2-3 1-2 4-5 3-4 2-3 4-5 5-6 1-2 4-5 3-4", "moves": 256222, "seconds": 31}
+{"world": "gate", "guide": "method", "seed": 15, "won": 100.0, "steps": 45.185, "algorithm": null, "moves": 53356612, "seconds": 24}
+{"world": "gate", "guide": "relax", "seed": 15, "won": 100.0, "steps": 36.515, "algorithm": null, "moves": 61332185, "seconds": 12}
+{"world": "gate", "guide": "true", "seed": 15, "won": 0.5, "steps": 44, "algorithm": null, "moves": 60006400, "seconds": 117}
+{"world": "sort five", "guide": "method", "seed": 16, "won": 100.0, "steps": 10, "algorithm": "1-2 2-3 1-2 3-4 2-3 1-2 4-5 3-4 2-3 1-2", "moves": 8360, "seconds": 17}
+{"world": "sort five", "guide": "relax", "seed": 16, "won": 100.0, "steps": 9, "algorithm": "1-5 3-5 4-5 2-3 1-4 3-4 4-5 1-2 2-3", "moves": 120694, "seconds": 24}
+{"world": "sort five", "guide": "true", "seed": 16, "won": 100.0, "steps": 9, "algorithm": "2-4 1-5 3-5 1-3 1-2 2-3 4-5 3-4 2-3", "moves": 123781, "seconds": 17}
+{"world": "sort six", "guide": "method", "seed": 16, "won": 100.0, "steps": 15, "algorithm": "1-2 2-3 1-2 3-4 2-3 1-2 4-5 3-4 2-3 1-2 5-6 4-5 3-4 2-3 1-2", "moves": 32855, "seconds": 48}
+{"world": "sort six", "guide": "relax", "seed": 16, "won": 100.0, "steps": 12, "algorithm": "3-6 2-4 4-6 1-5 4-5 5-6 2-3 3-4 1-2 2-4 4-5 2-3", "moves": 559416, "seconds": 96}
+{"world": "sort six", "guide": "true", "seed": 16, "won": 100.0, "steps": 13, "algorithm": "2-6 1-4 3-5 5-6 1-3 3-5 4-5 5-6 2-4 4-5 1-2 3-4 2-3", "moves": 261995, "seconds": 30}
+{"world": "gate", "guide": "method", "seed": 16, "won": 99.0, "steps": 45.13131313131313, "algorithm": null, "moves": 31467194, "seconds": 16}
+{"world": "gate", "guide": "relax", "seed": 16, "won": 100.0, "steps": 37.385, "algorithm": null, "moves": 61467042, "seconds": 15}
+{"world": "gate", "guide": "true", "seed": 16, "won": 0.0, "steps": null, "algorithm": null, "moves": 60006400, "seconds": 132}
+{"world": "sort five", "guide": "method", "seed": 17, "won": 100.0, "steps": 10, "algorithm": "1-2 2-3 1-2 3-4 2-3 1-2 4-5 3-4 2-3 1-2", "moves": 8398, "seconds": 21}
+{"world": "sort five", "guide": "relax", "seed": 17, "won": 100.0, "steps": 9, "algorithm": "3-5 1-3 3-5 2-4 4-5 3-4 1-2 2-3 3-4", "moves": 113359, "seconds": 31}
+{"world": "sort five", "guide": "true", "seed": 17, "won": 100.0, "steps": 9, "algorithm": "3-5 2-5 1-4 4-5 1-3 3-4 2-3 3-4 1-2", "moves": 122397, "seconds": 18}
+{"world": "sort six", "guide": "method", "seed": 17, "won": 100.0, "steps": 15, "algorithm": "1-2 2-3 1-2 3-4 2-3 1-2 4-5 3-4 2-3 1-2 5-6 4-5 3-4 2-3 1-2", "moves": 28425, "seconds": 48}
+{"world": "sort six", "guide": "relax", "seed": 17, "won": 100.0, "steps": 12, "algorithm": "2-4 1-5 4-5 3-4 4-6 5-6 1-3 2-4 3-4 1-2 4-5 2-3", "moves": 690731, "seconds": 87}
+{"world": "sort six", "guide": "true", "seed": 17, "won": 100.0, "steps": 12, "algorithm": "1-6 2-5 1-2 3-4 2-3 4-6 1-2 5-6 3-4 4-5 3-4 2-3", "moves": 346671, "seconds": 34}
+{"world": "gate", "guide": "method", "seed": 17, "won": 99.0, "steps": 46.07070707070707, "algorithm": null, "moves": 44423006, "seconds": 17}
+{"world": "gate", "guide": "relax", "seed": 17, "won": 100.0, "steps": 36.865, "algorithm": null, "moves": 60400137, "seconds": 14}
+{"world": "gate", "guide": "true", "seed": 17, "won": 0.0, "steps": null, "algorithm": null, "moves": 60006400, "seconds": 104}
+{"world": "sort five", "guide": "method", "seed": 18, "won": 100.0, "steps": 10, "algorithm": "1-2 2-3 1-2 3-4 2-3 1-2 4-5 3-4 2-3 1-2", "moves": 8008, "seconds": 16}
+{"world": "sort five", "guide": "relax", "seed": 18, "won": 100.0, "steps": 9, "algorithm": "3-5 4-5 1-3 3-5 2-4 4-5 3-4 1-2 2-3", "moves": 130248, "seconds": 22}
+{"world": "sort five", "guide": "true", "seed": 18, "won": 100.0, "steps": 9, "algorithm": "1-5 4-5 2-3 1-4 3-5 1-2 2-3 3-4 2-3", "moves": 124409, "seconds": 15}
+{"world": "sort six", "guide": "method", "seed": 18, "won": 100.0, "steps": 15, "algorithm": "1-2 2-3 1-2 3-4 2-3 1-2 4-5 3-4 2-3 1-2 5-6 4-5 3-4 2-3 1-2", "moves": 31893, "seconds": 42}
+{"world": "sort six", "guide": "relax", "seed": 18, "won": 100.0, "steps": 12, "algorithm": "3-6 4-6 1-2 2-5 5-6 1-4 2-3 3-4 1-2 4-5 3-4 2-3", "moves": 567902, "seconds": 85}
+{"world": "sort six", "guide": "true", "seed": 18, "won": 100.0, "steps": 13, "algorithm": "1-6 2-6 1-4 3-5 2-3 5-6 1-2 4-5 2-3 5-6 3-4 2-3 4-5", "moves": 287711, "seconds": 30}
+{"world": "gate", "guide": "method", "seed": 18, "won": 100.0, "steps": 45.47, "algorithm": null, "moves": 51716167, "seconds": 21}
+{"world": "gate", "guide": "relax", "seed": 18, "won": 100.0, "steps": 35.605, "algorithm": null, "moves": 60029139, "seconds": 14}
+{"world": "gate", "guide": "true", "seed": 18, "won": 0.0, "steps": null, "algorithm": null, "moves": 60006400, "seconds": 105}
+{"world": "sort five", "guide": "method", "seed": 19, "won": 100.0, "steps": 10, "algorithm": "1-2 2-3 1-2 3-4 2-3 1-2 4-5 3-4 2-3 1-2", "moves": 8224, "seconds": 17}
+{"world": "sort five", "guide": "relax", "seed": 19, "won": 100.0, "steps": 9, "algorithm": "4-5 1-4 4-5 2-3 3-4 4-5 1-2 2-3 3-4", "moves": 120473, "seconds": 22}
+{"world": "sort five", "guide": "true", "seed": 19, "won": 100.0, "steps": 9, "algorithm": "1-4 2-5 1-2 3-4 2-3 4-5 3-4 2-3 1-2", "moves": 116317, "seconds": 16}
+{"world": "sort six", "guide": "method", "seed": 19, "won": 100.0, "steps": 15, "algorithm": "1-2 2-3 1-2 3-4 2-3 1-2 4-5 3-4 2-3 1-2 5-6 4-5 3-4 2-3 1-2", "moves": 31688, "seconds": 41}
+{"world": "sort six", "guide": "relax", "seed": 19, "won": 100.0, "steps": 12, "algorithm": "4-6 2-5 5-6 1-3 3-5 5-6 2-4 1-2 2-3 3-4 4-5 2-3", "moves": 516034, "seconds": 81}
+{"world": "sort six", "guide": "true", "seed": 19, "won": 100.0, "steps": 13, "algorithm": "1-6 2-5 3-4 1-2 4-6 2-4 4-5 5-6 2-3 3-4 1-2 2-3 4-5", "moves": 306845, "seconds": 29}
+{"world": "gate", "guide": "method", "seed": 19, "won": 99.5, "steps": 46.97487437185929, "algorithm": null, "moves": 15984797, "seconds": 12}
+{"world": "gate", "guide": "relax", "seed": 19, "won": 100.0, "steps": 37.62, "algorithm": null, "moves": 60064555, "seconds": 11}
+{"world": "gate", "guide": "true", "seed": 19, "won": 0.0, "steps": null, "algorithm": null, "moves": 60006400, "seconds": 87}

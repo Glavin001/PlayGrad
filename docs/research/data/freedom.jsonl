@@ -1,0 +1,60 @@
+{"arm": "in order, answers", "seed": 0, "rate": 0.01, "order 8": 100.0, "even 8": 23.0, "order 32": 75.0, "even 32": 8.4, "order 128": 3.8, "even 128": 3.6, "seconds": 35}
+{"arm": "in order, author's steps", "seed": 0, "rate": 0.01, "order 8": 100.0, "even 8": 29.0, "order 32": 98.9, "even 32": 11.0, "order 128": 11.4, "even 128": 5.2, "seconds": 36}
+{"arm": "any order, answers", "seed": 0, "rate": 0.01, "order 8": 100.0, "even 8": 100.0, "order 32": 51.4, "even 32": 96.2, "order 128": 0.3, "even 128": 52.5, "seconds": 34}
+{"arm": "any order, slopes", "seed": 0, "rate": 0.003, "order 8": 100.0, "even 8": 100.0, "order 32": 17.1, "even 32": 100.0, "order 128": 1.7, "even 128": 54.7, "seconds": 60}
+{"arm": "any order, facts", "seed": 0, "rate": 0.01, "order 8": 100.0, "even 8": 100.0, "order 32": 64.1, "even 32": 100.0, "order 128": 7.8, "even 128": 98.7, "seconds": 36}
+{"arm": "any order, both", "seed": 0, "rate": 0.01, "order 8": 100.0, "even 8": 100.0, "order 32": 95.4, "even 32": 100.0, "order 128": 7.7, "even 128": 100.0, "seconds": 56}
+{"arm": "in order, answers", "seed": 1, "rate": 0.01, "order 8": 100.0, "even 8": 28.2, "order 32": 88.5, "even 32": 5.0, "order 128": 13.4, "even 128": 2.0, "seconds": 34}
+{"arm": "in order, author's steps", "seed": 1, "rate": 0.01, "order 8": 100.0, "even 8": 23.0, "order 32": 95.9, "even 32": 5.3, "order 128": 47.3, "even 128": 2.7, "seconds": 35}
+{"arm": "any order, answers", "seed": 1, "rate": 0.01, "order 8": 100.0, "even 8": 100.0, "order 32": 71.2, "even 32": 99.8, "order 128": 13.6, "even 128": 69.9, "seconds": 32}
+{"arm": "any order, slopes", "seed": 1, "rate": 0.003, "order 8": 100.0, "even 8": 100.0, "order 32": 69.8, "even 32": 99.9, "order 128": 5.8, "even 128": 89.0, "seconds": 56}
+{"arm": "any order, facts", "seed": 1, "rate": 0.01, "order 8": 100.0, "even 8": 100.0, "order 32": 80.7, "even 32": 100.0, "order 128": 18.2, "even 128": 91.2, "seconds": 34}
+{"arm": "any order, both", "seed": 1, "rate": 0.01, "order 8": 100.0, "even 8": 100.0, "order 32": 55.8, "even 32": 100.0, "order 128": 0.0, "even 128": 100.0, "seconds": 59}
+{"arm": "in order, answers", "seed": 2, "rate": 0.01, "order 8": 100.0, "even 8": 13.6, "order 32": 69.6, "even 32": 4.6, "order 128": 3.1, "even 128": 3.0, "seconds": 36}
+{"arm": "in order, author's steps", "seed": 2, "rate": 0.01, "order 8": 100.0, "even 8": 13.8, "order 32": 88.4, "even 32": 5.3, "order 128": 17.4, "even 128": 0.6, "seconds": 37}
+{"arm": "any order, answers", "seed": 2, "rate": 0.01, "order 8": 100.0, "even 8": 100.0, "order 32": 77.7, "even 32": 94.8, "order 128": 0.3, "even 128": 49.6, "seconds": 35}
+{"arm": "any order, slopes", "seed": 2, "rate": 0.003, "order 8": 100.0, "even 8": 100.0, "order 32": 12.4, "even 32": 100.0, "order 128": 0.4, "even 128": 64.7, "seconds": 59}
+{"arm": "any order, facts", "seed": 2, "rate": 0.01, "order 8": 100.0, "even 8": 100.0, "order 32": 98.7, "even 32": 100.0, "order 128": 20.4, "even 128": 97.6, "seconds": 38}
+{"arm": "any order, both", "seed": 2, "rate": 0.01, "order 8": 100.0, "even 8": 100.0, "order 32": 95.4, "even 32": 100.0, "order 128": 25.8, "even 128": 99.9, "seconds": 67}
+{"arm": "in order, answers", "seed": 3, "rate": 0.01, "order 8": 100.0, "even 8": 23.3, "order 32": 85.2, "even 32": 7.1, "order 128": 3.9, "even 128": 2.6, "seconds": 33}
+{"arm": "in order, author's steps", "seed": 3, "rate": 0.01, "order 8": 100.0, "even 8": 18.5, "order 32": 96.5, "even 32": 6.7, "order 128": 43.0, "even 128": 2.7, "seconds": 40}
+{"arm": "any order, answers", "seed": 3, "rate": 0.01, "order 8": 100.0, "even 8": 100.0, "order 32": 56.6, "even 32": 94.0, "order 128": 5.2, "even 128": 44.6, "seconds": 40}
+{"arm": "any order, slopes", "seed": 3, "rate": 0.003, "order 8": 100.0, "even 8": 100.0, "order 32": 38.5, "even 32": 100.0, "order 128": 0.0, "even 128": 89.5, "seconds": 76}
+{"arm": "any order, facts", "seed": 3, "rate": 0.01, "order 8": 100.0, "even 8": 100.0, "order 32": 99.2, "even 32": 100.0, "order 128": 26.1, "even 128": 100.0, "seconds": 45}
+{"arm": "any order, both", "seed": 3, "rate": 0.01, "order 8": 100.0, "even 8": 100.0, "order 32": 83.7, "even 32": 100.0, "order 128": 14.1, "even 128": 99.9, "seconds": 74}
+{"arm": "in order, answers", "seed": 4, "rate": 0.01, "order 8": 100.0, "even 8": 16.5, "order 32": 95.1, "even 32": 5.8, "order 128": 25.3, "even 128": 2.6, "seconds": 44}
+{"arm": "in order, author's steps", "seed": 4, "rate": 0.01, "order 8": 100.0, "even 8": 12.4, "order 32": 98.2, "even 32": 5.5, "order 128": 28.8, "even 128": 2.3, "seconds": 41}
+{"arm": "any order, answers", "seed": 4, "rate": 0.01, "order 8": 100.0, "even 8": 100.0, "order 32": 46.6, "even 32": 94.2, "order 128": 0.2, "even 128": 46.1, "seconds": 39}
+{"arm": "any order, slopes", "seed": 4, "rate": 0.003, "order 8": 100.0, "even 8": 100.0, "order 32": 65.5, "even 32": 100.0, "order 128": 2.5, "even 128": 48.2, "seconds": 78}
+{"arm": "any order, facts", "seed": 4, "rate": 0.01, "order 8": 100.0, "even 8": 100.0, "order 32": 88.0, "even 32": 100.0, "order 128": 21.7, "even 128": 89.7, "seconds": 53}
+{"arm": "any order, both", "seed": 4, "rate": 0.01, "order 8": 100.0, "even 8": 100.0, "order 32": 49.9, "even 32": 100.0, "order 128": 1.0, "even 128": 100.0, "seconds": 99}
+{"arm": "in order, answers", "seed": 5, "rate": 0.01, "order 8": 100.0, "even 8": 27.4, "order 32": 91.6, "even 32": 6.0, "order 128": 12.3, "even 128": 2.3, "seconds": 51}
+{"arm": "in order, author's steps", "seed": 5, "rate": 0.01, "order 8": 100.0, "even 8": 29.1, "order 32": 91.7, "even 32": 8.5, "order 128": 21.7, "even 128": 3.6, "seconds": 54}
+{"arm": "any order, answers", "seed": 5, "rate": 0.01, "order 8": 100.0, "even 8": 100.0, "order 32": 45.9, "even 32": 94.5, "order 128": 1.4, "even 128": 41.2, "seconds": 54}
+{"arm": "any order, slopes", "seed": 5, "rate": 0.003, "order 8": 100.0, "even 8": 100.0, "order 32": 65.6, "even 32": 100.0, "order 128": 8.8, "even 128": 91.4, "seconds": 82}
+{"arm": "any order, facts", "seed": 5, "rate": 0.01, "order 8": 100.0, "even 8": 100.0, "order 32": 42.8, "even 32": 100.0, "order 128": 6.4, "even 128": 100.0, "seconds": 47}
+{"arm": "any order, both", "seed": 5, "rate": 0.01, "order 8": 100.0, "even 8": 100.0, "order 32": 99.4, "even 32": 100.0, "order 128": 35.3, "even 128": 100.0, "seconds": 77}
+{"arm": "in order, answers", "seed": 6, "rate": 0.01, "order 8": 100.0, "even 8": 25.9, "order 32": 86.2, "even 32": 5.3, "order 128": 11.3, "even 128": 1.2, "seconds": 45}
+{"arm": "in order, author's steps", "seed": 6, "rate": 0.01, "order 8": 100.0, "even 8": 33.8, "order 32": 93.1, "even 32": 6.8, "order 128": 23.0, "even 128": 2.5, "seconds": 46}
+{"arm": "any order, answers", "seed": 6, "rate": 0.01, "order 8": 100.0, "even 8": 100.0, "order 32": 63.8, "even 32": 98.1, "order 128": 10.9, "even 128": 55.5, "seconds": 41}
+{"arm": "any order, slopes", "seed": 6, "rate": 0.003, "order 8": 100.0, "even 8": 100.0, "order 32": 43.1, "even 32": 99.9, "order 128": 1.3, "even 128": 83.4, "seconds": 75}
+{"arm": "any order, facts", "seed": 6, "rate": 0.01, "order 8": 100.0, "even 8": 100.0, "order 32": 70.1, "even 32": 100.0, "order 128": 11.7, "even 128": 100.0, "seconds": 43}
+{"arm": "any order, both", "seed": 6, "rate": 0.01, "order 8": 100.0, "even 8": 100.0, "order 32": 81.6, "even 32": 100.0, "order 128": 9.4, "even 128": 99.9, "seconds": 84}
+{"arm": "in order, answers", "seed": 7, "rate": 0.01, "order 8": 100.0, "even 8": 13.9, "order 32": 79.7, "even 32": 4.5, "order 128": 9.1, "even 128": 1.3, "seconds": 46}
+{"arm": "in order, author's steps", "seed": 7, "rate": 0.01, "order 8": 100.0, "even 8": 38.4, "order 32": 99.8, "even 32": 10.0, "order 128": 40.5, "even 128": 3.9, "seconds": 49}
+{"arm": "any order, answers", "seed": 7, "rate": 0.01, "order 8": 100.0, "even 8": 100.0, "order 32": 46.4, "even 32": 97.7, "order 128": 1.8, "even 128": 54.9, "seconds": 48}
+{"arm": "any order, slopes", "seed": 7, "rate": 0.003, "order 8": 100.0, "even 8": 100.0, "order 32": 54.4, "even 32": 100.0, "order 128": 9.1, "even 128": 49.6, "seconds": 77}
+{"arm": "any order, facts", "seed": 7, "rate": 0.01, "order 8": 100.0, "even 8": 100.0, "order 32": 64.8, "even 32": 100.0, "order 128": 7.5, "even 128": 99.6, "seconds": 46}
+{"arm": "any order, both", "seed": 7, "rate": 0.01, "order 8": 100.0, "even 8": 100.0, "order 32": 58.8, "even 32": 100.0, "order 128": 2.4, "even 128": 99.0, "seconds": 75}
+{"arm": "in order, answers", "seed": 8, "rate": 0.01, "order 8": 100.0, "even 8": 15.5, "order 32": 95.5, "even 32": 4.7, "order 128": 46.7, "even 128": 1.5, "seconds": 43}
+{"arm": "in order, author's steps", "seed": 8, "rate": 0.01, "order 8": 100.0, "even 8": 14.8, "order 32": 100.0, "even 32": 5.1, "order 128": 68.0, "even 128": 2.4, "seconds": 36}
+{"arm": "any order, answers", "seed": 8, "rate": 0.01, "order 8": 100.0, "even 8": 100.0, "order 32": 69.7, "even 32": 100.0, "order 128": 18.2, "even 128": 79.2, "seconds": 34}
+{"arm": "any order, slopes", "seed": 8, "rate": 0.003, "order 8": 100.0, "even 8": 100.0, "order 32": 29.6, "even 32": 100.0, "order 128": 4.0, "even 128": 91.0, "seconds": 60}
+{"arm": "any order, facts", "seed": 8, "rate": 0.01, "order 8": 100.0, "even 8": 100.0, "order 32": 47.7, "even 32": 100.0, "order 128": 6.3, "even 128": 96.9, "seconds": 35}
+{"arm": "any order, both", "seed": 8, "rate": 0.01, "order 8": 100.0, "even 8": 100.0, "order 32": 91.5, "even 32": 100.0, "order 128": 10.8, "even 128": 99.9, "seconds": 62}
+{"arm": "in order, answers", "seed": 9, "rate": 0.01, "order 8": 100.0, "even 8": 12.2, "order 32": 87.9, "even 32": 4.2, "order 128": 7.2, "even 128": 1.8, "seconds": 34}
+{"arm": "in order, author's steps", "seed": 9, "rate": 0.01, "order 8": 100.0, "even 8": 11.9, "order 32": 97.3, "even 32": 4.1, "order 128": 16.6, "even 128": 2.1, "seconds": 42}
+{"arm": "any order, answers", "seed": 9, "rate": 0.01, "order 8": 100.0, "even 8": 100.0, "order 32": 58.2, "even 32": 100.0, "order 128": 5.8, "even 128": 41.7, "seconds": 38}
+{"arm": "any order, slopes", "seed": 9, "rate": 0.003, "order 8": 100.0, "even 8": 100.0, "order 32": 29.4, "even 32": 100.0, "order 128": 2.1, "even 128": 96.6, "seconds": 57}
+{"arm": "any order, facts", "seed": 9, "rate": 0.01, "order 8": 100.0, "even 8": 100.0, "order 32": 82.3, "even 32": 100.0, "order 128": 21.7, "even 128": 97.6, "seconds": 32}
+{"arm": "any order, both", "seed": 9, "rate": 0.01, "order 8": 100.0, "even 8": 100.0, "order 32": 98.8, "even 32": 100.0, "order 128": 20.7, "even 128": 100.0, "seconds": 42}

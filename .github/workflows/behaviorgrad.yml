@@ -20,8 +20,9 @@ jobs:
       fail-fast: false
       matrix:
         part:
-          - tests/test_bg_*.py --ignore=tests/test_bg_blocks.py
-          - tests/test_bg_blocks.py -k "not thousand"
+          - tests/test_bg_natural.py tests/test_bg_steps.py
+          - $(ls tests/test_bg_*.py | grep -v -e blocks -e natural -e steps -e simple)  # pytest runs a file that is named even with --ignore
+          - tests/test_bg_simple.py tests/test_bg_blocks.py -k "not thousand"
           - tests/test_bg_blocks.py -k thousand
     steps:
       - uses: actions/checkout@v4

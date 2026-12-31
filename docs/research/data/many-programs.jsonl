@@ -1,0 +1,40 @@
+{"arm": "8 programs", "seed": 0, "rate": 0.001, "held_out": "resources", "trained": 100.0, "unseen": 15.0, "new": 15.0, "moves": 18381, "seconds": 159}
+{"arm": "512, copy", "seed": 0, "rate": 0.003, "held_out": "resources", "trained": 64.8, "unseen": 33.3, "new": 37.0, "moves": 0, "seconds": 177}
+{"arm": "64 programs", "seed": 0, "rate": 0.001, "held_out": "resources", "trained": 100.0, "unseen": 32.3, "new": 16.0, "moves": 29648, "seconds": 179}
+{"arm": "512 programs", "seed": 0, "rate": 0.003, "held_out": "resources", "trained": 46.1, "unseen": 40.0, "new": 24.0, "moves": 51770, "untrained": 0.0, "adapt": {"from many": [5, 5, 5, 5, 105, 5, 15, 5, 0, 5, 0, 5, 5, 5, 0, 10], "from scratch": [45, 10, 10, 5, 105, 20, 40, 10, 5, 5, 25, 5, 5, 5, 10, 15]}, "seconds": 188}
+{"arm": "512, win", "seed": 0, "rate": 0.001, "held_out": "resources", "trained": 18.8, "unseen": 18.3, "new": 22.0, "moves": 63548, "seconds": 138}
+{"arm": "8 programs", "seed": 1, "rate": 0.001, "held_out": "jugs", "trained": 100.0, "unseen": 23.0, "new": 1.0, "moves": 21057, "seconds": 157}
+{"arm": "64 programs", "seed": 1, "rate": 0.001, "held_out": "jugs", "trained": 96.9, "unseen": 39.7, "new": 2.0, "moves": 26737, "seconds": 162}
+{"arm": "512 programs", "seed": 1, "rate": 0.003, "held_out": "jugs", "trained": 67.0, "unseen": 58.3, "new": 1.0, "moves": 43106, "untrained": 0.0, "adapt": {"from many": [10, 15, 10, 10, 35, 25, 10, 35, 30, 45, 20, 5, 5, 25, 20, 15], "from scratch": [10, 55, 15, 20, 45, 30, 25, 105, 35, 105, 105, 55, 25, 65, 25, 5]}, "seconds": 191}
+{"arm": "512, copy", "seed": 1, "rate": 0.003, "held_out": "jugs", "trained": 76.8, "unseen": 51.0, "new": 4.0, "moves": 0, "seconds": 168}
+{"arm": "512, win", "seed": 1, "rate": 0.001, "held_out": "jugs", "trained": 33.2, "unseen": 34.0, "new": 7.0, "moves": 65039, "seconds": 164}
+{"arm": "8 programs", "seed": 2, "rate": 0.001, "held_out": "switches", "trained": 100.0, "unseen": 17.7, "new": 0.0, "moves": 19399, "seconds": 161}
+{"arm": "64 programs", "seed": 2, "rate": 0.001, "held_out": "switches", "trained": 98.4, "unseen": 36.3, "new": 1.0, "moves": 27808, "seconds": 163}
+{"arm": "512, win", "seed": 2, "rate": 0.001, "held_out": "switches", "trained": 25.4, "unseen": 28.7, "new": 4.0, "moves": 69219, "seconds": 137}
+{"arm": "512, copy", "seed": 2, "rate": 0.003, "held_out": "switches", "trained": 75.2, "unseen": 40.3, "new": 4.0, "moves": 0, "seconds": 148}
+{"arm": "512 programs", "seed": 2, "rate": 0.003, "held_out": "switches", "trained": 56.2, "unseen": 39.7, "new": 1.0, "moves": 51600, "untrained": 0.0, "adapt": {"from many": [30, 85, 15, 20, 40, 10, 45, 5, 50, 25, 85, 45, 35, 5, 35, 105], "from scratch": [95, 105, 30, 15, 80, 105, 105, 35, 105, 105, 105, 5, 65, 25, 105, 105]}, "seconds": 218}
+{"arm": "8 programs", "seed": 3, "rate": 0.001, "held_out": "registers", "trained": 100.0, "unseen": 14.3, "new": 0.0, "moves": 20152, "seconds": 162}
+{"arm": "64 programs", "seed": 3, "rate": 0.001, "held_out": "registers", "trained": 100.0, "unseen": 36.3, "new": 24.0, "moves": 29174, "seconds": 158}
+{"arm": "512, win", "seed": 3, "rate": 0.001, "held_out": "registers", "trained": 4.7, "unseen": 4.0, "new": 11.0, "moves": 68668, "seconds": 133}
+{"arm": "512 programs", "seed": 3, "rate": 0.003, "held_out": "registers", "trained": 54.3, "unseen": 44.0, "new": 23.0, "moves": 49555, "untrained": 0.0, "adapt": {"from many": [10, 5, 55, 105, 5, 0, 10, 25, 105, 5, 40, 5, 0, 10, 0, 30], "from scratch": [40, 15, 60, 105, 75, 15, 50, 80, 90, 5, 20, 20, 5, 5, 5, 55]}, "seconds": 191}
+{"arm": "512, copy", "seed": 3, "rate": 0.003, "held_out": "registers", "trained": 67.6, "unseen": 42.0, "new": 8.0, "moves": 0, "seconds": 165}
+{"arm": "8 programs", "seed": 4, "rate": 0.001, "held_out": "resources", "trained": 100.0, "unseen": 15.7, "new": 22.0, "moves": 19323, "seconds": 150}
+{"arm": "512, copy", "seed": 4, "rate": 0.003, "held_out": "resources", "trained": 60.4, "unseen": 39.0, "new": 29.0, "moves": 0, "seconds": 159}
+{"arm": "64 programs", "seed": 4, "rate": 0.001, "held_out": "resources", "trained": 96.9, "unseen": 28.0, "new": 23.0, "moves": 30377, "seconds": 176}
+{"arm": "512 programs", "seed": 4, "rate": 0.003, "held_out": "resources", "trained": 45.5, "unseen": 35.3, "new": 24.0, "moves": 51838, "untrained": 2.0, "adapt": {"from many": [5, 10, 5, 5, 105, 0, 15, 5, 0, 5, 5, 5, 5, 5, 5, 5], "from scratch": [50, 30, 5, 10, 105, 10, 30, 5, 5, 5, 25, 15, 5, 5, 5, 10]}, "seconds": 180}
+{"arm": "512, win", "seed": 4, "rate": 0.001, "held_out": "resources", "trained": 18.6, "unseen": 16.7, "new": 16.0, "moves": 63918, "seconds": 131}
+{"arm": "8 programs", "seed": 5, "rate": 0.001, "held_out": "jugs", "trained": 100.0, "unseen": 21.7, "new": 0.0, "moves": 22936, "seconds": 151}
+{"arm": "64 programs", "seed": 5, "rate": 0.001, "held_out": "jugs", "trained": 95.3, "unseen": 39.7, "new": 2.0, "moves": 27007, "seconds": 167}
+{"arm": "512 programs", "seed": 5, "rate": 0.003, "held_out": "jugs", "trained": 64.3, "unseen": 50.0, "new": 0.0, "moves": 45159, "untrained": 0.0, "adapt": {"from many": [5, 15, 10, 5, 25, 10, 15, 40, 15, 40, 105, 5, 5, 25, 25, 15], "from scratch": [5, 40, 20, 20, 25, 35, 25, 105, 35, 105, 75, 35, 5, 50, 25, 20]}, "seconds": 193}
+{"arm": "512, copy", "seed": 5, "rate": 0.003, "held_out": "jugs", "trained": 72.9, "unseen": 48.7, "new": 8.0, "moves": 0, "seconds": 140}
+{"arm": "512, win", "seed": 5, "rate": 0.001, "held_out": "jugs", "trained": 20.9, "unseen": 23.3, "new": 3.0, "moves": 64221, "seconds": 142}
+{"arm": "8 programs", "seed": 6, "rate": 0.001, "held_out": "switches", "trained": 100.0, "unseen": 18.7, "new": 13.0, "moves": 19366, "seconds": 159}
+{"arm": "64 programs", "seed": 6, "rate": 0.001, "held_out": "switches", "trained": 98.4, "unseen": 31.3, "new": 6.0, "moves": 27582, "seconds": 162}
+{"arm": "512, copy", "seed": 6, "rate": 0.003, "held_out": "switches", "trained": 79.1, "unseen": 38.7, "new": 0.0, "moves": 0, "seconds": 148}
+{"arm": "512 programs", "seed": 6, "rate": 0.003, "held_out": "switches", "trained": 51.8, "unseen": 41.3, "new": 0.0, "moves": 51468, "untrained": 0.0, "adapt": {"from many": [25, 90, 15, 35, 20, 75, 20, 10, 45, 40, 70, 60, 35, 30, 20, 25], "from scratch": [90, 105, 60, 105, 65, 40, 50, 10, 75, 105, 105, 105, 105, 25, 55, 105]}, "seconds": 243}
+{"arm": "512, win", "seed": 6, "rate": 0.001, "held_out": "switches", "trained": 23.2, "unseen": 24.7, "new": 6.0, "moves": 67299, "seconds": 128}
+{"arm": "8 programs", "seed": 7, "rate": 0.001, "held_out": "registers", "trained": 100.0, "unseen": 17.0, "new": 18.0, "moves": 19514, "seconds": 159}
+{"arm": "64 programs", "seed": 7, "rate": 0.001, "held_out": "registers", "trained": 95.3, "unseen": 34.7, "new": 13.0, "moves": 29095, "seconds": 150}
+{"arm": "512, copy", "seed": 7, "rate": 0.003, "held_out": "registers", "trained": 66.6, "unseen": 41.3, "new": 8.0, "moves": 0, "seconds": 146}
+{"arm": "512 programs", "seed": 7, "rate": 0.003, "held_out": "registers", "trained": 58.2, "unseen": 45.7, "new": 31.0, "moves": 49203, "untrained": 22.0, "adapt": {"from many": [0, 5, 60, 105, 10, 0, 15, 30, 80, 0, 0, 0, 5, 0, 0, 45], "from scratch": [20, 15, 40, 105, 65, 5, 55, 70, 85, 0, 5, 10, 0, 0, 5, 70]}, "seconds": 187}
+{"arm": "512, win", "seed": 7, "rate": 0.001, "held_out": "registers", "trained": 15.6, "unseen": 14.7, "new": 13.0, "moves": 66483, "seconds": 146}
