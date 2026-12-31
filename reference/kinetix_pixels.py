@@ -12,7 +12,7 @@ from jax2d.engine import recompute_global_joint_positions
 from kinetix.environment.env import make_kinetix_env
 from kinetix.environment.spaces import ActionType, ObservationType, PixelObservations
 from kinetix.render.renderer_pixels import make_render_pixels
-from kinetix.util.saving import load_from_json_file
+from reference.original import load_from_json_file
 
 from playgrad.files import read
 

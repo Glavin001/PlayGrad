@@ -12,7 +12,7 @@ import numpy as np
 from kinetix.environment.env import make_kinetix_env
 from kinetix.environment.spaces import ActionType, ObservationType
 from kinetix.render.renderer_pixels import make_render_pixels_rl
-from kinetix.util.saving import load_from_json_file
+from reference.original import load_from_json_file
 from PIL import Image
 
 from playgrad.files import write

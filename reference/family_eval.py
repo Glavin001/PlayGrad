@@ -32,7 +32,7 @@ def native():
     from kinetix.environment.env import make_kinetix_env
     from kinetix.environment.env_state import EnvState
     from kinetix.environment.spaces import ActionType, ObservationType
-    from kinetix.util.saving import load_from_json_file
+    from reference.original import load_from_json_file
 
     setup = json.loads(sys.stdin.readline())
     initial, fixed, params = load_from_json_file(setup["level"])

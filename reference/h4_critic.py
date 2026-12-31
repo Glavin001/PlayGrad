@@ -69,7 +69,7 @@ def network(params, norm, x):
 def build(run=RUN, update=256):
     from kinetix.environment.env import make_kinetix_env
     from kinetix.environment.spaces import ActionType, ObservationType
-    from kinetix.util.saving import load_from_json_file
+    from reference.original import load_from_json_file
 
     tree = jax.device_put(weights(run, update))
     initial, fixed, params = load_from_json_file(LEVEL)

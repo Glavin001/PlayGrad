@@ -58,7 +58,7 @@ def simulator():
     import jax.numpy as jnp
     from kinetix.environment.env import make_kinetix_env
     from kinetix.environment.spaces import ActionType, ObservationType
-    from kinetix.util.saving import load_from_json_file
+    from reference.original import load_from_json_file
 
     initial, fixed, params = load_from_json_file(LEVEL)
     env = make_kinetix_env(ActionType.CONTINUOUS, ObservationType.SYMBOLIC_FLAT,

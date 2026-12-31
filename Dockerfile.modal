@@ -1,0 +1,13 @@
+# Learner (pinned CUDA lock) and original Kinetix in separate environments. Built remotely from a pushed commit.
+FROM nvidia/cuda:12.8.1-devel-ubuntu24.04
+ENV DEBIAN_FRONTEND=noninteractive CUDA_HOME=/usr/local/cuda XLA_PYTHON_CLIENT_PREALLOCATE=false PYTHONDONTWRITEBYTECODE=1
+RUN apt-get update && apt-get install -y --no-install-recommends python3.12 python3.12-venv python3-pip git ca-certificates build-essential libgl1 libegl1 libglib2.0-0 && rm -rf /var/lib/apt/lists/*
+RUN python3.12 -m venv /opt/uv && /opt/uv/bin/pip install --no-cache-dir uv==0.9.18
+ARG SHA
+RUN git clone https://github.com/Glavin001/PlayGrad.git /work && cd /work && git checkout --detach "$SHA" && head -n 3 locks/sources.txt > /tmp/sources.txt && bash scripts/sources.sh /tmp/sources.txt
+WORKDIR /work
+RUN python3.12 -m venv /opt/playgrad && /opt/uv/bin/uv pip install --python /opt/playgrad/bin/python --no-cache --require-hashes -r locks/cuda-linux-x86_64.txt && /opt/uv/bin/uv pip install --python /opt/playgrad/bin/python --no-cache --no-deps ./upstream/NablaPO nablaengine==1.0.5
+RUN python3.12 -m venv /opt/kinetix && /opt/uv/bin/uv pip install --python /opt/kinetix/bin/python --no-cache --require-hashes -r locks/kinetix-linux-x86_64.txt && /opt/uv/bin/uv pip install --python /opt/kinetix/bin/python --no-cache "jax[cuda12]==0.9.0"
+ENV PYTHONPATH=/work
+# Modal looks for `python` on the PATH.
+RUN ln -s /usr/bin/python3.12 /usr/local/bin/python

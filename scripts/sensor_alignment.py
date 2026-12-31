@@ -78,7 +78,7 @@ def native(out):
     import jax.numpy as jnp
     from jax2d.engine import recompute_global_joint_positions
     from kinetix.environment.spaces import PixelObservations
-    from kinetix.util.saving import load_from_json_file
+    from reference.original import load_from_json_file
 
     require(jax.default_backend() == "cpu", "CPU only")
 

@@ -2,9 +2,15 @@
 
 PlayGrad is a research environment for training game agents with differentiable physics. The central experiment trains a policy with NablaEngine and NablaPO, freezes the network and observation statistics, then runs it in the original Kinetix game with Jax2D. Each simulator supplies its own observations at every decision.
 
-**Continuing the research?** Start with the [goals and prioritized checklist](GOAL.md). The next analysis compares short and complete returns around [seven cases where a winning policy stopped winning](docs/research/retention.md). Existing runs already distinguish losses during training from failures to transfer.
+**Continuing the research? Start with [docs/findings.md](docs/findings.md).** It holds the conclusions so far, how sure each one is, what was tried and should not be repeated, which earlier claims were wrong, and how to repeat a run.
 
-Read the [independent benchmark results](docs/research/baselines.md), [paired simulator comparisons](docs/research/transfer.md), [earlier critic investigations](CRITIC_PLAN.md) and [simulation and gradient checks](docs/research/engineering.md) before repeating experiments.
+| Then | For |
+|---|---|
+| [docs/runs.csv](docs/runs.csv), [docs/level-status.md](docs/level-status.md) | One row per run of the later studies, one row per level |
+| [docs/stability-journal.md](docs/stability-journal.md) | Every protocol, result and correction since 2026-12-28, and the spend ledger |
+| [docs/nablapo-vs-ppo.md](docs/nablapo-vs-ppo.md) | Every setting in which the two learners differ |
+| [Benchmarks](docs/research/baselines.md), [transfer](docs/research/transfer.md), [lost wins](docs/research/retention.md), [engineering checks](docs/research/engineering.md), [critic](CRITIC_PLAN.md), [first plan](GOAL.md) | Work before 2026-12-28, one training seed. Parts are superseded, as the findings page says |
+| [CLAUDE.md](CLAUDE.md) | How experiments are planned, run and recorded here |
 
 This repository contains source code, tests, research summaries, dependency specifications and license notices. Checkpoints, experiment logs, credentials, recorded episodes, generated fixtures and training dashboards are excluded. Some analysis scripts and tests require separately generated results.
 

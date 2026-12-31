@@ -12,9 +12,11 @@ from flax.training.train_state import TrainState
 from hydra import initialize_config_dir, compose
 from omegaconf import OmegaConf
 from kinetix.models import make_network_from_config
-from kinetix.util import generate_params_from_config, load_evaluation_levels, make_eval_fn, normalise_config
+from kinetix.util import generate_params_from_config, make_eval_fn, normalise_config
 from kinetix.util.eval_utils import EvalSpec
 from kinetix.util.train_utils import make_env
+
+from reference.original import load_evaluation_levels
 
 
 def main(root):

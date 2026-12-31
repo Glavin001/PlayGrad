@@ -9,7 +9,7 @@ import jax
 import kinetix.environment  # noqa: F401  initialize registration before the pixel renderer
 import numpy as np
 from kinetix.render.renderer_pixels import make_render_pixels
-from kinetix.util.saving import load_from_json_file
+from reference.original import load_from_json_file
 from PIL import Image
 
 from playgrad.files import read, write

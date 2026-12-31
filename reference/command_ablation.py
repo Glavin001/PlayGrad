@@ -5,7 +5,7 @@ from pathlib import Path
 import jax.numpy as jnp
 import numpy as np
 from kinetix.environment.spaces import ContinuousActions
-from kinetix.util.saving import load_from_json_file
+from reference.original import load_from_json_file
 
 from reference import official_bridge_policy as original
 from scripts.official_nabla import package_check

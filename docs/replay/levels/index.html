@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>PlayGrad level replays</title>
+<meta name="claude:search" content="Playable recordings of 70 levels of the Kinetix 2D physics game, each won by a short hand-written script. Pick a level, play, pause, change speed or drag the timeline. On four levels a trained NablaPO policy plays beside the script. A curve shows the distance to the goal. White game scenes with cars, legs and thrusters on a white or navy page.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;700;800&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0b1a2b);--ink:light-dark(#101820,#f2f6fa);--soft:light-dark(#4b5967,#b4c3d2);--line:light-dark(#c9d3dd,#35506b);--blue:light-dark(#0066cc,#5aa9ff);--deep:#0066cc;--win:light-dark(#007a2b,#4fd67c);--out:light-dark(#b3261e,#ff8a80)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:500 16px/1.5 Archivo,Arial,sans-serif;overflow-x:clip}
+.band{padding:clamp(20px,3vw,40px) max(4vw,16px)}.in{max-width:1240px;margin:auto}
+h1{font-size:clamp(32px,4.4vw,48px);line-height:1.05;font-weight:800;margin:0 0 10px;text-wrap:balance}
+h2{font-size:24px;line-height:1.15;margin:0 0 12px;font-weight:800}p{margin:0;max-width:68ch}
+button,select{font:700 16px Archivo,Arial,sans-serif;min-height:44px;border-radius:6px;border:1px solid var(--line);background:var(--bg);color:var(--ink);padding:0 14px;cursor:pointer}
+button[aria-pressed=true],#play{background:var(--deep);border-color:var(--deep);color:#fff}#play{min-width:96px}
+#pick,#bar{display:flex;flex-wrap:wrap;gap:8px 10px;align-items:center;margin-top:18px}#pick label{margin-left:auto}
+label{display:flex;align-items:center;gap:8px;font-weight:700}select{max-width:100%}
+#games{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(10px,1.8vw,26px);margin-top:18px;align-items:start}
+figure{margin:0}canvas{display:block;width:100%;background:#fff;border-radius:6px;outline:1px solid var(--line)}
+figcaption{padding-top:10px}figcaption b{font-size:19px;font-weight:800}figcaption span{float:right;font-weight:700;font-variant-numeric:tabular-nums}
+.goal{color:var(--win)}.fail{color:var(--out)}
+#text p+p{margin-top:12px}#text{font-size:17px}
+#track{flex:1 1 260px}input[type=range]{width:100%;height:44px;accent-color:var(--deep);margin:0;cursor:pointer}
+output{font-variant-numeric:tabular-nums;font-weight:700;min-width:4em}
+:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+#curve{margin-top:18px}#curve h2{font-size:19px;margin:0}svg{display:block;width:100%;height:190px;overflow:visible}svg text{font:700 14px Archivo,Arial,sans-serif;fill:var(--soft)}
+.blue{background:var(--deep);color:#fff}.blue .in{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:24px clamp(24px,5vw,72px)}
+.row{display:grid;grid-template-columns:minmax(0,11em) minmax(0,1fr) 3.2em;gap:12px;align-items:center;margin-top:10px}
+.row i{display:block;height:20px;background:#ffffff33;border-radius:3px;overflow:hidden}.row i u{display:block;height:100%;background:#fff}.row strong{font-variant-numeric:tabular-nums;text-align:right}
+@media(max-width:640px){#games,.blue .in{grid-template-columns:minmax(0,1fr)}#pick label{margin-left:0;width:100%}#pick select{flex:1}}
+</style></head><body>
+<main><section class="band"><div class="in">
+<h1>Short scripts win levels where PPO fails</h1>
+<p>On some levels the way to the goal first leads away from it, and the reward punishes that. The scripts only react to the game: nothing is trained and no moves are stored. All recordings are from original Kinetix.</p>
+<div id="pick"></div>
+<div id="games"><figure><canvas id="c0" role="img"></canvas><figcaption><span id="n0"></span><b>Hand-written script</b></figcaption></figure>
+<figure id="f1"><canvas id="c1" role="img"></canvas><figcaption><span id="n1"></span><b>Trained NablaPO</b></figcaption></figure><div id="text"><p id="how">Loading 0.6 MB of recordings…</p><p id="paper"></p></div></div>
+<div id="bar"><button id="play">Pause</button>
+<label for="speed">Speed <select id="speed"><option value="0.25">0.25×</option><option value="0.5">0.5×</option><option value="1" selected>1×</option><option value="2">2×</option></select></label>
+<div id="track"><input id="time" type="range" min="0" step="1" value="0" aria-label="Time in the game"></div><output id="clock" for="time"></output></div>
+<div id="curve"><h2>Distance to the goal</h2><svg id="svg" role="img" aria-label="Distance to the goal over time"></svg></div>
+</div></section>
+<section class="band blue"><div class="in"><div><h2>Best win rate of the paper's PPO where the way leads away from the goal</h2><div id="rows"></div></div>
+<div><h2>What this does not show</h2><p>The scripts prove that a level can be won. They do not show that a learner could find the way. For Car launch and MuJoCo swimmer an automated search helped to choose the settings. Each trained policy is the last one saved in a single run of 20M decisions; the paper's PPO had 100M. In Car swing around, the goal ball rolls away in our training version but lies still in the original, so that failure is not a clean test. In Pinball, PPO wins because the ball falls away from the goal by itself.</p></div></div></section></main>
+<script>{
+const $=i=>document.getElementById(i),still=matchMedia('(prefers-reduced-motion: reduce)').matches,fill={plain:'#a0a0a0',green:'#00cc00',goal:'#0066cc',hazard:'#ff6666'};
+const away=['l/h2_car_ramp','l/h15_swing_up','l/car_swing_around','l/lever_puzzle','l/rail','s/h9_explode_then_thrust_over','l/hard_pinball'];
+const short={'l/h2_car_ramp':'The car starts too close to the ramp to jump the red strip. The script backs up first, then drives flat out and flies over. The trained policy drives straight toward the goal and stays stuck on the ramp.'};
+const name=l=>{const s=l.slice(2).replace(/^h\d+_/,'').replace(/^mjc_/,'MuJoCo ').replace(/^hard_/,'').replace(/_/g,' ');return s[0].toUpperCase()+s.slice(1)};
+const wins={goal:'Wins',time:'Out of time',hazard:'Hits red'},ns='http://www.w3.org/2000/svg';
+let D=[],L,top=5,end=1,t=0,on=!still,last=0,hold=0;
+const games=()=>[L.script,L.trained].filter(Boolean);
+function draw(e,i){
+  const c=$('c'+i),w=Math.round(c.clientWidth*devicePixelRatio),h=Math.round(w*top/5);if(!w)return;
+  if(c.width!==w||c.height!==h){c.width=w;c.height=h}
+  const g=c.getContext('2d'),k=w/5,x=Math.min(t,e.steps),a=Math.floor(x),b=Math.min(a+1,e.steps),f=x-a,at=j=>(e.f[a][j]*(1-f)+e.f[b][j]*f)/1000;
+  g.setTransform(1,0,0,1,0,0);g.fillStyle='#fff';g.fillRect(0,0,w,h);g.setTransform(k,0,0,-k,0,h);g.lineJoin='round';
+  const pose=o=>{const m=L.moving.indexOf(o.id);return m<0?o.p:[at(3*m),at(3*m+1),at(3*m+2)]},n=3*L.moving.length,fire=e.f[0].length-L.thrusters.length;
+  L.thrusters.forEach((o,q)=>{const u=e.f[a][fire+q]/1000;if(u<.03)return;const[px,py,r]=pose(L.bodies.find(z=>z.id===o.body)),C=Math.cos(r),S=Math.sin(r),X=px+C*o.at[0]-S*o.at[1],Y=py+S*o.at[0]+C*o.at[1],d=r+o.angle,l=.12+.4*u;
+    g.beginPath();g.moveTo(X-Math.sin(d)*.07,Y+Math.cos(d)*.07);g.lineTo(X-Math.cos(d)*l,Y-Math.sin(d)*l);g.lineTo(X+Math.sin(d)*.07,Y-Math.cos(d)*.07);g.fillStyle='#ff9900';g.fill()});
+  for(const o of L.bodies){const[px,py,r]=pose(o),C=Math.cos(r),S=Math.sin(r);g.beginPath();
+    if(o.r)g.arc(px,py,o.r,0,7);else o.v.forEach(([u,v],q)=>g[q?'lineTo':'moveTo'](px+C*u-S*v,py+S*u+C*v));
+    g.closePath();g.fillStyle=o.kind==='plain'&&!L.moving.includes(o.id)?'#505050':fill[o.kind];g.fill();g.lineWidth=.018;g.strokeStyle='#000';g.stroke();
+    if(o.r&&L.moving.includes(o.id)){g.beginPath();g.moveTo(px,py);g.lineTo(px+C*o.r,py+S*o.r);g.stroke()}}
+  for(let j=n;j<fire;j+=2){g.beginPath();g.arc(at(j),at(j+1),.045,0,7);g.fillStyle='#ffe600';g.fill();g.lineWidth=.016;g.stroke()}
+  const done=t>=e.steps,o=$('n'+i);o.textContent=done?`${wins[e.end]} at ${(e.steps/30).toFixed(1)} s`:'Playing';o.className=done?e.end==='goal'?'goal':'fail':'';
+}
+function curve(){
+  const s=$('svg'),w=s.clientWidth,h=190,all=games(),far=Math.max(...all.flatMap(e=>e.far))*1.08,X=i=>40+i/end*(w-56),Y=d=>h-26-d/far*(h-44);s.replaceChildren();
+  const add=(k,a,x)=>{const o=document.createElementNS(ns,k);for(const i in a)o.setAttribute(i,a[i]);if(x)o.textContent=x;s.append(o);return o};
+  for(const d of [0,all[0].far[0]]){add('line',{x1:40,x2:w-16,y1:Y(d),y2:Y(d),stroke:'var(--line)','stroke-dasharray':d?'5 5':'none'});add('text',{x:0,y:Y(d)+5},(d/1000).toFixed(1))}
+  add('text',{x:40,y:h-6},'0 s');add('text',{x:w-16,y:h-6,'text-anchor':'end'},(end/30).toFixed(1)+' s');
+  [...all].reverse().forEach(e=>{const mine=e===L.script,c=mine?'var(--blue)':'var(--out)';add('polyline',{points:e.far.map((d,i)=>X(i)+','+Y(d)).join(' '),fill:'none',stroke:c,'stroke-width':3.5,'stroke-linejoin':'round'});
+    if(e.end==='goal')add('circle',{cx:X(e.steps),cy:Y(e.far.at(-1)),r:6,fill:c});
+    const q=Math.round(e.steps*(mine?.45:.92)),o=add('text',{x:X(q),y:Y(Math.max(...e.far.slice(Math.max(0,q-12),q+30)))-9,'text-anchor':mine?'start':'end'},mine?'Script':'Trained');o.style.fill=c});
+  add('line',{id:'now',y1:8,y2:h-26,stroke:'var(--ink)','stroke-width':2});
+}
+function show(){if(!L)return;games().forEach(draw);$('time').value=Math.round(t);$('clock').textContent=(t/30).toFixed(1)+' s';const w=$('svg').clientWidth,x=40+t/end*(w-56);for(const k of['x1','x2'])$('now')?.setAttribute(k,x)}
+function choose(l){
+  L=D.find(d=>d.level===l);t=0;hold=0;end=Math.max(...games().map(e=>e.steps));$('time').max=end;
+  const ys=L.bodies.filter(o=>o.kind!=='plain'&&!L.moving.includes(o.id)).map(o=>o.p[1]+(o.r||Math.max(...o.v.map(v=>v[1]))));
+  for(const e of games())for(const f of e.f)L.moving.forEach((id,m)=>{const o=L.bodies.find(z=>z.id===id);ys.push(f[3*m+1]/1000+(o.r||Math.max(...o.v.map(v=>Math.hypot(...v)))))});
+  top=Math.min(5,Math.max(2.2,Math.max(...ys)+.2));
+  $('f1').hidden=!L.trained;$('text').style.gridColumn=L.trained?'1/-1':'';
+  $('how').textContent=short[l]||L.how;$('paper').textContent=L.paper==null?'The paper gives no PPO result for this level.':`Best win rate of the paper's PPO: ${Math.round(L.paper*100)}%.`;
+  for(const i of[0,1]){$('c'+i).style.aspectRatio=`5/${top}`;$('c'+i).setAttribute('aria-label',`${name(l)}, played by ${i?'a trained NablaPO policy':'the hand-written script'}`)}
+  document.querySelectorAll('#pick button').forEach(b=>b.setAttribute('aria-pressed',b.value===l));$('level').value=l;curve();show()}
+function label(){$('play').textContent=on?'Pause':'Play'}
+function tick(now){const d=Math.min(.1,(now-last)/1000);last=now;
+  if(on&&L){if(t>=end){hold+=d;if(hold>1.5){t=0;hold=0}}else t=Math.min(end,t+d*30*$('speed').value);show()}requestAnimationFrame(tick)}
+$('play').onclick=()=>{on=!on;if(on&&t>=end)t=0;hold=0;label()};
+$('time').oninput=e=>{t=+e.target.value;on=false;label();show()};
+const ro=new ResizeObserver(()=>{if(L){curve();show()}});label();
+fetch('levels.json').then(r=>{if(!r.ok)throw r.status;return r.json()}).then(d=>{D=d;
+  const group=(k,x)=>`<optgroup label="${x}">${D.filter(e=>e.level[0]===k).map(e=>`<option value="${e.level}">${name(e.level)}</option>`).join('')}</optgroup>`,have=away.filter(l=>D.some(e=>e.level===l));
+  $('pick').innerHTML=have.map(l=>`<button value="${l}">${name(l)}</button>`).join('')+`<label for="level">All ${D.length} levels <select id="level">${group('s','Small')}${group('m','Medium')}${group('l','Large')}</select></label>`;
+  $('pick').onclick=e=>{const b=e.target.closest('button');if(b)choose(b.value)};$('level').onchange=e=>choose(e.target.value);
+  $('rows').innerHTML=have.map(l=>{const p=Math.round(D.find(e=>e.level===l).paper*100);return`<div class="row"><span>${name(l)}</span><i><u style="width:${p}%"></u></i><strong>${p}%</strong></div>`}).join('');
+  choose(away[0]);ro.observe($('games'));requestAnimationFrame(n=>{last=n;tick(n)})}).catch(()=>{$('how').textContent='The recordings did not load. Reload the page to try again.'});
+}</script></body></html>
