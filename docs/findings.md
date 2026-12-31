@@ -1,6 +1,6 @@
 # What this research found
 
-State of 2026-12-30. This page is the summary. Every protocol and result, in order: [stability-journal.md](stability-journal.md) ("J" below, with words to search for). One row per run since the Car-Ramp study of 2026-12-28: [runs.csv](runs.csv).
+State of 2026-12-31. This page is the summary. Every protocol and result, in order: [stability-journal.md](stability-journal.md) ("J" below, with words to search for). One row per run since the Car-Ramp study of 2026-12-28: [runs.csv](runs.csv).
 One row per level: [level-status.md](level-status.md). Both learners' settings: [nablapo-vs-ppo.md](nablapo-vs-ppo.md).
 
 ## The question and the short answer
@@ -111,6 +111,7 @@ The pushes likely make NablaPO more reliable here. 3 of 3 against 2 of 4 cannot 
 
 - The same setup on earlier seeds, original: 1 of 3 (seeds 1 to 3, 5M to 6M) and 2 of 4 (seeds 4 to 7, 6M). The 3 of 4 above is the clean number.
 - In GPU time NablaPO's three learners needed about 56, 74 and 162 s, PPO trained for about 110 s. So in GPU time it is an advantage for two of the three seeds only. PPO was not given more time.
+- These are few seeds. At equal pushes it is 3 of 4 against 0 of 3, which chance alone could give (Fisher's exact test, two-sided, p = .14).
 - PPO gets no credit for a pushed command. A PPO with a way of exploring made for it, or with much more training, could do better.
 
 **Rail and Car-Launch,** the first levels that played no part in choosing the setup, frozen setup with pushes, new seeds 8 to 10, 16M, every save scored:
@@ -214,8 +215,24 @@ If an older text or commit says one of these, it is wrong or was not shown.
 
 ## How to repeat it
 
-**Install.** [Dockerfile.modal](../Dockerfile.modal) is the environment of the published runs: the pinned sources, one Python environment for NablaEngine + NablaPO (`.venv` below) and one for original Kinetix (`.venv-kinetix`). On a Linux x86-64 machine with an NVIDIA GPU, follow its steps or build it.
-`scripts/bootstrap-cpu.sh` alone gives the sources and CPU environments. That is enough to score NablaPO runs, **not** to train: it installs neither NablaPO nor NablaEngine.
+**Install, CPU only.** Enough to score saved policies in both games, play the scripted wins and run the level tests. Tried from a fresh clone on 2026-12-31 (Linux x86-64, Python 3.12, `uv`, about 2 GB):
+
+```sh
+git clone https://github.com/Glavin001/PlayGrad.git && cd PlayGrad
+head -n 3 locks/sources.txt > /tmp/sources.txt && bash scripts/sources.sh /tmp/sources.txt
+uv venv --python 3.12 .venv && uv pip install --python .venv/bin/python mujoco==3.17.0 jax==0.12.0.1 numpy pytest
+uv venv --python 3.12 .venv-kinetix && uv pip install --python .venv-kinetix/bin/python --require-hashes -r locks/kinetix-linux-x86_64.txt
+PYTHONPATH=. JAX_PLATFORMS=cpu .venv/bin/python -m solutions.run --ours l/rail l/h2_car_ramp    # the scripted wins
+```
+
+**Install for training.** Needs an NVIDIA GPU. The published runs used [Dockerfile.modal](../Dockerfile.modal). In place of the line for `.venv` above, it does:
+
+```sh
+uv venv --python 3.12 .venv && uv pip install --python .venv/bin/python --require-hashes -r locks/cuda-linux-x86_64.txt
+uv pip install --python .venv/bin/python --no-deps ./upstream/NablaPO nablaengine==1.0.5
+```
+
+Scoring PPO runs in the training physics needs this environment too.
 
 **Train.** One update is 4,096 decisions for NablaPO (5,376 for `tries-replay`) and 131,072 for PPO. OUT must not exist yet.
 
@@ -241,5 +258,7 @@ JAX_PLATFORMS=cpu PYTHONPATH=. .venv/bin/python -m reference.score_saves trainin
 JAX_PLATFORMS=cpu PYTHONPATH=.:upstream/Kinetix .venv-kinetix/bin/python -m reference.score_saves original OUT
 PYTHONPATH=. .venv/bin/python -m reference.score_saves table OUT
 ```
+
+The saved policies of the published runs are not in the repository (about .6 GB per run). They are on the owner's Modal volume. Without them, `runs.csv` can be checked only by training again.
 
 **Look inside a run:** `reference/first_push.py` (is only the start missing?), `reference/take_over.py` (from how late in a scripted win can the policy finish it?), `reference/critic_check.py` (is the critic wrong about its own policy?), `reference/joint_correction.py` (is a loss in the original the joint shortcut?), `reference/random_tries.py` (can random commands win a level?).
