@@ -1,0 +1,250 @@
+{"name": "stock, if", "seed": 100, "small": 0.30576826942523805, "large": null, "teacher": "results and the gradient", "stopped": null, "sized": true, "seconds": 9.8}
+{"name": "stock, list", "seed": 100, "small": 0.30576826942523805, "large": null, "teacher": "results and the gradient", "stopped": null, "sized": true, "seconds": 6.3}
+{"name": "stretch, max", "seed": 100, "small": null, "large": null, "teacher": null, "stopped": "RuntimeError: more than 512 ways through this code. Shorten its loops, or use bg.where, bg.min and bg.max, which do not branch", "sized": true, "seconds": 1.0}
+{"name": "neighbours, two names", "seed": 100, "small": 0.19870834914884247, "large": null, "teacher": "results and the gradient", "stopped": null, "sized": true, "seconds": 28.4}
+{"name": "shortest, min", "seed": 100, "small": null, "large": null, "teacher": null, "stopped": "RuntimeError: more than 512 ways through this code. Shorten its loops, or use bg.where, bg.min and bg.max, which do not branch", "sized": true, "seconds": 1.8}
+{"name": "shortest, function", "seed": 100, "small": null, "large": null, "teacher": null, "stopped": "RuntimeError: more than 512 ways through this code. Shorten its loops, or use bg.where, bg.min and bg.max, which do not branch", "sized": true, "seconds": 2.1}
+{"name": "matching", "seed": 100, "small": null, "large": null, "teacher": null, "stopped": "RuntimeError: more than 512 ways through this code. Shorten its loops, or use bg.where, bg.min and bg.max, which do not branch", "sized": true, "seconds": 3.4}
+{"name": "best_stretch", "seed": 100, "small": 0.0021738520516092433, "large": 0.002349651884378043, "teacher": "every step of the program", "stopped": null, "sized": true, "seconds": 23.7}
+{"name": "project", "seed": 100, "small": 0.0005408450030846714, "large": 0.014569764701528895, "teacher": "every step of the program", "stopped": null, "sized": true, "seconds": 23.0}
+{"name": "align", "seed": 100, "small": 0.003811510493091415, "large": 0.003877034736171836, "teacher": "every step of the program", "stopped": null, "sized": true, "seconds": 48.0}
+{"name": "income_tax", "seed": 100, "small": 0.00039815110951899393, "large": null, "teacher": "every step of the program", "stopped": null, "sized": false, "seconds": 14.8}
+{"name": "trip", "seed": 100, "small": 0.004324530497243245, "large": null, "teacher": "every step of the program", "stopped": null, "sized": false, "seconds": 11.3}
+{"name": "reserve", "seed": 100, "small": 0.24684906205318055, "large": null, "teacher": "results and the gradient", "stopped": null, "sized": false, "seconds": 5.3}
+{"name": "stock, min", "seed": 101, "small": 0.3774162362527447, "large": null, "teacher": "results and the gradient", "stopped": null, "sized": true, "seconds": 7.3}
+{"name": "stock, backwards", "seed": 101, "small": 0.3774162362527447, "large": null, "teacher": "results and the gradient", "stopped": null, "sized": true, "seconds": 8.8}
+{"name": "stretch, if", "seed": 101, "small": null, "large": null, "teacher": null, "stopped": "RuntimeError: more than 512 ways through this code. Shorten its loops, or use bg.where, bg.min and bg.max, which do not branch", "sized": true, "seconds": 1.9}
+{"name": "neighbours, list", "seed": 101, "small": 0.20652280059025582, "large": null, "teacher": "results and the gradient", "stopped": null, "sized": true, "seconds": 30.0}
+{"name": "shortest, if", "seed": 101, "small": null, "large": null, "teacher": null, "stopped": "RuntimeError: more than 512 ways through this code. Shorten its loops, or use bg.where, bg.min and bg.max, which do not branch", "sized": true, "seconds": 2.5}
+{"name": "tax", "seed": 101, "small": 0.001129123767852807, "large": null, "teacher": "every step of the program", "stopped": null, "sized": false, "seconds": 8.8}
+{"name": "matrices", "seed": 101, "small": null, "large": null, "teacher": null, "stopped": "RuntimeError: more than 512 ways through this code. Shorten its loops, or use bg.where, bg.min and bg.max, which do not branch", "sized": true, "seconds": 3.0}
+{"name": "no_neighbours", "seed": 101, "small": 0.00436308583251231, "large": 0.0066752057826281064, "teacher": "every step of the program", "stopped": null, "sized": true, "seconds": 17.3}
+{"name": "matrix_chain", "seed": 101, "small": 0.0030281871421162215, "large": 0.00648230218560894, "teacher": "every step of the program", "stopped": null, "sized": true, "seconds": 17.5}
+{"name": "shortest", "seed": 101, "small": 0.00386638341990042, "large": 0.022959905288170157, "teacher": "every step of the program", "stopped": null, "sized": true, "seconds": 16.3}
+{"name": "route", "seed": 101, "small": 4.260663083733316e-05, "large": null, "teacher": "every step of the program", "stopped": null, "sized": false, "seconds": 8.3}
+{"name": "product", "seed": 101, "small": 0.0018213401918528516, "large": null, "teacher": "results and the gradient", "stopped": null, "sized": false, "seconds": 3.0}
+{"name": "stock, if", "seed": 102, "small": 0.3007674707620388, "large": null, "teacher": "results and the gradient", "stopped": null, "sized": true, "seconds": 8.3}
+{"name": "stock, list", "seed": 102, "small": 0.3007674707620388, "large": null, "teacher": "results and the gradient", "stopped": null, "sized": true, "seconds": 7.1}
+{"name": "stretch, max", "seed": 102, "small": null, "large": null, "teacher": null, "stopped": "RuntimeError: more than 512 ways through this code. Shorten its loops, or use bg.where, bg.min and bg.max, which do not branch", "sized": true, "seconds": 0.9}
+{"name": "neighbours, two names", "seed": 102, "small": 0.20129832258079164, "large": null, "teacher": "results and the gradient", "stopped": null, "sized": true, "seconds": 28.4}
+{"name": "shortest, min", "seed": 102, "small": null, "large": null, "teacher": null, "stopped": "RuntimeError: more than 512 ways through this code. Shorten its loops, or use bg.where, bg.min and bg.max, which do not branch", "sized": true, "seconds": 2.0}
+{"name": "shortest, function", "seed": 102, "small": null, "large": null, "teacher": null, "stopped": "RuntimeError: more than 512 ways through this code. Shorten its loops, or use bg.where, bg.min and bg.max, which do not branch", "sized": true, "seconds": 2.4}
+{"name": "matching", "seed": 102, "small": null, "large": null, "teacher": null, "stopped": "RuntimeError: more than 512 ways through this code. Shorten its loops, or use bg.where, bg.min and bg.max, which do not branch", "sized": true, "seconds": 5.2}
+{"name": "best_stretch", "seed": 102, "small": 0.001659672031327682, "large": 0.0016235551320580202, "teacher": "every step of the program", "stopped": null, "sized": true, "seconds": 20.2}
+{"name": "project", "seed": 102, "small": 0.0008091058694194882, "large": 0.008407724335067765, "teacher": "every step of the program", "stopped": null, "sized": true, "seconds": 21.1}
+{"name": "align", "seed": 102, "small": 0.003839720012737253, "large": 0.004752402649720085, "teacher": "every step of the program", "stopped": null, "sized": true, "seconds": 38.8}
+{"name": "income_tax", "seed": 102, "small": 0.0007279589806124244, "large": null, "teacher": "every step of the program", "stopped": null, "sized": false, "seconds": 8.4}
+{"name": "trip", "seed": 102, "small": 0.0017772430458776127, "large": null, "teacher": "every step of the program", "stopped": null, "sized": false, "seconds": 4.7}
+{"name": "reserve", "seed": 102, "small": 0.15547605137202566, "large": null, "teacher": "results and the gradient", "stopped": null, "sized": false, "seconds": 2.2}
+{"name": "stock, min", "seed": 103, "small": 0.3579662953126201, "large": null, "teacher": "results and the gradient", "stopped": null, "sized": true, "seconds": 7.1}
+{"name": "stock, backwards", "seed": 103, "small": 0.3579662953126201, "large": null, "teacher": "results and the gradient", "stopped": null, "sized": true, "seconds": 9.0}
+{"name": "stretch, if", "seed": 103, "small": null, "large": null, "teacher": null, "stopped": "RuntimeError: more than 512 ways through this code. Shorten its loops, or use bg.where, bg.min and bg.max, which do not branch", "sized": true, "seconds": 1.4}
+{"name": "neighbours, list", "seed": 103, "small": 0.22075266468840823, "large": null, "teacher": "results and the gradient", "stopped": null, "sized": true, "seconds": 25.9}
+{"name": "shortest, if", "seed": 103, "small": null, "large": null, "teacher": null, "stopped": "RuntimeError: more than 512 ways through this code. Shorten its loops, or use bg.where, bg.min and bg.max, which do not branch", "sized": true, "seconds": 2.2}
+{"name": "tax", "seed": 103, "small": 0.0030255797193958355, "large": null, "teacher": "every step of the program", "stopped": null, "sized": false, "seconds": 6.2}
+{"name": "matrices", "seed": 103, "small": null, "large": null, "teacher": null, "stopped": "RuntimeError: more than 512 ways through this code. Shorten its loops, or use bg.where, bg.min and bg.max, which do not branch", "sized": true, "seconds": 2.2}
+{"name": "no_neighbours", "seed": 103, "small": 0.001562684997947309, "large": 0.004532346187359814, "teacher": "every step of the program", "stopped": null, "sized": true, "seconds": 16.3}
+{"name": "matrix_chain", "seed": 103, "small": 0.002936429939218206, "large": 0.006666492352621429, "teacher": "every step of the program", "stopped": null, "sized": true, "seconds": 14.0}
+{"name": "shortest", "seed": 103, "small": 0.006888717661911789, "large": 0.01790790894949797, "teacher": "every step of the program", "stopped": null, "sized": true, "seconds": 17.0}
+{"name": "route", "seed": 103, "small": 1.2038266073803112e-05, "large": null, "teacher": "every step of the program", "stopped": null, "sized": false, "seconds": 8.9}
+{"name": "product", "seed": 103, "small": 0.0009978966038355298, "large": null, "teacher": "results and the gradient", "stopped": null, "sized": false, "seconds": 3.4}
+{"name": "stock, if", "seed": 104, "small": 0.27559299049243546, "large": null, "teacher": "results and the gradient", "stopped": null, "sized": true, "seconds": 11.1}
+{"name": "stock, list", "seed": 104, "small": 0.27559299049243546, "large": null, "teacher": "results and the gradient", "stopped": null, "sized": true, "seconds": 8.2}
+{"name": "stretch, max", "seed": 104, "small": null, "large": null, "teacher": null, "stopped": "RuntimeError: more than 512 ways through this code. Shorten its loops, or use bg.where, bg.min and bg.max, which do not branch", "sized": true, "seconds": 0.8}
+{"name": "neighbours, two names", "seed": 104, "small": 0.21144690814819267, "large": null, "teacher": "results and the gradient", "stopped": null, "sized": true, "seconds": 31.5}
+{"name": "shortest, min", "seed": 104, "small": null, "large": null, "teacher": null, "stopped": "RuntimeError: more than 512 ways through this code. Shorten its loops, or use bg.where, bg.min and bg.max, which do not branch", "sized": true, "seconds": 1.8}
+{"name": "shortest, function", "seed": 104, "small": null, "large": null, "teacher": null, "stopped": "RuntimeError: more than 512 ways through this code. Shorten its loops, or use bg.where, bg.min and bg.max, which do not branch", "sized": true, "seconds": 3.8}
+{"name": "matching", "seed": 104, "small": null, "large": null, "teacher": null, "stopped": "RuntimeError: more than 512 ways through this code. Shorten its loops, or use bg.where, bg.min and bg.max, which do not branch", "sized": true, "seconds": 3.6}
+{"name": "best_stretch", "seed": 104, "small": 0.0025100239526176338, "large": 0.0028440872970534542, "teacher": "every step of the program", "stopped": null, "sized": true, "seconds": 20.2}
+{"name": "project", "seed": 104, "small": 0.0007924139853468404, "large": 0.033654467389156076, "teacher": "every step of the program", "stopped": null, "sized": true, "seconds": 18.4}
+{"name": "align", "seed": 104, "small": 0.004073377496423099, "large": 0.003737050108742104, "teacher": "every step of the program", "stopped": null, "sized": true, "seconds": 64.0}
+{"name": "income_tax", "seed": 104, "small": 0.000873058192957459, "large": null, "teacher": "every step of the program", "stopped": null, "sized": false, "seconds": 10.4}
+{"name": "trip", "seed": 104, "small": 0.0006807306522824831, "large": null, "teacher": "every step of the program", "stopped": null, "sized": false, "seconds": 6.5}
+{"name": "reserve", "seed": 104, "small": 0.20926349722401894, "large": null, "teacher": "results and the gradient", "stopped": null, "sized": false, "seconds": 2.9}
+{"name": "stock, min", "seed": 105, "small": 0.3588413062732776, "large": null, "teacher": "results and the gradient", "stopped": null, "sized": true, "seconds": 7.9}
+{"name": "stock, backwards", "seed": 105, "small": 0.3588413062732776, "large": null, "teacher": "results and the gradient", "stopped": null, "sized": true, "seconds": 8.5}
+{"name": "stretch, if", "seed": 105, "small": null, "large": null, "teacher": null, "stopped": "RuntimeError: more than 512 ways through this code. Shorten its loops, or use bg.where, bg.min and bg.max, which do not branch", "sized": true, "seconds": 4.3}
+{"name": "neighbours, list", "seed": 105, "small": 0.2181891409247437, "large": null, "teacher": "results and the gradient", "stopped": null, "sized": true, "seconds": 31.0}
+{"name": "shortest, if", "seed": 105, "small": null, "large": null, "teacher": null, "stopped": "RuntimeError: more than 512 ways through this code. Shorten its loops, or use bg.where, bg.min and bg.max, which do not branch", "sized": true, "seconds": 7.3}
+{"name": "tax", "seed": 105, "small": 0.0010707166700338227, "large": null, "teacher": "every step of the program", "stopped": null, "sized": false, "seconds": 13.4}
+{"name": "matrices", "seed": 105, "small": null, "large": null, "teacher": null, "stopped": "RuntimeError: more than 512 ways through this code. Shorten its loops, or use bg.where, bg.min and bg.max, which do not branch", "sized": true, "seconds": 5.1}
+{"name": "no_neighbours", "seed": 105, "small": 0.0017210629288840775, "large": 0.006323995577553498, "teacher": "every step of the program", "stopped": null, "sized": true, "seconds": 19.6}
+{"name": "matrix_chain", "seed": 105, "small": 0.0035696216872058593, "large": 0.007269256536981811, "teacher": "every step of the program", "stopped": null, "sized": true, "seconds": 19.6}
+{"name": "shortest", "seed": 105, "small": 0.00591946104391505, "large": 0.016697909689160156, "teacher": "every step of the program", "stopped": null, "sized": true, "seconds": 20.7}
+{"name": "route", "seed": 105, "small": 0.00017774946717671758, "large": null, "teacher": "every step of the program", "stopped": null, "sized": false, "seconds": 5.7}
+{"name": "product", "seed": 105, "small": 0.0024591463137051423, "large": null, "teacher": "results and the gradient", "stopped": null, "sized": false, "seconds": 2.8}
+{"name": "stock, if", "seed": 106, "small": 0.35859156684360116, "large": null, "teacher": "results and the gradient", "stopped": null, "sized": true, "seconds": 10.8}
+{"name": "stock, list", "seed": 106, "small": 0.35859156684360116, "large": null, "teacher": "results and the gradient", "stopped": null, "sized": true, "seconds": 10.0}
+{"name": "stretch, max", "seed": 106, "small": null, "large": null, "teacher": null, "stopped": "RuntimeError: more than 512 ways through this code. Shorten its loops, or use bg.where, bg.min and bg.max, which do not branch", "sized": true, "seconds": 1.4}
+{"name": "neighbours, two names", "seed": 106, "small": 0.18641752560974614, "large": null, "teacher": "results and the gradient", "stopped": null, "sized": true, "seconds": 40.3}
+{"name": "shortest, min", "seed": 106, "small": null, "large": null, "teacher": null, "stopped": "RuntimeError: more than 512 ways through this code. Shorten its loops, or use bg.where, bg.min and bg.max, which do not branch", "sized": true, "seconds": 3.0}
+{"name": "shortest, function", "seed": 106, "small": null, "large": null, "teacher": null, "stopped": "RuntimeError: more than 512 ways through this code. Shorten its loops, or use bg.where, bg.min and bg.max, which do not branch", "sized": true, "seconds": 4.3}
+{"name": "matching", "seed": 106, "small": null, "large": null, "teacher": null, "stopped": "RuntimeError: more than 512 ways through this code. Shorten its loops, or use bg.where, bg.min and bg.max, which do not branch", "sized": true, "seconds": 10.3}
+{"name": "best_stretch", "seed": 106, "small": 0.002245574513011457, "large": 0.002486221938525478, "teacher": "every step of the program", "stopped": null, "sized": true, "seconds": 35.2}
+{"name": "project", "seed": 106, "small": 0.001152565313192482, "large": 0.02135390741211585, "teacher": "every step of the program", "stopped": null, "sized": true, "seconds": 32.2}
+{"name": "align", "seed": 106, "small": 0.003968274213846607, "large": 0.005184398361697788, "teacher": "every step of the program", "stopped": null, "sized": true, "seconds": 91.2}
+{"name": "income_tax", "seed": 106, "small": 0.00106409829689852, "large": null, "teacher": "every step of the program", "stopped": null, "sized": false, "seconds": 13.0}
+{"name": "trip", "seed": 106, "small": 0.0029191866021843526, "large": null, "teacher": "every step of the program", "stopped": null, "sized": false, "seconds": 6.6}
+{"name": "reserve", "seed": 106, "small": 0.19212786846446311, "large": null, "teacher": "results and the gradient", "stopped": null, "sized": false, "seconds": 2.9}
+{"name": "stock, min", "seed": 107, "small": 0.2639682595097977, "large": null, "teacher": "results and the gradient", "stopped": null, "sized": true, "seconds": 8.4}
+{"name": "stock, backwards", "seed": 107, "small": 0.2639682595097977, "large": null, "teacher": "results and the gradient", "stopped": null, "sized": true, "seconds": 9.1}
+{"name": "stretch, if", "seed": 107, "small": null, "large": null, "teacher": null, "stopped": "RuntimeError: more than 512 ways through this code. Shorten its loops, or use bg.where, bg.min and bg.max, which do not branch", "sized": true, "seconds": 1.7}
+{"name": "neighbours, list", "seed": 107, "small": 0.19186751569879523, "large": null, "teacher": "results and the gradient", "stopped": null, "sized": true, "seconds": 71.9}
+{"name": "shortest, if", "seed": 107, "small": null, "large": null, "teacher": null, "stopped": "RuntimeError: more than 512 ways through this code. Shorten its loops, or use bg.where, bg.min and bg.max, which do not branch", "sized": true, "seconds": 6.0}
+{"name": "tax", "seed": 107, "small": 0.001495947277662748, "large": null, "teacher": "every step of the program", "stopped": null, "sized": false, "seconds": 17.9}
+{"name": "matrices", "seed": 107, "small": null, "large": null, "teacher": null, "stopped": "RuntimeError: more than 512 ways through this code. Shorten its loops, or use bg.where, bg.min and bg.max, which do not branch", "sized": true, "seconds": 8.0}
+{"name": "no_neighbours", "seed": 107, "small": 0.0011238144245217644, "large": 0.005528261260005945, "teacher": "every step of the program", "stopped": null, "sized": true, "seconds": 25.9}
+{"name": "matrix_chain", "seed": 107, "small": 0.002617505251204624, "large": 0.005006210896964451, "teacher": "every step of the program", "stopped": null, "sized": true, "seconds": 28.7}
+{"name": "shortest", "seed": 107, "small": 0.004835352253214745, "large": 0.02671708232280707, "teacher": "every step of the program", "stopped": null, "sized": true, "seconds": 32.4}
+{"name": "route", "seed": 107, "small": 4.6388506922373886e-05, "large": null, "teacher": "every step of the program", "stopped": null, "sized": false, "seconds": 18.8}
+{"name": "product", "seed": 107, "small": 0.002501555656380377, "large": null, "teacher": "results and the gradient", "stopped": null, "sized": false, "seconds": 6.2}
+{"name": "stock, if", "seed": 108, "small": 0.3435865767566096, "large": null, "teacher": "results and the gradient", "stopped": null, "sized": true, "seconds": 17.9}
+{"name": "stock, list", "seed": 108, "small": 0.3435865767566096, "large": null, "teacher": "results and the gradient", "stopped": null, "sized": true, "seconds": 12.7}
+{"name": "stretch, max", "seed": 108, "small": null, "large": null, "teacher": null, "stopped": "RuntimeError: more than 512 ways through this code. Shorten its loops, or use bg.where, bg.min and bg.max, which do not branch", "sized": true, "seconds": 1.2}
+{"name": "neighbours, two names", "seed": 108, "small": 0.21753236340773144, "large": null, "teacher": "results and the gradient", "stopped": null, "sized": true, "seconds": 39.3}
+{"name": "shortest, min", "seed": 108, "small": null, "large": null, "teacher": null, "stopped": "RuntimeError: more than 512 ways through this code. Shorten its loops, or use bg.where, bg.min and bg.max, which do not branch", "sized": true, "seconds": 3.2}
+{"name": "shortest, function", "seed": 108, "small": null, "large": null, "teacher": null, "stopped": "RuntimeError: more than 512 ways through this code. Shorten its loops, or use bg.where, bg.min and bg.max, which do not branch", "sized": true, "seconds": 2.7}
+{"name": "matching", "seed": 108, "small": null, "large": null, "teacher": null, "stopped": "RuntimeError: more than 512 ways through this code. Shorten its loops, or use bg.where, bg.min and bg.max, which do not branch", "sized": true, "seconds": 3.3}
+{"name": "best_stretch", "seed": 108, "small": 0.0031626560065057302, "large": 0.002932750549977182, "teacher": "every step of the program", "stopped": null, "sized": true, "seconds": 31.3}
+{"name": "project", "seed": 108, "small": 0.0012548857789712049, "large": 0.013298800573875003, "teacher": "every step of the program", "stopped": null, "sized": true, "seconds": 29.7}
+{"name": "align", "seed": 108, "small": 0.003943328350037846, "large": 0.005505949870639863, "teacher": "every step of the program", "stopped": null, "sized": true, "seconds": 73.9}
+{"name": "income_tax", "seed": 108, "small": 0.0005082456770119088, "large": null, "teacher": "every step of the program", "stopped": null, "sized": false, "seconds": 11.1}
+{"name": "trip", "seed": 108, "small": 0.0022778190556051567, "large": null, "teacher": "every step of the program", "stopped": null, "sized": false, "seconds": 6.8}
+{"name": "reserve", "seed": 108, "small": 0.23436324040183057, "large": null, "teacher": "results and the gradient", "stopped": null, "sized": false, "seconds": 3.5}
+{"name": "stock, min", "seed": 109, "small": 0.354547160548611, "large": null, "teacher": "results and the gradient", "stopped": null, "sized": true, "seconds": 13.4}
+{"name": "stock, backwards", "seed": 109, "small": 0.354547160548611, "large": null, "teacher": "results and the gradient", "stopped": null, "sized": true, "seconds": 9.8}
+{"name": "stretch, if", "seed": 109, "small": null, "large": null, "teacher": null, "stopped": "RuntimeError: more than 512 ways through this code. Shorten its loops, or use bg.where, bg.min and bg.max, which do not branch", "sized": true, "seconds": 1.1}
+{"name": "neighbours, list", "seed": 109, "small": 0.19246681583735745, "large": null, "teacher": "results and the gradient", "stopped": null, "sized": true, "seconds": 54.1}
+{"name": "shortest, if", "seed": 109, "small": null, "large": null, "teacher": null, "stopped": "RuntimeError: more than 512 ways through this code. Shorten its loops, or use bg.where, bg.min and bg.max, which do not branch", "sized": true, "seconds": 5.8}
+{"name": "tax", "seed": 109, "small": 0.0006646723131089894, "large": null, "teacher": "every step of the program", "stopped": null, "sized": false, "seconds": 19.5}
+{"name": "matrices", "seed": 109, "small": null, "large": null, "teacher": null, "stopped": "RuntimeError: more than 512 ways through this code. Shorten its loops, or use bg.where, bg.min and bg.max, which do not branch", "sized": true, "seconds": 2.4}
+{"name": "no_neighbours", "seed": 109, "small": 0.0021180501777317996, "large": 0.0062553267178671185, "teacher": "every step of the program", "stopped": null, "sized": true, "seconds": 13.1}
+{"name": "matrix_chain", "seed": 109, "small": 0.0028429459743578513, "large": 0.006847869784283369, "teacher": "every step of the program", "stopped": null, "sized": true, "seconds": 15.8}
+{"name": "shortest", "seed": 109, "small": 0.006285821728721703, "large": 0.022214900877296738, "teacher": "every step of the program", "stopped": null, "sized": true, "seconds": 15.0}
+{"name": "route", "seed": 109, "small": 1.4240689700470634e-05, "large": null, "teacher": "every step of the program", "stopped": null, "sized": false, "seconds": 4.9}
+{"name": "product", "seed": 109, "small": 0.00225256708558652, "large": null, "teacher": "results and the gradient", "stopped": null, "sized": false, "seconds": 2.3}
+{"name": "stock, min", "seed": 100, "small": 0.30576826942523805, "large": null, "teacher": "results and the gradient", "stopped": null, "sized": true, "seconds": 9.7}
+{"name": "stock, backwards", "seed": 100, "small": 0.30576826942523805, "large": null, "teacher": "results and the gradient", "stopped": null, "sized": true, "seconds": 7.0}
+{"name": "stretch, if", "seed": 100, "small": null, "large": null, "teacher": null, "stopped": "RuntimeError: more than 512 ways through this code. Shorten its loops, or use bg.where, bg.min and bg.max, which do not branch", "sized": true, "seconds": 1.5}
+{"name": "neighbours, list", "seed": 100, "small": 0.19870834914884247, "large": null, "teacher": "results and the gradient", "stopped": null, "sized": true, "seconds": 29.3}
+{"name": "shortest, if", "seed": 100, "small": null, "large": null, "teacher": null, "stopped": "RuntimeError: more than 512 ways through this code. Shorten its loops, or use bg.where, bg.min and bg.max, which do not branch", "sized": true, "seconds": 2.5}
+{"name": "tax", "seed": 100, "small": 0.0014866794837675632, "large": null, "teacher": "every step of the program", "stopped": null, "sized": false, "seconds": 10.8}
+{"name": "matrices", "seed": 100, "small": null, "large": null, "teacher": null, "stopped": "RuntimeError: more than 512 ways through this code. Shorten its loops, or use bg.where, bg.min and bg.max, which do not branch", "sized": true, "seconds": 2.6}
+{"name": "no_neighbours", "seed": 100, "small": 0.0033085836794161773, "large": 0.007534420830174484, "teacher": "every step of the program", "stopped": null, "sized": true, "seconds": 15.5}
+{"name": "matrix_chain", "seed": 100, "small": 0.002797706979910753, "large": 0.005177795983273631, "teacher": "every step of the program", "stopped": null, "sized": true, "seconds": 16.9}
+{"name": "shortest", "seed": 100, "small": 0.0059743955195717185, "large": 0.05250405140397128, "teacher": "every step of the program", "stopped": null, "sized": true, "seconds": 15.8}
+{"name": "route", "seed": 100, "small": 3.4079925538535424e-05, "large": null, "teacher": "every step of the program", "stopped": null, "sized": false, "seconds": 8.4}
+{"name": "product", "seed": 100, "small": 0.0028462158271232766, "large": null, "teacher": "results and the gradient", "stopped": null, "sized": false, "seconds": 3.4}
+{"name": "stock, if", "seed": 101, "small": 0.3774162362527447, "large": null, "teacher": "results and the gradient", "stopped": null, "sized": true, "seconds": 6.9}
+{"name": "stock, list", "seed": 101, "small": 0.3774162362527447, "large": null, "teacher": "results and the gradient", "stopped": null, "sized": true, "seconds": 7.2}
+{"name": "stretch, max", "seed": 101, "small": null, "large": null, "teacher": null, "stopped": "RuntimeError: more than 512 ways through this code. Shorten its loops, or use bg.where, bg.min and bg.max, which do not branch", "sized": true, "seconds": 1.0}
+{"name": "neighbours, two names", "seed": 101, "small": 0.20652280059025582, "large": null, "teacher": "results and the gradient", "stopped": null, "sized": true, "seconds": 34.3}
+{"name": "shortest, min", "seed": 101, "small": null, "large": null, "teacher": null, "stopped": "RuntimeError: more than 512 ways through this code. Shorten its loops, or use bg.where, bg.min and bg.max, which do not branch", "sized": true, "seconds": 2.3}
+{"name": "shortest, function", "seed": 101, "small": null, "large": null, "teacher": null, "stopped": "RuntimeError: more than 512 ways through this code. Shorten its loops, or use bg.where, bg.min and bg.max, which do not branch", "sized": true, "seconds": 3.5}
+{"name": "matching", "seed": 101, "small": null, "large": null, "teacher": null, "stopped": "RuntimeError: more than 512 ways through this code. Shorten its loops, or use bg.where, bg.min and bg.max, which do not branch", "sized": true, "seconds": 3.7}
+{"name": "best_stretch", "seed": 101, "small": 0.0016256267772820784, "large": 0.002233863507381791, "teacher": "every step of the program", "stopped": null, "sized": true, "seconds": 25.3}
+{"name": "project", "seed": 101, "small": 0.000988374705202226, "large": 0.008503153590474627, "teacher": "every step of the program", "stopped": null, "sized": true, "seconds": 21.8}
+{"name": "align", "seed": 101, "small": 0.005441027961633401, "large": 0.005588354794711672, "teacher": "every step of the program", "stopped": null, "sized": true, "seconds": 47.7}
+{"name": "income_tax", "seed": 101, "small": 0.000576009356769747, "large": null, "teacher": "every step of the program", "stopped": null, "sized": false, "seconds": 15.0}
+{"name": "trip", "seed": 101, "small": 0.002154041727325326, "large": null, "teacher": "every step of the program", "stopped": null, "sized": false, "seconds": 10.5}
+{"name": "reserve", "seed": 101, "small": 0.19678610047394252, "large": null, "teacher": "results and the gradient", "stopped": null, "sized": false, "seconds": 5.1}
+{"name": "stock, min", "seed": 102, "small": 0.3007674707620388, "large": null, "teacher": "results and the gradient", "stopped": null, "sized": true, "seconds": 8.1}
+{"name": "stock, backwards", "seed": 102, "small": 0.3007674707620388, "large": null, "teacher": "results and the gradient", "stopped": null, "sized": true, "seconds": 7.6}
+{"name": "stretch, if", "seed": 102, "small": null, "large": null, "teacher": null, "stopped": "RuntimeError: more than 512 ways through this code. Shorten its loops, or use bg.where, bg.min and bg.max, which do not branch", "sized": true, "seconds": 1.4}
+{"name": "neighbours, list", "seed": 102, "small": 0.20129832258079164, "large": null, "teacher": "results and the gradient", "stopped": null, "sized": true, "seconds": 30.4}
+{"name": "shortest, if", "seed": 102, "small": null, "large": null, "teacher": null, "stopped": "RuntimeError: more than 512 ways through this code. Shorten its loops, or use bg.where, bg.min and bg.max, which do not branch", "sized": true, "seconds": 2.5}
+{"name": "tax", "seed": 102, "small": 0.0005188100312215983, "large": null, "teacher": "every step of the program", "stopped": null, "sized": false, "seconds": 6.1}
+{"name": "matrices", "seed": 102, "small": null, "large": null, "teacher": null, "stopped": "RuntimeError: more than 512 ways through this code. Shorten its loops, or use bg.where, bg.min and bg.max, which do not branch", "sized": true, "seconds": 3.5}
+{"name": "no_neighbours", "seed": 102, "small": 0.0018739133899114127, "large": 0.005074964724625813, "teacher": "every step of the program", "stopped": null, "sized": true, "seconds": 12.5}
+{"name": "matrix_chain", "seed": 102, "small": 0.0035909002456154166, "large": 0.007242190210810887, "teacher": "every step of the program", "stopped": null, "sized": true, "seconds": 14.0}
+{"name": "shortest", "seed": 102, "small": 0.0063283110680845646, "large": 0.03339926661856737, "teacher": "every step of the program", "stopped": null, "sized": true, "seconds": 13.1}
+{"name": "route", "seed": 102, "small": 5.174377936758363e-05, "large": null, "teacher": "every step of the program", "stopped": null, "sized": false, "seconds": 5.2}
+{"name": "product", "seed": 102, "small": 0.0010274589064570231, "large": null, "teacher": "results and the gradient", "stopped": null, "sized": false, "seconds": 2.2}
+{"name": "stock, if", "seed": 103, "small": 0.3579662953126201, "large": null, "teacher": "results and the gradient", "stopped": null, "sized": true, "seconds": 6.7}
+{"name": "stock, list", "seed": 103, "small": 0.3579662953126201, "large": null, "teacher": "results and the gradient", "stopped": null, "sized": true, "seconds": 6.6}
+{"name": "stretch, max", "seed": 103, "small": null, "large": null, "teacher": null, "stopped": "RuntimeError: more than 512 ways through this code. Shorten its loops, or use bg.where, bg.min and bg.max, which do not branch", "sized": true, "seconds": 0.9}
+{"name": "neighbours, two names", "seed": 103, "small": 0.22075266468840823, "large": null, "teacher": "results and the gradient", "stopped": null, "sized": true, "seconds": 30.8}
+{"name": "shortest, min", "seed": 103, "small": null, "large": null, "teacher": null, "stopped": "RuntimeError: more than 512 ways through this code. Shorten its loops, or use bg.where, bg.min and bg.max, which do not branch", "sized": true, "seconds": 2.1}
+{"name": "shortest, function", "seed": 103, "small": null, "large": null, "teacher": null, "stopped": "RuntimeError: more than 512 ways through this code. Shorten its loops, or use bg.where, bg.min and bg.max, which do not branch", "sized": true, "seconds": 2.3}
+{"name": "matching", "seed": 103, "small": null, "large": null, "teacher": null, "stopped": "RuntimeError: more than 512 ways through this code. Shorten its loops, or use bg.where, bg.min and bg.max, which do not branch", "sized": true, "seconds": 5.2}
+{"name": "best_stretch", "seed": 103, "small": 0.0017587527661508465, "large": 0.0030943558902059615, "teacher": "every step of the program", "stopped": null, "sized": true, "seconds": 15.9}
+{"name": "project", "seed": 103, "small": 0.0005653776152589296, "large": 0.007169561370289635, "teacher": "every step of the program", "stopped": null, "sized": true, "seconds": 17.7}
+{"name": "align", "seed": 103, "small": 0.005601326883936873, "large": 0.00567540996544533, "teacher": "every step of the program", "stopped": null, "sized": true, "seconds": 54.2}
+{"name": "income_tax", "seed": 103, "small": 0.0005946687127477572, "large": null, "teacher": "every step of the program", "stopped": null, "sized": false, "seconds": 12.7}
+{"name": "trip", "seed": 103, "small": 0.0024062938255258533, "large": null, "teacher": "every step of the program", "stopped": null, "sized": false, "seconds": 7.1}
+{"name": "reserve", "seed": 103, "small": 0.19038369884734524, "large": null, "teacher": "results and the gradient", "stopped": null, "sized": false, "seconds": 2.7}
+{"name": "stock, min", "seed": 104, "small": 0.27559299049243546, "large": null, "teacher": "results and the gradient", "stopped": null, "sized": true, "seconds": 7.8}
+{"name": "stock, backwards", "seed": 104, "small": 0.27559299049243546, "large": null, "teacher": "results and the gradient", "stopped": null, "sized": true, "seconds": 8.2}
+{"name": "stretch, if", "seed": 104, "small": null, "large": null, "teacher": null, "stopped": "RuntimeError: more than 512 ways through this code. Shorten its loops, or use bg.where, bg.min and bg.max, which do not branch", "sized": true, "seconds": 1.1}
+{"name": "neighbours, list", "seed": 104, "small": 0.21144690814819267, "large": null, "teacher": "results and the gradient", "stopped": null, "sized": true, "seconds": 31.7}
+{"name": "shortest, if", "seed": 104, "small": null, "large": null, "teacher": null, "stopped": "RuntimeError: more than 512 ways through this code. Shorten its loops, or use bg.where, bg.min and bg.max, which do not branch", "sized": true, "seconds": 6.1}
+{"name": "tax", "seed": 104, "small": 0.0005392624132093498, "large": null, "teacher": "every step of the program", "stopped": null, "sized": false, "seconds": 6.5}
+{"name": "matrices", "seed": 104, "small": null, "large": null, "teacher": null, "stopped": "RuntimeError: more than 512 ways through this code. Shorten its loops, or use bg.where, bg.min and bg.max, which do not branch", "sized": true, "seconds": 2.1}
+{"name": "no_neighbours", "seed": 104, "small": 0.002061112383974349, "large": 0.004804210448763429, "teacher": "every step of the program", "stopped": null, "sized": true, "seconds": 11.0}
+{"name": "matrix_chain", "seed": 104, "small": 0.003195172542336959, "large": 0.006281833225707852, "teacher": "every step of the program", "stopped": null, "sized": true, "seconds": 12.3}
+{"name": "shortest", "seed": 104, "small": 0.007511571052019573, "large": 0.019734244876643797, "teacher": "every step of the program", "stopped": null, "sized": true, "seconds": 14.2}
+{"name": "route", "seed": 104, "small": 3.034271780234432e-05, "large": null, "teacher": "every step of the program", "stopped": null, "sized": false, "seconds": 8.2}
+{"name": "product", "seed": 104, "small": 0.0018285625330351752, "large": null, "teacher": "results and the gradient", "stopped": null, "sized": false, "seconds": 3.3}
+{"name": "stock, if", "seed": 105, "small": 0.3588413062732776, "large": null, "teacher": "results and the gradient", "stopped": null, "sized": true, "seconds": 10.6}
+{"name": "stock, list", "seed": 105, "small": 0.3588413062732776, "large": null, "teacher": "results and the gradient", "stopped": null, "sized": true, "seconds": 10.2}
+{"name": "stretch, max", "seed": 105, "small": null, "large": null, "teacher": null, "stopped": "RuntimeError: more than 512 ways through this code. Shorten its loops, or use bg.where, bg.min and bg.max, which do not branch", "sized": true, "seconds": 1.7}
+{"name": "neighbours, two names", "seed": 105, "small": 0.2181891409247437, "large": null, "teacher": "results and the gradient", "stopped": null, "sized": true, "seconds": 40.1}
+{"name": "shortest, min", "seed": 105, "small": null, "large": null, "teacher": null, "stopped": "RuntimeError: more than 512 ways through this code. Shorten its loops, or use bg.where, bg.min and bg.max, which do not branch", "sized": true, "seconds": 2.8}
+{"name": "shortest, function", "seed": 105, "small": null, "large": null, "teacher": null, "stopped": "RuntimeError: more than 512 ways through this code. Shorten its loops, or use bg.where, bg.min and bg.max, which do not branch", "sized": true, "seconds": 2.8}
+{"name": "matching", "seed": 105, "small": null, "large": null, "teacher": null, "stopped": "RuntimeError: more than 512 ways through this code. Shorten its loops, or use bg.where, bg.min and bg.max, which do not branch", "sized": true, "seconds": 7.8}
+{"name": "best_stretch", "seed": 105, "small": 0.001180760499394872, "large": 0.002009820759263607, "teacher": "every step of the program", "stopped": null, "sized": true, "seconds": 18.2}
+{"name": "project", "seed": 105, "small": 0.0012457079251338493, "large": 0.02092392321486642, "teacher": "every step of the program", "stopped": null, "sized": true, "seconds": 23.0}
+{"name": "align", "seed": 105, "small": 0.003943457869467538, "large": 0.004424571712019612, "teacher": "every step of the program", "stopped": null, "sized": true, "seconds": 83.5}
+{"name": "income_tax", "seed": 105, "small": 0.00025680735516400596, "large": null, "teacher": "every step of the program", "stopped": null, "sized": false, "seconds": 9.7}
+{"name": "trip", "seed": 105, "small": 0.0008218548177876796, "large": null, "teacher": "every step of the program", "stopped": null, "sized": false, "seconds": 7.6}
+{"name": "reserve", "seed": 105, "small": 0.21627572619824642, "large": null, "teacher": "results and the gradient", "stopped": null, "sized": false, "seconds": 3.4}
+{"name": "stock, min", "seed": 106, "small": 0.35859156684360116, "large": null, "teacher": "results and the gradient", "stopped": null, "sized": true, "seconds": 10.1}
+{"name": "stock, backwards", "seed": 106, "small": 0.35859156684360116, "large": null, "teacher": "results and the gradient", "stopped": null, "sized": true, "seconds": 8.9}
+{"name": "stretch, if", "seed": 106, "small": null, "large": null, "teacher": null, "stopped": "RuntimeError: more than 512 ways through this code. Shorten its loops, or use bg.where, bg.min and bg.max, which do not branch", "sized": true, "seconds": 1.4}
+{"name": "neighbours, list", "seed": 106, "small": 0.18641752560974614, "large": null, "teacher": "results and the gradient", "stopped": null, "sized": true, "seconds": 43.4}
+{"name": "shortest, if", "seed": 106, "small": null, "large": null, "teacher": null, "stopped": "RuntimeError: more than 512 ways through this code. Shorten its loops, or use bg.where, bg.min and bg.max, which do not branch", "sized": true, "seconds": 6.4}
+{"name": "tax", "seed": 106, "small": 0.0056963969865134, "large": null, "teacher": "every step of the program", "stopped": null, "sized": false, "seconds": 13.5}
+{"name": "matrices", "seed": 106, "small": null, "large": null, "teacher": null, "stopped": "RuntimeError: more than 512 ways through this code. Shorten its loops, or use bg.where, bg.min and bg.max, which do not branch", "sized": true, "seconds": 5.3}
+{"name": "no_neighbours", "seed": 106, "small": 0.0018680893703724077, "large": 0.01034035243767728, "teacher": "every step of the program", "stopped": null, "sized": true, "seconds": 21.6}
+{"name": "matrix_chain", "seed": 106, "small": 0.0027713703911716302, "large": 0.005284031978219271, "teacher": "every step of the program", "stopped": null, "sized": true, "seconds": 17.2}
+{"name": "shortest", "seed": 106, "small": 0.0055590744546991306, "large": 0.022894254291395657, "teacher": "every step of the program", "stopped": null, "sized": true, "seconds": 20.3}
+{"name": "route", "seed": 106, "small": 1.507962489121086e-05, "large": null, "teacher": "every step of the program", "stopped": null, "sized": false, "seconds": 17.3}
+{"name": "product", "seed": 106, "small": 0.0012521056524055893, "large": null, "teacher": "results and the gradient", "stopped": null, "sized": false, "seconds": 9.0}
+{"name": "stock, if", "seed": 107, "small": 0.2639682595097977, "large": null, "teacher": "results and the gradient", "stopped": null, "sized": true, "seconds": 33.4}
+{"name": "stock, list", "seed": 107, "small": 0.2639682595097977, "large": null, "teacher": "results and the gradient", "stopped": null, "sized": true, "seconds": 15.6}
+{"name": "stretch, max", "seed": 107, "small": null, "large": null, "teacher": null, "stopped": "RuntimeError: more than 512 ways through this code. Shorten its loops, or use bg.where, bg.min and bg.max, which do not branch", "sized": true, "seconds": 1.0}
+{"name": "neighbours, two names", "seed": 107, "small": 0.19186751569879523, "large": null, "teacher": "results and the gradient", "stopped": null, "sized": true, "seconds": 36.7}
+{"name": "shortest, min", "seed": 107, "small": null, "large": null, "teacher": null, "stopped": "RuntimeError: more than 512 ways through this code. Shorten its loops, or use bg.where, bg.min and bg.max, which do not branch", "sized": true, "seconds": 6.4}
+{"name": "shortest, function", "seed": 107, "small": null, "large": null, "teacher": null, "stopped": "RuntimeError: more than 512 ways through this code. Shorten its loops, or use bg.where, bg.min and bg.max, which do not branch", "sized": true, "seconds": 3.3}
+{"name": "matching", "seed": 107, "small": null, "large": null, "teacher": null, "stopped": "RuntimeError: more than 512 ways through this code. Shorten its loops, or use bg.where, bg.min and bg.max, which do not branch", "sized": true, "seconds": 5.9}
+{"name": "best_stretch", "seed": 107, "small": 0.0014916303836224507, "large": 0.0022182679482765835, "teacher": "every step of the program", "stopped": null, "sized": true, "seconds": 31.8}
+{"name": "project", "seed": 107, "small": 0.0016778213408510695, "large": 0.012456377823950844, "teacher": "every step of the program", "stopped": null, "sized": true, "seconds": 33.1}
+{"name": "align", "seed": 107, "small": 0.004697966276706235, "large": 0.00557774427227185, "teacher": "every step of the program", "stopped": null, "sized": true, "seconds": 109.5}
+{"name": "income_tax", "seed": 107, "small": 0.0007778416583396353, "large": null, "teacher": "every step of the program", "stopped": null, "sized": false, "seconds": 23.3}
+{"name": "trip", "seed": 107, "small": 0.0011220098227446413, "large": null, "teacher": "every step of the program", "stopped": null, "sized": false, "seconds": 12.7}
+{"name": "reserve", "seed": 107, "small": 0.16532128384793165, "large": null, "teacher": "results and the gradient", "stopped": null, "sized": false, "seconds": 5.7}
+{"name": "stock, min", "seed": 108, "small": 0.3435865767566096, "large": null, "teacher": "results and the gradient", "stopped": null, "sized": true, "seconds": 15.7}
+{"name": "stock, backwards", "seed": 108, "small": 0.3435865767566096, "large": null, "teacher": "results and the gradient", "stopped": null, "sized": true, "seconds": 9.3}
+{"name": "stretch, if", "seed": 108, "small": null, "large": null, "teacher": null, "stopped": "RuntimeError: more than 512 ways through this code. Shorten its loops, or use bg.where, bg.min and bg.max, which do not branch", "sized": true, "seconds": 1.4}
+{"name": "neighbours, list", "seed": 108, "small": 0.21753236340773144, "large": null, "teacher": "results and the gradient", "stopped": null, "sized": true, "seconds": 37.8}
+{"name": "shortest, if", "seed": 108, "small": null, "large": null, "teacher": null, "stopped": "RuntimeError: more than 512 ways through this code. Shorten its loops, or use bg.where, bg.min and bg.max, which do not branch", "sized": true, "seconds": 2.7}
+{"name": "tax", "seed": 108, "small": 0.0025356828630096044, "large": null, "teacher": "every step of the program", "stopped": null, "sized": false, "seconds": 10.6}
+{"name": "matrices", "seed": 108, "small": null, "large": null, "teacher": null, "stopped": "RuntimeError: more than 512 ways through this code. Shorten its loops, or use bg.where, bg.min and bg.max, which do not branch", "sized": true, "seconds": 2.9}
+{"name": "no_neighbours", "seed": 108, "small": 0.0028936225547000036, "large": 0.006431273069373548, "teacher": "every step of the program", "stopped": null, "sized": true, "seconds": 17.1}
+{"name": "matrix_chain", "seed": 108, "small": 0.0031408083750991134, "large": 0.007100833008255492, "teacher": "every step of the program", "stopped": null, "sized": true, "seconds": 19.3}
+{"name": "shortest", "seed": 108, "small": 0.004823014017284231, "large": 0.02306953948377318, "teacher": "every step of the program", "stopped": null, "sized": true, "seconds": 21.2}
+{"name": "route", "seed": 108, "small": 6.524046304913824e-05, "large": null, "teacher": "every step of the program", "stopped": null, "sized": false, "seconds": 9.3}
+{"name": "product", "seed": 108, "small": 0.002532353655891225, "large": null, "teacher": "results and the gradient", "stopped": null, "sized": false, "seconds": 4.1}
+{"name": "stock, if", "seed": 109, "small": 0.354547160548611, "large": null, "teacher": "results and the gradient", "stopped": null, "sized": true, "seconds": 11.2}
+{"name": "stock, list", "seed": 109, "small": 0.354547160548611, "large": null, "teacher": "results and the gradient", "stopped": null, "sized": true, "seconds": 17.1}
+{"name": "stretch, max", "seed": 109, "small": null, "large": null, "teacher": null, "stopped": "RuntimeError: more than 512 ways through this code. Shorten its loops, or use bg.where, bg.min and bg.max, which do not branch", "sized": true, "seconds": 1.3}
+{"name": "neighbours, two names", "seed": 109, "small": 0.19246681583735745, "large": null, "teacher": "results and the gradient", "stopped": null, "sized": true, "seconds": 41.1}
+{"name": "shortest, min", "seed": 109, "small": null, "large": null, "teacher": null, "stopped": "RuntimeError: more than 512 ways through this code. Shorten its loops, or use bg.where, bg.min and bg.max, which do not branch", "sized": true, "seconds": 2.5}
+{"name": "shortest, function", "seed": 109, "small": null, "large": null, "teacher": null, "stopped": "RuntimeError: more than 512 ways through this code. Shorten its loops, or use bg.where, bg.min and bg.max, which do not branch", "sized": true, "seconds": 2.0}
+{"name": "matching", "seed": 109, "small": null, "large": null, "teacher": null, "stopped": "RuntimeError: more than 512 ways through this code. Shorten its loops, or use bg.where, bg.min and bg.max, which do not branch", "sized": true, "seconds": 8.3}
+{"name": "best_stretch", "seed": 109, "small": 0.0018097597093150132, "large": 0.0025351486964376685, "teacher": "every step of the program", "stopped": null, "sized": true, "seconds": 22.0}
+{"name": "project", "seed": 109, "small": 0.0024735710497253405, "large": 0.054012107256799724, "teacher": "every step of the program", "stopped": null, "sized": true, "seconds": 28.1}
+{"name": "align", "seed": 109, "small": 0.004078134732052733, "large": 0.005196700394933865, "teacher": "every step of the program", "stopped": null, "sized": true, "seconds": 64.3}
+{"name": "income_tax", "seed": 109, "small": 0.0007207974931403841, "large": null, "teacher": "every step of the program", "stopped": null, "sized": false, "seconds": 11.5}
+{"name": "trip", "seed": 109, "small": 0.0016865634359836898, "large": null, "teacher": "every step of the program", "stopped": null, "sized": false, "seconds": 7.0}
+{"name": "reserve", "seed": 109, "small": 0.21448063979874854, "large": null, "teacher": "results and the gradient", "stopped": null, "sized": false, "seconds": 2.9}

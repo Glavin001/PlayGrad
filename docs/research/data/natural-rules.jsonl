@@ -1,0 +1,250 @@
+{"name": "stock, if", "seed": 100, "small": 0.0, "large": 0.0, "teacher": "every step of the program", "stopped": null, "sized": true, "seconds": 14.4}
+{"name": "neighbours, list", "seed": 101, "small": 1.1455050812282785e-10, "large": 2.1407189130208124e-07, "teacher": "every step of the program", "stopped": null, "sized": true, "seconds": 6.3}
+{"name": "best_stretch", "seed": 102, "small": 1.4351112329086572e-10, "large": 6.913606996281174e-08, "teacher": "every step of the program", "stopped": null, "sized": true, "seconds": 9.2}
+{"name": "route", "seed": 103, "small": 0.0, "large": null, "teacher": "every step of the program", "stopped": null, "sized": false, "seconds": 10.7}
+{"name": "stock, backwards", "seed": 105, "small": 0.0, "large": 0.0, "teacher": "every step of the program", "stopped": null, "sized": true, "seconds": 2.7}
+{"name": "shortest, function", "seed": 106, "small": 0.0, "large": 1.5952139210093897e-07, "teacher": "every step of the program", "stopped": null, "sized": true, "seconds": 4.0}
+{"name": "matrix_chain", "seed": 107, "small": 0.001177571371955927, "large": 0.0015908409254619862, "teacher": "every step of the program", "stopped": null, "sized": true, "seconds": 25.4}
+{"name": "reserve", "seed": 108, "small": 0.0, "large": null, "teacher": "every step of the program", "stopped": null, "sized": false, "seconds": 1.8}
+{"name": "stock, min", "seed": 100, "small": 0.0, "large": 0.0, "teacher": "every step of the program", "stopped": null, "sized": true, "seconds": 14.7}
+{"name": "shortest, min", "seed": 101, "small": 0.0, "large": 1.5952139210093897e-07, "teacher": "every step of the program", "stopped": null, "sized": true, "seconds": 6.8}
+{"name": "no_neighbours", "seed": 102, "small": 2.06750303534748e-10, "large": 2.7653959667361717e-07, "teacher": "every step of the program", "stopped": null, "sized": true, "seconds": 5.9}
+{"name": "trip", "seed": 103, "small": 0.0, "large": null, "teacher": "every step of the program", "stopped": null, "sized": false, "seconds": 5.0}
+{"name": "stretch, max", "seed": 105, "small": 0.0, "large": 6.058402349926355e-08, "teacher": "every step of the program", "stopped": null, "sized": true, "seconds": 6.5}
+{"name": "tax", "seed": 106, "small": 6.349322290638843e-08, "large": null, "teacher": "every step of the program", "stopped": null, "sized": false, "seconds": 4.1}
+{"name": "align", "seed": 107, "small": 2.7793830864425637e-09, "large": 1.6158709164109262e-07, "teacher": "every step of the program", "stopped": null, "sized": true, "seconds": 19.2}
+{"name": "stock, if", "seed": 109, "small": 0.0, "large": 0.0, "teacher": "every step of the program", "stopped": null, "sized": true, "seconds": 2.4}
+{"name": "stock, list", "seed": 100, "small": 0.0, "large": 0.0, "teacher": "every step of the program", "stopped": null, "sized": true, "seconds": 14.4}
+{"name": "shortest, if", "seed": 101, "small": 0.0, "large": 1.5952139210093897e-07, "teacher": "every step of the program", "stopped": null, "sized": true, "seconds": 8.6}
+{"name": "project", "seed": 102, "small": 0.0, "large": 2.628889051681039e-07, "teacher": "every step of the program", "stopped": null, "sized": true, "seconds": 10.3}
+{"name": "product", "seed": 103, "small": 0.0009978906748421518, "large": null, "teacher": "results and the gradient", "stopped": null, "sized": false, "seconds": 8.1}
+{"name": "stretch, if", "seed": 105, "small": 0.0, "large": 6.058402349926355e-08, "teacher": "every step of the program", "stopped": null, "sized": true, "seconds": 8.9}
+{"name": "matching", "seed": 106, "small": 2.29053616764898e-09, "large": 1.2650781529213918e-07, "teacher": "every step of the program", "stopped": null, "sized": true, "seconds": 8.9}
+{"name": "shortest", "seed": 107, "small": 0.0, "large": 1.622581602862958e-07, "teacher": "every step of the program", "stopped": null, "sized": true, "seconds": 7.1}
+{"name": "stock, min", "seed": 109, "small": 0.0, "large": 0.0, "teacher": "every step of the program", "stopped": null, "sized": true, "seconds": 2.6}
+{"name": "stock, backwards", "seed": 100, "small": 0.0, "large": 0.0, "teacher": "every step of the program", "stopped": null, "sized": true, "seconds": 14.1}
+{"name": "shortest, function", "seed": 101, "small": 0.0, "large": 1.5952139210093897e-07, "teacher": "every step of the program", "stopped": null, "sized": true, "seconds": 3.3}
+{"name": "matrix_chain", "seed": 102, "small": 0.0014278488520776092, "large": 0.0024894014633677726, "teacher": "every step of the program", "stopped": null, "sized": true, "seconds": 32.4}
+{"name": "reserve", "seed": 103, "small": 0.0, "large": null, "teacher": "every step of the program", "stopped": null, "sized": false, "seconds": 6.2}
+{"name": "neighbours, two names", "seed": 105, "small": 0.0, "large": 2.1407189130208124e-07, "teacher": "every step of the program", "stopped": null, "sized": true, "seconds": 5.3}
+{"name": "matrices", "seed": 106, "small": 0.0010087823541663561, "large": 0.0011171007605763998, "teacher": "every step of the program", "stopped": null, "sized": true, "seconds": 20.5}
+{"name": "income_tax", "seed": 107, "small": 4.238909253582082e-08, "large": null, "teacher": "every step of the program", "stopped": null, "sized": false, "seconds": 4.2}
+{"name": "stock, list", "seed": 109, "small": 0.0, "large": 0.0, "teacher": "every step of the program", "stopped": null, "sized": true, "seconds": 1.6}
+{"name": "stretch, max", "seed": 100, "small": 1.3233715224395029e-10, "large": 6.057275746549655e-08, "teacher": "every step of the program", "stopped": null, "sized": true, "seconds": 14.2}
+{"name": "tax", "seed": 101, "small": 6.533307199528796e-08, "large": null, "teacher": "every step of the program", "stopped": null, "sized": false, "seconds": 3.7}
+{"name": "align", "seed": 102, "small": 1.7622026818767232e-09, "large": 1.6084947277223513e-07, "teacher": "every step of the program", "stopped": null, "sized": true, "seconds": 25.5}
+{"name": "stock, if", "seed": 104, "small": 0.0, "large": 0.0, "teacher": "every step of the program", "stopped": null, "sized": true, "seconds": 4.3}
+{"name": "neighbours, list", "seed": 105, "small": 0.0, "large": 2.1407189130208124e-07, "teacher": "every step of the program", "stopped": null, "sized": true, "seconds": 5.2}
+{"name": "best_stretch", "seed": 106, "small": 0.0, "large": 6.91462456798659e-08, "teacher": "every step of the program", "stopped": null, "sized": true, "seconds": 5.2}
+{"name": "route", "seed": 107, "small": 0.0, "large": null, "teacher": "every step of the program", "stopped": null, "sized": false, "seconds": 8.2}
+{"name": "stock, backwards", "seed": 109, "small": 0.0, "large": 0.0, "teacher": "every step of the program", "stopped": null, "sized": true, "seconds": 2.0}
+{"name": "stretch, if", "seed": 100, "small": 1.3239312836745102e-10, "large": 6.057275746549655e-08, "teacher": "every step of the program", "stopped": null, "sized": true, "seconds": 17.7}
+{"name": "matching", "seed": 101, "small": 2.1730617043924292e-09, "large": 1.2650781529213918e-07, "teacher": "every step of the program", "stopped": null, "sized": true, "seconds": 14.9}
+{"name": "shortest", "seed": 102, "small": 0.0, "large": 1.622581602862958e-07, "teacher": "every step of the program", "stopped": null, "sized": true, "seconds": 9.7}
+{"name": "stock, min", "seed": 104, "small": 0.0, "large": 0.0, "teacher": "every step of the program", "stopped": null, "sized": true, "seconds": 7.2}
+{"name": "shortest, min", "seed": 105, "small": 0.0, "large": 1.5952139210093897e-07, "teacher": "every step of the program", "stopped": null, "sized": true, "seconds": 3.3}
+{"name": "no_neighbours", "seed": 106, "small": 0.0, "large": 2.7653959667361717e-07, "teacher": "every step of the program", "stopped": null, "sized": true, "seconds": 4.0}
+{"name": "trip", "seed": 107, "small": 0.0, "large": null, "teacher": "every step of the program", "stopped": null, "sized": false, "seconds": 4.2}
+{"name": "stretch, max", "seed": 109, "small": 1.4990182787884092e-11, "large": 6.058402349926355e-08, "teacher": "every step of the program", "stopped": null, "sized": true, "seconds": 3.2}
+{"name": "neighbours, two names", "seed": 100, "small": 2.2499836257392068e-10, "large": 2.1407189130208124e-07, "teacher": "every step of the program", "stopped": null, "sized": true, "seconds": 16.6}
+{"name": "matrices", "seed": 101, "small": 0.0008730985959918878, "large": 0.00095361188266841, "teacher": "every step of the program", "stopped": null, "sized": true, "seconds": 28.3}
+{"name": "income_tax", "seed": 102, "small": 4.139630467774485e-08, "large": null, "teacher": "every step of the program", "stopped": null, "sized": false, "seconds": 5.9}
+{"name": "stock, list", "seed": 104, "small": 0.0, "large": 0.0, "teacher": "every step of the program", "stopped": null, "sized": true, "seconds": 2.8}
+{"name": "shortest, if", "seed": 105, "small": 0.0, "large": 1.5952139210093897e-07, "teacher": "every step of the program", "stopped": null, "sized": true, "seconds": 6.4}
+{"name": "project", "seed": 106, "small": 0.0, "large": 2.628889051681039e-07, "teacher": "every step of the program", "stopped": null, "sized": true, "seconds": 5.3}
+{"name": "product", "seed": 107, "small": 0.002501539800746514, "large": null, "teacher": "results and the gradient", "stopped": null, "sized": false, "seconds": 5.8}
+{"name": "stretch, if", "seed": 109, "small": 7.402455952710854e-11, "large": 6.058402349926355e-08, "teacher": "every step of the program", "stopped": null, "sized": true, "seconds": 7.0}
+{"name": "neighbours, list", "seed": 100, "small": 1.6874876538212662e-10, "large": 2.1407189130208124e-07, "teacher": "every step of the program", "stopped": null, "sized": true, "seconds": 14.3}
+{"name": "best_stretch", "seed": 101, "small": 5.2562220695554864e-11, "large": 6.91462456798659e-08, "teacher": "every step of the program", "stopped": null, "sized": true, "seconds": 11.4}
+{"name": "route", "seed": 102, "small": 0.0, "large": null, "teacher": "every step of the program", "stopped": null, "sized": false, "seconds": 11.6}
+{"name": "stock, backwards", "seed": 104, "small": 0.0, "large": 0.0, "teacher": "every step of the program", "stopped": null, "sized": true, "seconds": 2.8}
+{"name": "shortest, function", "seed": 105, "small": 0.0, "large": 1.5952139210093897e-07, "teacher": "every step of the program", "stopped": null, "sized": true, "seconds": 3.6}
+{"name": "matrix_chain", "seed": 106, "small": 0.0009345633684782195, "large": 0.0013203455002662448, "teacher": "every step of the program", "stopped": null, "sized": true, "seconds": 26.0}
+{"name": "reserve", "seed": 107, "small": 0.0, "large": null, "teacher": "every step of the program", "stopped": null, "sized": false, "seconds": 3.0}
+{"name": "neighbours, two names", "seed": 109, "small": 0.0, "large": 2.1407189130208124e-07, "teacher": "every step of the program", "stopped": null, "sized": true, "seconds": 5.2}
+{"name": "shortest, min", "seed": 100, "small": 0.0, "large": 1.5952139210093897e-07, "teacher": "every step of the program", "stopped": null, "sized": true, "seconds": 14.2}
+{"name": "no_neighbours", "seed": 101, "small": 0.0, "large": 2.7653959667361717e-07, "teacher": "every step of the program", "stopped": null, "sized": true, "seconds": 5.2}
+{"name": "trip", "seed": 102, "small": 0.0, "large": null, "teacher": "every step of the program", "stopped": null, "sized": false, "seconds": 8.3}
+{"name": "stretch, max", "seed": 104, "small": 2.8807553095125168e-11, "large": 6.058402349926355e-08, "teacher": "every step of the program", "stopped": null, "sized": true, "seconds": 6.3}
+{"name": "tax", "seed": 105, "small": 5.4259888072048306e-08, "large": null, "teacher": "every step of the program", "stopped": null, "sized": false, "seconds": 4.3}
+{"name": "align", "seed": 106, "small": 2.804189979023517e-09, "large": 1.6158709164109262e-07, "teacher": "every step of the program", "stopped": null, "sized": true, "seconds": 21.8}
+{"name": "stock, if", "seed": 108, "small": 0.0, "large": 0.0, "teacher": "every step of the program", "stopped": null, "sized": true, "seconds": 2.8}
+{"name": "neighbours, list", "seed": 109, "small": 0.0, "large": 2.1407189130208124e-07, "teacher": "every step of the program", "stopped": null, "sized": true, "seconds": 2.1}
+{"name": "shortest, if", "seed": 100, "small": 0.0, "large": 1.5952139210093897e-07, "teacher": "every step of the program", "stopped": null, "sized": true, "seconds": 19.3}
+{"name": "project", "seed": 101, "small": 0.0, "large": 2.628889051681039e-07, "teacher": "every step of the program", "stopped": null, "sized": true, "seconds": 10.9}
+{"name": "product", "seed": 102, "small": 0.0010274541754538445, "large": null, "teacher": "results and the gradient", "stopped": null, "sized": false, "seconds": 6.2}
+{"name": "stretch, if", "seed": 104, "small": 2.925766864940682e-11, "large": 6.057275746549655e-08, "teacher": "every step of the program", "stopped": null, "sized": true, "seconds": 10.5}
+{"name": "matching", "seed": 105, "small": 3.040993131678662e-10, "large": 1.2678522945609375e-07, "teacher": "every step of the program", "stopped": null, "sized": true, "seconds": 9.4}
+{"name": "shortest", "seed": 106, "small": 0.0, "large": 1.622581602862958e-07, "teacher": "every step of the program", "stopped": null, "sized": true, "seconds": 7.0}
+{"name": "stock, min", "seed": 108, "small": 0.0, "large": 0.0, "teacher": "every step of the program", "stopped": null, "sized": true, "seconds": 3.4}
+{"name": "shortest, min", "seed": 109, "small": 0.0, "large": 1.5952139210093897e-07, "teacher": "every step of the program", "stopped": null, "sized": true, "seconds": 2.8}
+{"name": "shortest, function", "seed": 100, "small": 0.0, "large": 1.5952139210093897e-07, "teacher": "every step of the program", "stopped": null, "sized": true, "seconds": 13.8}
+{"name": "matrix_chain", "seed": 101, "small": 0.0011547544849680807, "large": 0.0017883883896109884, "teacher": "every step of the program", "stopped": null, "sized": true, "seconds": 35.2}
+{"name": "reserve", "seed": 102, "small": 0.0, "large": null, "teacher": "every step of the program", "stopped": null, "sized": false, "seconds": 5.7}
+{"name": "neighbours, two names", "seed": 104, "small": 1.6878793866589746e-10, "large": 2.1407189130208124e-07, "teacher": "every step of the program", "stopped": null, "sized": true, "seconds": 5.5}
+{"name": "matrices", "seed": 105, "small": 0.0011735645984911757, "large": 0.0014011170002034426, "teacher": "every step of the program", "stopped": null, "sized": true, "seconds": 20.6}
+{"name": "income_tax", "seed": 106, "small": 4.703246223436188e-08, "large": null, "teacher": "every step of the program", "stopped": null, "sized": false, "seconds": 4.2}
+{"name": "stock, list", "seed": 108, "small": 0.0, "large": 0.0, "teacher": "every step of the program", "stopped": null, "sized": true, "seconds": 1.6}
+{"name": "shortest, if", "seed": 109, "small": 0.0, "large": 1.5952139210093897e-07, "teacher": "every step of the program", "stopped": null, "sized": true, "seconds": 4.1}
+{"name": "tax", "seed": 100, "small": 6.371524889967535e-08, "large": null, "teacher": "every step of the program", "stopped": null, "sized": false, "seconds": 13.9}
+{"name": "align", "seed": 101, "small": 7.98151250981001e-10, "large": 1.620967977314332e-07, "teacher": "every step of the program", "stopped": null, "sized": true, "seconds": 25.4}
+{"name": "stock, if", "seed": 103, "small": 0.0, "large": 0.0, "teacher": "every step of the program", "stopped": null, "sized": true, "seconds": 4.7}
+{"name": "neighbours, list", "seed": 104, "small": 0.0, "large": 2.1407189130208124e-07, "teacher": "every step of the program", "stopped": null, "sized": true, "seconds": 8.4}
+{"name": "best_stretch", "seed": 105, "small": 0.0, "large": 6.91462456798659e-08, "teacher": "every step of the program", "stopped": null, "sized": true, "seconds": 6.0}
+{"name": "route", "seed": 106, "small": 0.0, "large": null, "teacher": "every step of the program", "stopped": null, "sized": false, "seconds": 8.5}
+{"name": "stock, backwards", "seed": 108, "small": 0.0, "large": 0.0, "teacher": "every step of the program", "stopped": null, "sized": true, "seconds": 1.9}
+{"name": "shortest, function", "seed": 109, "small": 0.0, "large": 1.5952139210093897e-07, "teacher": "every step of the program", "stopped": null, "sized": true, "seconds": 2.8}
+{"name": "matching", "seed": 100, "small": 5.354676715343232e-10, "large": 1.2663217336563608e-07, "teacher": "every step of the program", "stopped": null, "sized": true, "seconds": 19.8}
+{"name": "shortest", "seed": 101, "small": 0.0, "large": 1.622581602862958e-07, "teacher": "every step of the program", "stopped": null, "sized": true, "seconds": 11.3}
+{"name": "stock, min", "seed": 103, "small": 0.0, "large": 0.0, "teacher": "every step of the program", "stopped": null, "sized": true, "seconds": 7.4}
+{"name": "shortest, min", "seed": 104, "small": 0.0, "large": 1.5952139210093897e-07, "teacher": "every step of the program", "stopped": null, "sized": true, "seconds": 3.4}
+{"name": "no_neighbours", "seed": 105, "small": 0.0, "large": 2.7653959667361717e-07, "teacher": "every step of the program", "stopped": null, "sized": true, "seconds": 4.6}
+{"name": "trip", "seed": 106, "small": 0.0, "large": null, "teacher": "every step of the program", "stopped": null, "sized": false, "seconds": 4.5}
+{"name": "stretch, max", "seed": 108, "small": 0.0, "large": 6.058402349926355e-08, "teacher": "every step of the program", "stopped": null, "sized": true, "seconds": 3.7}
+{"name": "tax", "seed": 109, "small": 6.462528567545945e-08, "large": null, "teacher": "every step of the program", "stopped": null, "sized": false, "seconds": 3.3}
+{"name": "matrices", "seed": 100, "small": 0.001494822606950661, "large": 0.0019333917050397829, "teacher": "every step of the program", "stopped": null, "sized": true, "seconds": 37.7}
+{"name": "income_tax", "seed": 101, "small": 4.385367235977879e-08, "large": null, "teacher": "every step of the program", "stopped": null, "sized": false, "seconds": 7.1}
+{"name": "stock, list", "seed": 103, "small": 0.0, "large": 0.0, "teacher": "every step of the program", "stopped": null, "sized": true, "seconds": 6.2}
+{"name": "shortest, if", "seed": 104, "small": 0.0, "large": 1.5952139210093897e-07, "teacher": "every step of the program", "stopped": null, "sized": true, "seconds": 7.0}
+{"name": "project", "seed": 105, "small": 0.0, "large": 2.628889051681039e-07, "teacher": "every step of the program", "stopped": null, "sized": true, "seconds": 5.4}
+{"name": "product", "seed": 106, "small": 0.0012521142701657812, "large": null, "teacher": "results and the gradient", "stopped": null, "sized": false, "seconds": 5.8}
+{"name": "stretch, if", "seed": 108, "small": 2.925220468376013e-11, "large": 6.058402349926355e-08, "teacher": "every step of the program", "stopped": null, "sized": true, "seconds": 7.2}
+{"name": "matching", "seed": 109, "small": 3.4501719803028453e-09, "large": 1.2662579602853367e-07, "teacher": "every step of the program", "stopped": null, "sized": true, "seconds": 6.6}
+{"name": "best_stretch", "seed": 100, "small": 2.2027150450961297e-10, "large": 6.913606996281174e-08, "teacher": "every step of the program", "stopped": null, "sized": true, "seconds": 19.0}
+{"name": "route", "seed": 101, "small": 0.0, "large": null, "teacher": "every step of the program", "stopped": null, "sized": false, "seconds": 11.5}
+{"name": "stock, backwards", "seed": 103, "small": 0.0, "large": 0.0, "teacher": "every step of the program", "stopped": null, "sized": true, "seconds": 6.2}
+{"name": "shortest, function", "seed": 104, "small": 0.0, "large": 1.5952139210093897e-07, "teacher": "every step of the program", "stopped": null, "sized": true, "seconds": 4.9}
+{"name": "matrix_chain", "seed": 105, "small": 0.0016257861456360943, "large": 0.002953058910510626, "teacher": "every step of the program", "stopped": null, "sized": true, "seconds": 25.6}
+{"name": "reserve", "seed": 106, "small": 0.0, "large": null, "teacher": "every step of the program", "stopped": null, "sized": false, "seconds": 2.8}
+{"name": "neighbours, two names", "seed": 108, "small": 0.0, "large": 2.1407189130208124e-07, "teacher": "every step of the program", "stopped": null, "sized": true, "seconds": 5.4}
+{"name": "matrices", "seed": 109, "small": 0.0012027294319717674, "large": 0.001455510966882765, "teacher": "every step of the program", "stopped": null, "sized": true, "seconds": 17.5}
+{"name": "no_neighbours", "seed": 100, "small": 0.0, "large": 2.7653959667361717e-07, "teacher": "every step of the program", "stopped": null, "sized": true, "seconds": 16.7}
+{"name": "trip", "seed": 101, "small": 0.0, "large": null, "teacher": "every step of the program", "stopped": null, "sized": false, "seconds": 8.0}
+{"name": "stretch, max", "seed": 103, "small": 1.0043182550256137e-10, "large": 6.058402349926355e-08, "teacher": "every step of the program", "stopped": null, "sized": true, "seconds": 7.8}
+{"name": "tax", "seed": 104, "small": 6.64873916085195e-08, "large": null, "teacher": "every step of the program", "stopped": null, "sized": false, "seconds": 3.6}
+{"name": "align", "seed": 105, "small": 3.561811958389843e-09, "large": 1.6158709164109262e-07, "teacher": "every step of the program", "stopped": null, "sized": true, "seconds": 23.4}
+{"name": "stock, if", "seed": 107, "small": 0.0, "large": 0.0, "teacher": "every step of the program", "stopped": null, "sized": true, "seconds": 3.2}
+{"name": "neighbours, list", "seed": 108, "small": 0.0, "large": 2.1407189130208124e-07, "teacher": "every step of the program", "stopped": null, "sized": true, "seconds": 2.3}
+{"name": "best_stretch", "seed": 109, "small": 2.0104966244435816e-13, "large": 6.91462456798659e-08, "teacher": "every step of the program", "stopped": null, "sized": true, "seconds": 5.5}
+{"name": "project", "seed": 100, "small": 0.0, "large": 2.628889051681039e-07, "teacher": "every step of the program", "stopped": null, "sized": true, "seconds": 18.2}
+{"name": "product", "seed": 101, "small": 0.0018213393605882662, "large": null, "teacher": "results and the gradient", "stopped": null, "sized": false, "seconds": 7.3}
+{"name": "stretch, if", "seed": 103, "small": 2.4413002958812945e-10, "large": 6.057275746549655e-08, "teacher": "every step of the program", "stopped": null, "sized": true, "seconds": 8.8}
+{"name": "matching", "seed": 104, "small": 3.223713427633488e-10, "large": 1.2662579602853367e-07, "teacher": "every step of the program", "stopped": null, "sized": true, "seconds": 15.1}
+{"name": "shortest", "seed": 105, "small": 0.0, "large": 1.622581602862958e-07, "teacher": "every step of the program", "stopped": null, "sized": true, "seconds": 7.8}
+{"name": "stock, min", "seed": 107, "small": 0.0, "large": 0.0, "teacher": "every step of the program", "stopped": null, "sized": true, "seconds": 5.3}
+{"name": "shortest, min", "seed": 108, "small": 0.0, "large": 1.5952139210093897e-07, "teacher": "every step of the program", "stopped": null, "sized": true, "seconds": 2.3}
+{"name": "no_neighbours", "seed": 109, "small": 0.0, "large": 2.7653959667361717e-07, "teacher": "every step of the program", "stopped": null, "sized": true, "seconds": 3.5}
+{"name": "matrix_chain", "seed": 100, "small": 0.0013534658939235082, "large": 0.0016982360024320857, "teacher": "every step of the program", "stopped": null, "sized": true, "seconds": 46.7}
+{"name": "reserve", "seed": 101, "small": 0.0, "large": null, "teacher": "every step of the program", "stopped": null, "sized": false, "seconds": 5.9}
+{"name": "neighbours, two names", "seed": 103, "small": 0.0, "large": 2.1407189130208124e-07, "teacher": "every step of the program", "stopped": null, "sized": true, "seconds": 5.8}
+{"name": "matrices", "seed": 104, "small": 0.0014466069060158483, "large": 0.0019033717864750867, "teacher": "every step of the program", "stopped": null, "sized": true, "seconds": 20.1}
+{"name": "income_tax", "seed": 105, "small": 4.476226411328634e-08, "large": null, "teacher": "every step of the program", "stopped": null, "sized": false, "seconds": 4.5}
+{"name": "stock, list", "seed": 107, "small": 0.0, "large": 0.0, "teacher": "every step of the program", "stopped": null, "sized": true, "seconds": 1.9}
+{"name": "shortest, if", "seed": 108, "small": 0.0, "large": 1.5952139210093897e-07, "teacher": "every step of the program", "stopped": null, "sized": true, "seconds": 4.4}
+{"name": "project", "seed": 109, "small": 0.0, "large": 2.628889051681039e-07, "teacher": "every step of the program", "stopped": null, "sized": true, "seconds": 2.9}
+{"name": "align", "seed": 100, "small": 6.873454287547281e-10, "large": 1.622124437541403e-07, "teacher": "every step of the program", "stopped": null, "sized": true, "seconds": 35.8}
+{"name": "stock, if", "seed": 102, "small": 0.0, "large": 0.0, "teacher": "every step of the program", "stopped": null, "sized": true, "seconds": 7.6}
+{"name": "neighbours, list", "seed": 103, "small": 0.0, "large": 2.1407189130208124e-07, "teacher": "every step of the program", "stopped": null, "sized": true, "seconds": 6.0}
+{"name": "best_stretch", "seed": 104, "small": 0.0, "large": 6.913606996281174e-08, "teacher": "every step of the program", "stopped": null, "sized": true, "seconds": 6.5}
+{"name": "route", "seed": 105, "small": 0.0, "large": null, "teacher": "every step of the program", "stopped": null, "sized": false, "seconds": 8.1}
+{"name": "stock, backwards", "seed": 107, "small": 0.0, "large": 0.0, "teacher": "every step of the program", "stopped": null, "sized": true, "seconds": 1.9}
+{"name": "shortest, function", "seed": 108, "small": 0.0, "large": 1.5952139210093897e-07, "teacher": "every step of the program", "stopped": null, "sized": true, "seconds": 3.0}
+{"name": "matrix_chain", "seed": 109, "small": 0.0012752141127042038, "large": 0.0021911004134056522, "teacher": "every step of the program", "stopped": null, "sized": true, "seconds": 22.7}
+{"name": "shortest", "seed": 100, "small": 0.0, "large": 1.622581602862958e-07, "teacher": "every step of the program", "stopped": null, "sized": true, "seconds": 17.7}
+{"name": "stock, min", "seed": 102, "small": 0.0, "large": 0.0, "teacher": "every step of the program", "stopped": null, "sized": true, "seconds": 7.9}
+{"name": "shortest, min", "seed": 103, "small": 0.0, "large": 1.5952139210093897e-07, "teacher": "every step of the program", "stopped": null, "sized": true, "seconds": 3.5}
+{"name": "no_neighbours", "seed": 104, "small": 0.0, "large": 2.7653959667361717e-07, "teacher": "every step of the program", "stopped": null, "sized": true, "seconds": 4.4}
+{"name": "trip", "seed": 105, "small": 0.0, "large": null, "teacher": "every step of the program", "stopped": null, "sized": false, "seconds": 5.9}
+{"name": "stretch, max", "seed": 107, "small": 3.736624719858505e-11, "large": 6.058402349926355e-08, "teacher": "every step of the program", "stopped": null, "sized": true, "seconds": 6.7}
+{"name": "tax", "seed": 108, "small": 6.534016369828137e-08, "large": null, "teacher": "every step of the program", "stopped": null, "sized": false, "seconds": 3.5}
+{"name": "align", "seed": 109, "small": 2.9399076267277215e-09, "large": 1.6158709164109262e-07, "teacher": "every step of the program", "stopped": null, "sized": true, "seconds": 18.1}
+{"name": "income_tax", "seed": 100, "small": 4.3206510406727646e-08, "large": null, "teacher": "every step of the program", "stopped": null, "sized": false, "seconds": 14.6}
+{"name": "stock, list", "seed": 102, "small": 0.0, "large": 0.0, "teacher": "every step of the program", "stopped": null, "sized": true, "seconds": 5.8}
+{"name": "shortest, if", "seed": 103, "small": 0.0, "large": 1.5952139210093897e-07, "teacher": "every step of the program", "stopped": null, "sized": true, "seconds": 11.3}
+{"name": "project", "seed": 104, "small": 0.0, "large": 2.628889051681039e-07, "teacher": "every step of the program", "stopped": null, "sized": true, "seconds": 9.4}
+{"name": "product", "seed": 105, "small": 0.002459142976852601, "large": null, "teacher": "results and the gradient", "stopped": null, "sized": false, "seconds": 6.6}
+{"name": "stretch, if", "seed": 107, "small": 3.824804836425145e-11, "large": 6.058402349926355e-08, "teacher": "every step of the program", "stopped": null, "sized": true, "seconds": 7.9}
+{"name": "matching", "seed": 108, "small": 1.6845959412575716e-09, "large": 1.2650781529213918e-07, "teacher": "every step of the program", "stopped": null, "sized": true, "seconds": 7.6}
+{"name": "shortest", "seed": 109, "small": 0.0, "large": 1.622581602862958e-07, "teacher": "every step of the program", "stopped": null, "sized": true, "seconds": 7.5}
+{"name": "route", "seed": 100, "small": 0.0, "large": null, "teacher": "every step of the program", "stopped": null, "sized": false, "seconds": 20.7}
+{"name": "stock, backwards", "seed": 102, "small": 0.0, "large": 0.0, "teacher": "every step of the program", "stopped": null, "sized": true, "seconds": 6.7}
+{"name": "shortest, function", "seed": 103, "small": 0.0, "large": 1.5952139210093897e-07, "teacher": "every step of the program", "stopped": null, "sized": true, "seconds": 3.3}
+{"name": "matrix_chain", "seed": 104, "small": 0.0013059542643179443, "large": 0.0020615036513262825, "teacher": "every step of the program", "stopped": null, "sized": true, "seconds": 26.4}
+{"name": "reserve", "seed": 105, "small": 0.0, "large": null, "teacher": "every step of the program", "stopped": null, "sized": false, "seconds": 4.9}
+{"name": "neighbours, two names", "seed": 107, "small": 0.0, "large": 2.1407189130208124e-07, "teacher": "every step of the program", "stopped": null, "sized": true, "seconds": 6.1}
+{"name": "matrices", "seed": 108, "small": 0.0015901487129742905, "large": 0.0019374450249797504, "teacher": "every step of the program", "stopped": null, "sized": true, "seconds": 19.5}
+{"name": "income_tax", "seed": 109, "small": 4.582160616605507e-08, "large": null, "teacher": "every step of the program", "stopped": null, "sized": false, "seconds": 3.9}
+{"name": "trip", "seed": 100, "small": 0.0, "large": null, "teacher": "every step of the program", "stopped": null, "sized": false, "seconds": 13.8}
+{"name": "stretch, max", "seed": 102, "small": 9.388079351945189e-11, "large": 6.052769333042865e-08, "teacher": "every step of the program", "stopped": null, "sized": true, "seconds": 6.4}
+{"name": "tax", "seed": 103, "small": 6.511195674873098e-08, "large": null, "teacher": "every step of the program", "stopped": null, "sized": false, "seconds": 4.9}
+{"name": "align", "seed": 104, "small": 1.0746823222062398e-09, "large": 1.6072331347473645e-07, "teacher": "every step of the program", "stopped": null, "sized": true, "seconds": 24.8}
+{"name": "stock, if", "seed": 106, "small": 0.0, "large": 0.0, "teacher": "every step of the program", "stopped": null, "sized": true, "seconds": 3.4}
+{"name": "neighbours, list", "seed": 107, "small": 0.0, "large": 2.1407189130208124e-07, "teacher": "every step of the program", "stopped": null, "sized": true, "seconds": 5.1}
+{"name": "best_stretch", "seed": 108, "small": 0.0, "large": 6.91462456798659e-08, "teacher": "every step of the program", "stopped": null, "sized": true, "seconds": 4.9}
+{"name": "route", "seed": 109, "small": 0.0, "large": null, "teacher": "every step of the program", "stopped": null, "sized": false, "seconds": 8.5}
+{"name": "product", "seed": 100, "small": 0.0028462158271232766, "large": null, "teacher": "results and the gradient", "stopped": null, "sized": false, "seconds": 13.3}
+{"name": "stretch, if", "seed": 102, "small": 6.88663540659869e-10, "large": 6.049389522912771e-08, "teacher": "every step of the program", "stopped": null, "sized": true, "seconds": 13.2}
+{"name": "matching", "seed": 103, "small": 2.2823452842332235e-09, "large": 1.261737275269816e-07, "teacher": "every step of the program", "stopped": null, "sized": true, "seconds": 12.3}
+{"name": "shortest", "seed": 104, "small": 0.0, "large": 1.622581602862958e-07, "teacher": "every step of the program", "stopped": null, "sized": true, "seconds": 8.9}
+{"name": "stock, min", "seed": 106, "small": 0.0, "large": 0.0, "teacher": "every step of the program", "stopped": null, "sized": true, "seconds": 6.1}
+{"name": "shortest, min", "seed": 107, "small": 0.0, "large": 1.5952139210093897e-07, "teacher": "every step of the program", "stopped": null, "sized": true, "seconds": 2.7}
+{"name": "no_neighbours", "seed": 108, "small": 0.0, "large": 2.7653959667361717e-07, "teacher": "every step of the program", "stopped": null, "sized": true, "seconds": 3.8}
+{"name": "trip", "seed": 109, "small": 0.0, "large": null, "teacher": "every step of the program", "stopped": null, "sized": false, "seconds": 3.9}
+{"name": "reserve", "seed": 100, "small": 0.0, "large": null, "teacher": "every step of the program", "stopped": null, "sized": false, "seconds": 14.4}
+{"name": "neighbours, two names", "seed": 102, "small": 1.1352323281201023e-10, "large": 2.1407189130208124e-07, "teacher": "every step of the program", "stopped": null, "sized": true, "seconds": 5.9}
+{"name": "matrices", "seed": 103, "small": 0.0012960803822018808, "large": 0.001482842941675667, "teacher": "every step of the program", "stopped": null, "sized": true, "seconds": 26.5}
+{"name": "income_tax", "seed": 104, "small": 4.555752103038241e-08, "large": null, "teacher": "every step of the program", "stopped": null, "sized": false, "seconds": 6.2}
+{"name": "stock, list", "seed": 106, "small": 0.0, "large": 0.0, "teacher": "every step of the program", "stopped": null, "sized": true, "seconds": 2.5}
+{"name": "shortest, if", "seed": 107, "small": 0.0, "large": 1.5952139210093897e-07, "teacher": "every step of the program", "stopped": null, "sized": true, "seconds": 6.0}
+{"name": "project", "seed": 108, "small": 0.0, "large": 2.628889051681039e-07, "teacher": "every step of the program", "stopped": null, "sized": true, "seconds": 4.4}
+{"name": "product", "seed": 109, "small": 0.002252559558054256, "large": null, "teacher": "results and the gradient", "stopped": null, "sized": false, "seconds": 5.5}
+{"name": "stock, if", "seed": 101, "small": 0.0, "large": 0.0, "teacher": "every step of the program", "stopped": null, "sized": true, "seconds": 13.2}
+{"name": "neighbours, list", "seed": 102, "small": 0.0, "large": 2.1407189130208124e-07, "teacher": "every step of the program", "stopped": null, "sized": true, "seconds": 5.3}
+{"name": "best_stretch", "seed": 103, "small": 1.021898306303223e-10, "large": 6.91462456798659e-08, "teacher": "every step of the program", "stopped": null, "sized": true, "seconds": 7.4}
+{"name": "route", "seed": 104, "small": 0.0, "large": null, "teacher": "every step of the program", "stopped": null, "sized": false, "seconds": 10.5}
+{"name": "stock, backwards", "seed": 106, "small": 0.0, "large": 0.0, "teacher": "every step of the program", "stopped": null, "sized": true, "seconds": 4.2}
+{"name": "shortest, function", "seed": 107, "small": 0.0, "large": 1.5952139210093897e-07, "teacher": "every step of the program", "stopped": null, "sized": true, "seconds": 5.0}
+{"name": "matrix_chain", "seed": 108, "small": 0.00134504089759764, "large": 0.001943312892423781, "teacher": "every step of the program", "stopped": null, "sized": true, "seconds": 26.3}
+{"name": "reserve", "seed": 109, "small": 0.0, "large": null, "teacher": "every step of the program", "stopped": null, "sized": false, "seconds": 2.0}
+{"name": "stock, min", "seed": 101, "small": 0.0, "large": 0.0, "teacher": "every step of the program", "stopped": null, "sized": true, "seconds": 14.2}
+{"name": "shortest, min", "seed": 102, "small": 0.0, "large": 1.5952139210093897e-07, "teacher": "every step of the program", "stopped": null, "sized": true, "seconds": 8.5}
+{"name": "no_neighbours", "seed": 103, "small": 0.0, "large": 2.7653959667361717e-07, "teacher": "every step of the program", "stopped": null, "sized": true, "seconds": 5.9}
+{"name": "trip", "seed": 104, "small": 0.0, "large": null, "teacher": "every step of the program", "stopped": null, "sized": false, "seconds": 4.7}
+{"name": "stretch, max", "seed": 106, "small": 7.391110440517071e-13, "large": 6.058402349926355e-08, "teacher": "every step of the program", "stopped": null, "sized": true, "seconds": 7.1}
+{"name": "tax", "seed": 107, "small": 6.761917534775845e-08, "large": null, "teacher": "every step of the program", "stopped": null, "sized": false, "seconds": 4.1}
+{"name": "align", "seed": 108, "small": 3.779930555313912e-09, "large": 1.6158709164109262e-07, "teacher": "every step of the program", "stopped": null, "sized": true, "seconds": 19.1}
+{"name": "stock, list", "seed": 101, "small": 0.0, "large": 0.0, "teacher": "every step of the program", "stopped": null, "sized": true, "seconds": 14.6}
+{"name": "shortest, if", "seed": 102, "small": 0.0, "large": 1.5952139210093897e-07, "teacher": "every step of the program", "stopped": null, "sized": true, "seconds": 9.6}
+{"name": "project", "seed": 103, "small": 0.0, "large": 2.628889051681039e-07, "teacher": "every step of the program", "stopped": null, "sized": true, "seconds": 9.0}
+{"name": "product", "seed": 104, "small": 0.0018285598984300372, "large": null, "teacher": "results and the gradient", "stopped": null, "sized": false, "seconds": 7.5}
+{"name": "stretch, if", "seed": 106, "small": 7.959657478941554e-13, "large": 6.058402349926355e-08, "teacher": "every step of the program", "stopped": null, "sized": true, "seconds": 9.2}
+{"name": "matching", "seed": 107, "small": 2.302204973093377e-09, "large": 1.2650781529213918e-07, "teacher": "every step of the program", "stopped": null, "sized": true, "seconds": 9.1}
+{"name": "shortest", "seed": 108, "small": 0.0, "large": 1.622581602862958e-07, "teacher": "every step of the program", "stopped": null, "sized": true, "seconds": 7.3}
+{"name": "stock, backwards", "seed": 101, "small": 0.0, "large": 0.0, "teacher": "every step of the program", "stopped": null, "sized": true, "seconds": 13.8}
+{"name": "shortest, function", "seed": 102, "small": 0.0, "large": 1.5952139210093897e-07, "teacher": "every step of the program", "stopped": null, "sized": true, "seconds": 4.5}
+{"name": "matrix_chain", "seed": 103, "small": 0.001545630678689961, "large": 0.002247655248600952, "teacher": "every step of the program", "stopped": null, "sized": true, "seconds": 32.7}
+{"name": "reserve", "seed": 104, "small": 0.0, "large": null, "teacher": "every step of the program", "stopped": null, "sized": false, "seconds": 6.4}
+{"name": "neighbours, two names", "seed": 106, "small": 0.0, "large": 2.1407189130208124e-07, "teacher": "every step of the program", "stopped": null, "sized": true, "seconds": 5.4}
+{"name": "matrices", "seed": 107, "small": 0.0013947923649247893, "large": 0.0016649732095479508, "teacher": "every step of the program", "stopped": null, "sized": true, "seconds": 19.8}
+{"name": "income_tax", "seed": 108, "small": 4.230377196516909e-08, "large": null, "teacher": "every step of the program", "stopped": null, "sized": false, "seconds": 4.1}
+{"name": "stretch, max", "seed": 101, "small": 7.277522502917436e-11, "large": 6.058402349926355e-08, "teacher": "every step of the program", "stopped": null, "sized": true, "seconds": 17.1}
+{"name": "tax", "seed": 102, "small": 6.344837791326964e-08, "large": null, "teacher": "every step of the program", "stopped": null, "sized": false, "seconds": 4.8}
+{"name": "align", "seed": 103, "small": 7.818387233847171e-10, "large": 1.6209980152423078e-07, "teacher": "every step of the program", "stopped": null, "sized": true, "seconds": 25.7}
+{"name": "stock, if", "seed": 105, "small": 0.0, "large": 0.0, "teacher": "every step of the program", "stopped": null, "sized": true, "seconds": 4.1}
+{"name": "neighbours, list", "seed": 106, "small": 0.0, "large": 2.1407189130208124e-07, "teacher": "every step of the program", "stopped": null, "sized": true, "seconds": 5.3}
+{"name": "best_stretch", "seed": 107, "small": 5.0712341439824914e-11, "large": 6.91462456798659e-08, "teacher": "every step of the program", "stopped": null, "sized": true, "seconds": 4.9}
+{"name": "route", "seed": 108, "small": 0.0, "large": null, "teacher": "every step of the program", "stopped": null, "sized": false, "seconds": 8.4}
+{"name": "stretch, if", "seed": 101, "small": 2.1969103373939673e-10, "large": 6.058402349926355e-08, "teacher": "every step of the program", "stopped": null, "sized": true, "seconds": 17.8}
+{"name": "matching", "seed": 102, "small": 1.6794209237082972e-09, "large": 1.2650781529213918e-07, "teacher": "every step of the program", "stopped": null, "sized": true, "seconds": 14.3}
+{"name": "shortest", "seed": 103, "small": 0.0, "large": 1.622581602862958e-07, "teacher": "every step of the program", "stopped": null, "sized": true, "seconds": 8.7}
+{"name": "stock, min", "seed": 105, "small": 0.0, "large": 0.0, "teacher": "every step of the program", "stopped": null, "sized": true, "seconds": 6.7}
+{"name": "shortest, min", "seed": 106, "small": 0.0, "large": 1.5952139210093897e-07, "teacher": "every step of the program", "stopped": null, "sized": true, "seconds": 2.9}
+{"name": "no_neighbours", "seed": 107, "small": 0.0, "large": 2.7653959667361717e-07, "teacher": "every step of the program", "stopped": null, "sized": true, "seconds": 4.6}
+{"name": "trip", "seed": 108, "small": 0.0, "large": null, "teacher": "every step of the program", "stopped": null, "sized": false, "seconds": 4.3}
+{"name": "neighbours, two names", "seed": 101, "small": 2.291010162456557e-10, "large": 2.1407189130208124e-07, "teacher": "every step of the program", "stopped": null, "sized": true, "seconds": 14.2}
+{"name": "matrices", "seed": 102, "small": 0.0011718911965096774, "large": 0.001417766151014539, "teacher": "every step of the program", "stopped": null, "sized": true, "seconds": 35.0}
+{"name": "income_tax", "seed": 103, "small": 4.402636689421097e-08, "large": null, "teacher": "every step of the program", "stopped": null, "sized": false, "seconds": 5.3}
+{"name": "stock, list", "seed": 105, "small": 0.0, "large": 0.0, "teacher": "every step of the program", "stopped": null, "sized": true, "seconds": 3.0}
+{"name": "shortest, if", "seed": 106, "small": 0.0, "large": 1.5952139210093897e-07, "teacher": "every step of the program", "stopped": null, "sized": true, "seconds": 6.0}
+{"name": "project", "seed": 107, "small": 0.0, "large": 2.628889051681039e-07, "teacher": "every step of the program", "stopped": null, "sized": true, "seconds": 6.0}
+{"name": "product", "seed": 108, "small": 0.0025323657087224414, "large": null, "teacher": "results and the gradient", "stopped": null, "sized": false, "seconds": 5.8}

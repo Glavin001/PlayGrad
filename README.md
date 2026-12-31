@@ -6,7 +6,7 @@ PlayGrad is a research environment for training game agents with differentiable 
 
 Read the [independent benchmark results](docs/research/baselines.md), [paired simulator comparisons](docs/research/transfer.md), [earlier critic investigations](CRITIC_PLAN.md) and [simulation and gradient checks](docs/research/engineering.md) before repeating experiments.
 
-This repository contains source code, tests, research summaries, dependency specifications and license notices. Checkpoints, experiment logs, credentials, recorded episodes, generated fixtures and training dashboards are excluded. Some analysis scripts and tests require separately generated results.
+This repository contains source code, tests, research summaries, dependency specifications and license notices. Checkpoints, experiment logs, credentials, recorded episodes, generated fixtures and training dashboards are excluded. The [per-training results of BehaviorGrad](docs/research/data) are the exception and are included. Some analysis scripts and tests require separately generated results.
 
 ## Start in a Linux container
 
@@ -35,7 +35,7 @@ docker compose run --rm dev gamebench fixtures --suite all --split conformance -
 
 | Area | Entry point |
 |---|---|
-| Tasks as short programs that teach | [BehaviorGrad](docs/behaviorgrad.md) |
+| Tasks as short programs that teach | BehaviorGrad: [overview with results](docs/overview.md), [guide](docs/behaviorgrad.md), [roadmap](docs/roadmap.md) |
 | Simulation and state branching | [Runtime](playgrad/runtime.py) and [viewer](playgrad/viewer.py) |
 | Kinetix scene mapping and controls | [Levels](playgrad/levels.py) and [task interface](playgrad/official_bridge.py) |
 | Original game and policy scoring | [Kinetix evaluator](reference/official_bridge_policy.py) |

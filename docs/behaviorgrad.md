@@ -2,7 +2,7 @@
 
 Write the rules of a task as a short Python program. The teacher comes with it: which moves were right, how much a mistake costs, what is still missing, how far the win is, a reward that cannot be farmed, slopes, and which examples to show. You write no rewards, labels or gradients.
 
-What we are building next, and what counts as done: [roadmap](roadmap.md).
+What we are building next, and what counts as done: [roadmap](roadmap.md). What has been measured, in a few minutes: [overview](overview.md).
 
 ## Write your first program
 

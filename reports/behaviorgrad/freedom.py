@@ -232,7 +232,8 @@ def table(path):
     for arm in ARMS:
         if arm in arms and not arm.startswith("attention"):
             print(f"| {arm} | " + " | ".join(show(n)(arms[arm]) for n in names) + " |")
-    print("\n| Taught | Exactly right | Mean error |\n|---|---:|---:|")
+    if any(arm.startswith("attention") for arm in arms):
+        print("\n| Taught | Exactly right | Mean error |\n|---|---:|---:|")
     for arm in ARMS:
         if arm in arms and arm.startswith("attention"):
             print(f"| {arm} | {show('right')(arms[arm])} | {statistics.mean(r['off'] for r in arms[arm].values()):.2f} |")
@@ -240,7 +241,8 @@ def table(path):
     best, right = lambda r: max(r["order 128"], r["even 128"]), lambda r: r["right"]
     for a, b, key in (("any order, facts", "in order, author's steps", best), ("any order, answers", "in order, answers", best), ("any order, slopes", "any order, answers", best), ("any order, facts", "any order, answers", best),
                       ("any order, both", "any order, facts", best), ("attention, slopes", "attention, answers", right), ("attention, facts", "attention, answers", right), ("attention, facts", "attention, facts on the author's schedule", right)):
-        print(f"| {a}, against {b} | {gap(arms[a], arms[b], key)} |")
+        if a in arms and b in arms:
+            print(f"| {a}, against {b} | {gap(arms[a], arms[b], key)} |")
 
 
 if __name__ == "__main__":
